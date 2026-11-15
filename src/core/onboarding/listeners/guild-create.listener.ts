@@ -9,7 +9,7 @@ import {
 import { installModuleCommandsIn } from "#core/boot/command-loader.js";
 import configService from "#core/config/services/config.service.js";
 import moduleService from "#core/guild-modules/services/module.service.js";
-import { guildWelcomeMessage } from "#core/messages.js";
+import { guildWelcomeMessage } from "#core/onboarding/messages.js";
 import { modules } from "#core/runtime.js";
 import { apiErrorCode, isApiError } from "#lib/discord/errors.js";
 import { declareEventListener } from "#lib/module/listener.js";

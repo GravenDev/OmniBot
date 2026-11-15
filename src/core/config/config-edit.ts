@@ -1,7 +1,6 @@
 import { MessageFlags } from "discord.js";
 import configService from "#core/config/services/config.service.js";
 import coreModule from "#core/core.module.js";
-import { configPageOfKey, configurationMessage } from "#core/messages.js";
 import { modules } from "#core/runtime.js";
 import {
   ConfigType,
@@ -11,6 +10,7 @@ import {
 import type { CompatibleInteraction } from "#lib/module/interaction.js";
 import type { Module } from "#lib/module/module.js";
 import { loggerMaker } from "#lib/runtime/logger.js";
+import { configPageOfKey, configurationMessage } from "./messages.js";
 
 const logger = loggerMaker("config");
 

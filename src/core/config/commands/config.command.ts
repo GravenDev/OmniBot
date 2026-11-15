@@ -5,10 +5,10 @@ import {
   PermissionFlagsBits,
   SlashCommandBuilder,
 } from "discord.js";
+import { configurationMessage } from "#core/config/messages.js";
 import configService from "#core/config/services/config.service.js";
 import coreModule from "#core/core.module.js";
 import moduleService from "#core/guild-modules/services/module.service.js";
-import { configurationMessage } from "#core/messages.js";
 import { modules } from "#core/runtime.js";
 import { Colors } from "#lib/discord/colors.js";
 import { declareCommand } from "#lib/module/command.js";

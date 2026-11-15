@@ -1,8 +1,8 @@
 import { MessageFlags } from "discord.js";
 import { resolveConfigurableModule } from "#core/config/config-edit.js";
+import { configurationMessage } from "#core/config/messages.js";
 import configService from "#core/config/services/config.service.js";
 import { replyWithCoreT } from "#core/core-t.js";
-import { configurationMessage } from "#core/messages.js";
 import { declareInteractionHandler } from "#lib/module/interaction.js";
 
 /**
