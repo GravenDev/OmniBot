@@ -71,59 +71,103 @@ The docs are also published as a VitePress site (sources in `docs/site/`) — ru
 
 ## Shared helpers
 
-Shared code lives in `src/lib/` (imported as `#lib/…`), plus `src/core/utils/` for the core's own and `src/utils/colors.ts` for the palette. One line per file, so the right helper is found before a copy is written; `src/lib/agents-index.test.ts` fails when a file of `src/lib/` is missing here.
+Shared code lives in `src/lib/` (imported as `#lib/…`), plus `src/core/utils/` for the core's own and `src/utils/colors.ts` for the palette. `src/lib/` holds helpers without features, grouped by theme, one folder each; `testing.ts` (test fakes) stays at its root. It imports neither `#core/…` nor `#modules/…`, which both build on it (`no-restricted-imports` in `.oxlintrc.json`; its tests may read `#core/i18n/`). A new helper goes in the theme it serves, not in a new folder of its own unless no theme fits. One line per file, so the right helper is found before a copy is written; `src/lib/agents-index.test.ts` fails when a file of `src/lib/` is missing here.
 
-| Import                             | What it gives                                                                                                          |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `#lib/images/avatars.js`           | `firstAvatars`: the first few members' avatars a picture draws, null for the others                                    |
-| `#lib/time/calendar.js`            | guild-local days and times: `localTime`, `dayKey`, `dueDay`, `upcoming`, `formatDate`, `addDays`, `anniversaryYears`   |
-| `#lib/images/celebration-card.js`  | the festive card of birthday and seniority, confetti included                                                          |
-| `#lib/discord/channel-audience.js` | channels and categories a config excludes: `isExcluded`, `excludedIdsOf`, `isNsfw`                                     |
-| `#lib/module/command.js`           | `declareCommand` for slash commands                                                                                    |
-| `#lib/runtime/concurrency.js`      | `eachLimited`: run a task on each item, a few at once                                                                  |
-| `#lib/images/confetti-3d.js`       | animated 3D confetti over a card                                                                                       |
-| `#lib/module/config.js`            | config types, emoji resolution, channel records (`ChannelRecord…`), `formatConfigValue`                                |
-| `#lib/runtime/database.js`         | the Prisma client (default export `prisma`) and the `Prisma` namespace                                                 |
-| `#lib/time/deadline.js`            | `withDeadline`: wait for a promise at most so long                                                                     |
-| `#lib/module/declared.js`          | the `Declared` type behind every `declare…`                                                                            |
-| `#lib/discord/errors.js`           | `isDiscordApiError`, `isApiError`, `apiErrorCode`, `isGuildSetupError`                                                 |
-| `#lib/discord/polyfills/`          | REST calls discord.js lacks, one file per feature                                                                      |
-| `#lib/time/duration.js`            | `parseDuration`, `formatDuration`                                                                                      |
-| `#lib/text/emoji-shortcodes.js`    | `:name:` shortcodes to emojis                                                                                          |
-| `#lib/runtime/env.js`              | `isDevMode`, `devGuildId`, `uptimeKumaPushUrl`                                                                         |
-| `#lib/text/format.js`              | numbers and previews: `formatInteger`, `formatPercentage`, `preview`, `describeLines`, `COMPONENTS_TEXT_LIMIT`         |
-| `#lib/discord/guild-members.js`    | `allMembers`, `loadAllMembers`: a whole guild's members, shared between modules                                        |
-| `#lib/runtime/guild-loop.js`       | `forEachGuild`, `presentGuilds`: a task over a list of guilds (a module's activated ones), skipping those the bot left |
-| `#lib/text/hidden-text.js`         | `stripHiddenText`: drop code and spoilers before reading links                                                         |
-| `#lib/runtime/http.js`             | `fetchWithRetry` (429 and 5xx retried after `Retry-After`), `retryAfterMs`, `USER_AGENT` for other sites               |
-| `#lib/text/i18n.js`                | `createT`, `TFunction`                                                                                                 |
-| `#lib/images/imaging.js`           | canvas basics: fonts, palette, avatars, portraits, centred text                                                        |
-| `#lib/module/interaction.js`       | `declareInteractionHandler` for buttons, menus and modals, with who may use them                                       |
-| `#lib/runtime/keyed-queue.js`      | `KeyedQueue`: run tasks one at a time per key                                                                          |
-| `#lib/module/listener.js`          | `declareEventListener`, `removeOnChannelDelete`: forget a module's records of a deleted channel                        |
-| `#lib/runtime/log-throttle.js`     | `LogThrottle`: the same warning once, then at debug level                                                              |
-| `#lib/runtime/logger.js`           | `loggerMaker(name)`, the shared pino logger                                                                            |
-| `#lib/discord/member-presence.js`  | `sweepStoredMembers`, `memberPresence`: stored members checked against who is still on a guild                         |
-| `#lib/discord/mentions.js`         | `NO_MENTIONS`, `NO_MENTIONS_REPLY`                                                                                     |
-| `#lib/discord/message-content.js`  | what a Components V2 message reads and shows: `componentsText`, `componentsMedia`                                      |
-| `#lib/discord/moderation.js`       | `fetchMember` (null when gone), `isBanned`                                                                             |
-| `#lib/module/module.js`            | `defineModule`                                                                                                         |
-| `#lib/discord/pagination.js`       | `pageRow`: previous / next buttons                                                                                     |
-| `#lib/discord/permissions.js`      | `missingBotPermissions`, `missingBotPermissionNames` (named for a refusal), `canReplyWithFile`                         |
-| `#lib/discord/players.js`          | `resolvePlayers`: member names and avatars for leaderboards                                                            |
-| `#lib/images/post-card.js`         | `postCard` (image, text if refused), `celebrationMessage`                                                              |
-| `#lib/images/preview.js`           | sample images for `pnpm render-preview`                                                                                |
-| `#lib/module/registry.js`          | a module's declarations                                                                                                |
-| `#lib/discord/reply.js`            | `replyEphemeral`: answer only the member, by reply or follow-up                                                        |
-| `#lib/discord/reported-message.js` | a message quoted elsewhere (message-quote, starboard): `reportedMessage`, `repliedTo`, `sendWithMediaFallback`         |
-| `#lib/runtime/revision-cache.js`   | `RevisionCache`, `RevisionCounter`: caches invalidated by key                                                          |
-| `#lib/module/service.js`           | `declareService`                                                                                                       |
-| `#lib/images/stat-card.js`         | stat cards: panels, trends, fitted text                                                                                |
-| `#lib/images/table.js`             | leaderboard tables drawn on a canvas                                                                                   |
-| `#lib/module/task.js`              | `declareTask` for scheduled tasks                                                                                      |
-| `#lib/testing.js`                  | test fakes: guilds, channels, messages, config, silenced logs                                                          |
-| `#lib/text/markdown.js`            | `truncate`, `quoteEachLine` (Markdown quote), `stripLineMarkup` (headings, small text, quotes)                         |
-| `#lib/module/version.js`           | the `Version` type                                                                                                     |
+### module
+
+`#lib/module/` — what a module declares itself with; `registry.js` and `declared.js` are the machinery the core reads, which modules do not import outside their tests.
+
+| Import                       | What it gives                                                                                   |
+| ---------------------------- | ----------------------------------------------------------------------------------------------- |
+| `#lib/module/command.js`     | `declareCommand` for slash commands                                                             |
+| `#lib/module/config.js`      | config types, emoji resolution, channel records (`ChannelRecord…`), `formatConfigValue`         |
+| `#lib/module/declared.js`    | the `Declared` type behind every `declare…`                                                     |
+| `#lib/module/interaction.js` | `declareInteractionHandler` for buttons, menus and modals, with who may use them                |
+| `#lib/module/listener.js`    | `declareEventListener`, `removeOnChannelDelete`: forget a module's records of a deleted channel |
+| `#lib/module/module.js`      | `defineModule`                                                                                  |
+| `#lib/module/registry.js`    | a module's declarations                                                                         |
+| `#lib/module/service.js`     | `declareService`                                                                                |
+| `#lib/module/task.js`        | `declareTask` for scheduled tasks                                                               |
+| `#lib/module/version.js`     | the `Version` type                                                                              |
+
+### discord
+
+`#lib/discord/` — working with Discord: errors, mentions, members, messages, permissions, and the REST calls discord.js lacks.
+
+| Import                             | What it gives                                                                                                  |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `#lib/discord/channel-audience.js` | channels and categories a config excludes: `isExcluded`, `excludedIdsOf`, `isNsfw`                             |
+| `#lib/discord/errors.js`           | `isDiscordApiError`, `isApiError`, `apiErrorCode`, `isGuildSetupError`                                         |
+| `#lib/discord/guild-members.js`    | `allMembers`, `loadAllMembers`: a whole guild's members, shared between modules                                |
+| `#lib/discord/member-presence.js`  | `sweepStoredMembers`, `memberPresence`: stored members checked against who is still on a guild                 |
+| `#lib/discord/mentions.js`         | `NO_MENTIONS`, `NO_MENTIONS_REPLY`                                                                             |
+| `#lib/discord/message-content.js`  | what a Components V2 message reads and shows: `componentsText`, `componentsMedia`                              |
+| `#lib/discord/moderation.js`       | `fetchMember` (null when gone), `isBanned`                                                                     |
+| `#lib/discord/pagination.js`       | `pageRow`: previous / next buttons                                                                             |
+| `#lib/discord/permissions.js`      | `missingBotPermissions`, `missingBotPermissionNames` (named for a refusal), `canReplyWithFile`                 |
+| `#lib/discord/players.js`          | `resolvePlayers`: member names and avatars for leaderboards                                                    |
+| `#lib/discord/polyfills/`          | REST calls discord.js lacks, one file per feature                                                              |
+| `#lib/discord/reply.js`            | `replyEphemeral`: answer only the member, by reply or follow-up                                                |
+| `#lib/discord/reported-message.js` | a message quoted elsewhere (message-quote, starboard): `reportedMessage`, `repliedTo`, `sendWithMediaFallback` |
+
+### images
+
+`#lib/images/` — canvas images: cards, tables, confetti, previews, and their fonts and pictures in `assets/`.
+
+| Import                            | What it gives                                                                       |
+| --------------------------------- | ----------------------------------------------------------------------------------- |
+| `#lib/images/avatars.js`          | `firstAvatars`: the first few members' avatars a picture draws, null for the others |
+| `#lib/images/celebration-card.js` | the festive card of birthday and seniority, confetti included                       |
+| `#lib/images/confetti-3d.js`      | animated 3D confetti over a card                                                    |
+| `#lib/images/imaging.js`          | canvas basics: fonts, palette, avatars, portraits, centred text                     |
+| `#lib/images/post-card.js`        | `postCard` (image, text if refused), `celebrationMessage`                           |
+| `#lib/images/preview.js`          | sample images for `pnpm render-preview`                                             |
+| `#lib/images/stat-card.js`        | stat cards: panels, trends, fitted text                                             |
+| `#lib/images/table.js`            | leaderboard tables drawn on a canvas                                                |
+
+### text
+
+`#lib/text/` — strings: truncation, Markdown and hidden text, numbers, translations, emoji shortcodes.
+
+| Import                          | What it gives                                                                                                  |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `#lib/text/emoji-shortcodes.js` | `:name:` shortcodes to emojis                                                                                  |
+| `#lib/text/format.js`           | numbers and previews: `formatInteger`, `formatPercentage`, `preview`, `describeLines`, `COMPONENTS_TEXT_LIMIT` |
+| `#lib/text/hidden-text.js`      | `stripHiddenText`: drop code and spoilers before reading links                                                 |
+| `#lib/text/i18n.js`             | `createT`, `TFunction`                                                                                         |
+| `#lib/text/markdown.js`         | `truncate`, `quoteEachLine` (Markdown quote), `stripLineMarkup` (headings, small text, quotes)                 |
+
+### time
+
+`#lib/time/` — days, durations, deadlines.
+
+| Import                  | What it gives                                                                                                        |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `#lib/time/calendar.js` | guild-local days and times: `localTime`, `dayKey`, `dueDay`, `upcoming`, `formatDate`, `addDays`, `anniversaryYears` |
+| `#lib/time/deadline.js` | `withDeadline`: wait for a promise at most so long                                                                   |
+| `#lib/time/duration.js` | `parseDuration`, `formatDuration`                                                                                    |
+
+### runtime
+
+`#lib/runtime/` — the process around the code: database, logs, environment, queues, caches, concurrency.
+
+| Import                           | What it gives                                                                                                          |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `#lib/runtime/concurrency.js`    | `eachLimited`: run a task on each item, a few at once                                                                  |
+| `#lib/runtime/database.js`       | the Prisma client (default export `prisma`) and the `Prisma` namespace                                                 |
+| `#lib/runtime/env.js`            | `isDevMode`, `devGuildId`, `uptimeKumaPushUrl`                                                                         |
+| `#lib/runtime/guild-loop.js`     | `forEachGuild`, `presentGuilds`: a task over a list of guilds (a module's activated ones), skipping those the bot left |
+| `#lib/runtime/http.js`           | `fetchWithRetry` (429 and 5xx retried after `Retry-After`), `retryAfterMs`, `USER_AGENT` for other sites               |
+| `#lib/runtime/keyed-queue.js`    | `KeyedQueue`: run tasks one at a time per key                                                                          |
+| `#lib/runtime/log-throttle.js`   | `LogThrottle`: the same warning once, then at debug level                                                              |
+| `#lib/runtime/logger.js`         | `loggerMaker(name)`, the shared pino logger                                                                            |
+| `#lib/runtime/revision-cache.js` | `RevisionCache`, `RevisionCounter`: caches invalidated by key                                                          |
+
+### Root
+
+| Import            | What it gives                                                 |
+| ----------------- | ------------------------------------------------------------- |
+| `#lib/testing.js` | test fakes: guilds, channels, messages, config, silenced logs |
 
 ## Commits
 

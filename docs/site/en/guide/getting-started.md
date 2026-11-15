@@ -101,16 +101,14 @@ src/
 │   │   └── i18n/               #     Module translations (en.json, fr.json)
 │   └── test-config/            #   Dev-only: exercises every config type
 │       └── i18n/               #     Module translations (en.json, fr.json)
-├── lib/                        # Shared contracts exposed to modules
-│   ├── module.ts               #   defineModule()
-│   ├── command.ts              #   declareCommand()
-│   ├── listener.ts             #   declareEventListener()
-│   ├── interaction.ts          #   declareInteractionHandler()
-│   ├── config.ts               #   ConfigType, ConfigProvider, validators
-│   ├── service.ts              #   declareService()
-│   ├── database.ts             #   Prisma client singleton
-│   ├── logger.ts               #   Pino logger
-│   └── registry.ts             #   Registry: collects commands/listeners/handlers
+├── lib/                        # Shared helpers, grouped by theme (#lib/…)
+│   ├── module/                 #   defineModule(), declareCommand(), config, registry…
+│   ├── discord/                #   Discord errors, mentions, members, polyfills…
+│   ├── images/                 #   Canvas cards, tables, confetti, assets/
+│   ├── text/                   #   truncate, number formats, i18n, emoji shortcodes
+│   ├── time/                   #   Guild-local calendar, durations, deadlines
+│   ├── runtime/                #   Prisma client, Pino logger, env, queues, caches
+│   └── testing.ts              #   Test fakes
 ├── prisma/                     # Database
 │   ├── dbinfo.prisma           #   Generator + datasource config
 │   └── migrations/             #   SQL migration files

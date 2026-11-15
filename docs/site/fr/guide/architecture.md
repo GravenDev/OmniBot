@@ -158,3 +158,19 @@ Quand un écouteur de module est enregistré, le chargeur l'enveloppe avec une l
 4. Si activé → récupère la configuration et appelle `execute()` avec la config comme dernier argument
 
 Pour les événements qui peuvent se produire en dehors d'un serveur (ex. messages privés), l'écouteur doit gérer les vérifications d'activation manuellement — il n'y a pas de contexte de serveur pour effectuer la recherche.
+
+## Helpers partagés (`#lib`)
+
+`src/lib/` rassemble les helpers que partagent les modules et le core, importés en `#lib/…`. Ils ne portent aucune fonctionnalité, d'où un rangement par thème et non par fonctionnalité :
+
+| Dossier           | Contenu                                                                                                         |
+| ----------------- | --------------------------------------------------------------------------------------------------------------- |
+| `#lib/module/`    | ce qu'un module déclare : `defineModule`, `declareCommand`, types de configuration, le `Registry`               |
+| `#lib/discord/`   | erreurs Discord, mentions coupées, récupération des membres d'un serveur, messages, permissions, `polyfills/`   |
+| `#lib/images/`    | bases du canvas, fiches de statistiques, tableaux, cartes de fête et confettis, aperçus, polices dans `assets/` |
+| `#lib/text/`      | troncature, formats de nombres, traductions, raccourcis emoji                                                   |
+| `#lib/time/`      | calendrier local au serveur, durées, délais                                                                     |
+| `#lib/runtime/`   | client Prisma, logger, environnement, files par clé, caches, boucles sur les serveurs                           |
+| `#lib/testing.js` | faux objets pour les tests, à la racine                                                                         |
+
+Deux règles de lint (`no-restricted-imports` dans `.oxlintrc.json`) tiennent les couches à part : `src/lib/` n'importe ni le core ni un module, et un module n'importe pas `#lib/module/registry.js` ni `#lib/module/declared.js`, la mécanique de déclaration que lit le core (ses tests le peuvent, pour simuler un registre). Chaque fichier de `src/lib/` a sa ligne dans le tableau Shared helpers d'`AGENTS.md`, vérifié par un test.
