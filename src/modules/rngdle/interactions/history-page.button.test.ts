@@ -14,7 +14,9 @@ vi.mock(
   "#modules/rngdle/services/views.service.js",
   async (importOriginal) => ({
     ...(await importOriginal<object>()),
-    historyCard: mocks.historyCard,
+    default: {
+      historyCard: mocks.historyCard,
+    },
   })
 );
 

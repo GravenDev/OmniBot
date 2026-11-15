@@ -25,7 +25,9 @@ vi.mock(
   "#modules/rngdle/services/views.service.js",
   async (importOriginal) => ({
     ...(await importOriginal<object>()),
-    versusCard: mocks.versusCard,
+    default: {
+      versusCard: mocks.versusCard,
+    },
   })
 );
 vi.mock("#modules/rngdle/interactions/overall-page.button.js", () => ({
