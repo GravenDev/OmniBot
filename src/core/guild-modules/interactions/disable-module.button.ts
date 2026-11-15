@@ -4,7 +4,7 @@ import {
   disableAndRefresh,
   uninstallWarningOf,
 } from "#core/guild-modules/disable-module.js";
-import { disableConfirmationMessage } from "#core/messages.js";
+import { disableConfirmationMessage } from "#core/guild-modules/messages.js";
 import { modules } from "#core/runtime.js";
 import { declareInteractionHandler } from "#lib/module/interaction.js";
 

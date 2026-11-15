@@ -168,9 +168,17 @@ export function textLength(components: readonly unknown[]): number {
   return length;
 }
 
-/** Every component, nested ones included, which Discord caps per message. */
-export function componentCount(components: readonly unknown[]): number {
+/**
+ * Every component, nested ones included, which Discord caps per message; or,
+ * given a type, only the components of that type.
+ */
+export function componentCount(
+  components: readonly unknown[],
+  type?: ComponentType
+): number {
   let count = 0;
-  forEachComponent({ components }, () => count++);
+  forEachComponent({ components }, (node) => {
+    if (type === undefined || node.type === type) count++;
+  });
   return count;
 }

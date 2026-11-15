@@ -11,9 +11,9 @@ import {
   refreshSourceConfigMessageAtPage,
   resolveConfigurableModule,
 } from "#core/config/config-edit.js";
+import { isStoredConfigKey } from "#core/config/messages.js";
 import configService from "#core/config/services/config.service.js";
 import { getCoreT, replyWithCoreT } from "#core/core-t.js";
-import { isStoredConfigKey } from "#core/messages.js";
 import type { ConfigProvider, ConfigSchema } from "#lib/module/config.js";
 import { declareInteractionHandler } from "#lib/module/interaction.js";
 

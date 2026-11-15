@@ -1,6 +1,6 @@
 import moduleService from "#core/guild-modules/services/module.service.js";
-import { modulesMessage, modulesPageOf } from "#core/messages.js";
 import type { TFunction } from "#lib/text/i18n.js";
+import { modulesMessage, modulesPageOf } from "./messages.js";
 
 /**
  * The `/modules` panel of a guild, at a page number or at the page that lists

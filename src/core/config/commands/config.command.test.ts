@@ -4,7 +4,7 @@ vi.mock("#core/runtime.js", () => ({ modules: [], client: {} }));
 vi.mock("#core/core.module.js", () => ({
   default: { id: "core", name: "Core" },
 }));
-vi.mock("#core/messages.js", () => ({}));
+vi.mock("#core/config/messages.js", () => ({}));
 
 const { getAllModulesStateIn, getConfigForModuleIn } = vi.hoisted(() => ({
   getAllModulesStateIn: vi.fn(),
