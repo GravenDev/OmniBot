@@ -88,14 +88,13 @@ Copy `.env.example` to `.env` and fill in the values:
 src/
 ├── index.ts                    # Entry point — boot sequence
 ├── core/                       # Framework (always loaded)
-│   ├── commands/               #   /modules and /config commands
-│   ├── config/                 #   Config type handlers (modal, select, toggle)
-│   ├── interactions/           #   Core button handlers
-│   ├── listeners/              #   Global event listeners
-│   ├── loaders/                #   Module/command/listener discovery
-│   ├── models/                 #   Core Prisma schemas
-│   ├── services/               #   ModuleService, ConfigService
-│   └── utils/                  #   Permission guard, version parser, messages
+│   ├── boot/                   #   Startup: module/command/listener discovery, tasks
+│   ├── dispatch/               #   Interaction routing, gates and access
+│   ├── guild-modules/          #   /modules: activation, installation, panel
+│   ├── config/                 #   /config: storage, panel, value editors
+│   ├── privacy/, pings/        #   /privacy and /pings
+│   ├── onboarding/             #   Joining a server
+│   └── monitoring/             #   Health file, heartbeat, Uptime Kuma
 ├── modules/                    # Feature modules (one folder per module)
 │   ├── thread-creator/         #   Example module: automatic thread creation
 │   │   └── i18n/               #     Module translations (en.json, fr.json)

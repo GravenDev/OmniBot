@@ -49,6 +49,29 @@ When the bot starts (`src/index.ts`), it follows this sequence:
       + client.destroy() + prisma.$disconnect()
 ```
 
+## Core Layout
+
+The core (`src/core/`) is organised by feature, each feature laid out like a module (see [Creating a Module](./creating-a-module)): entry points in `commands/`, `interactions/` and `listeners/`, the services other code reaches it through in `services/` as `*.service.ts`, its Prisma models in a `*.prisma` file at its root, and the rest of its code at its root too, such as the `messages.ts` that lays out its panels. Unlike a module's, that code is not always pure: `config/config-edit.ts` saves values through the config service, `guild-modules/module-installer.ts` installs and uninstalls a module on a server. What several features share stays at the root of the core. Two exceptions sit in `boot/`, which the other features read: `command-loader.ts` registers commands with Discord both at startup and for one server at run time, when `guild-modules/module-installer.ts` installs or uninstalls a module or the bot joins a server; and `intent-guard.ts` names the Developer Portal's settings, which the `/modules` panel shows when a module lacks an intent.
+
+```
+src/core/
+├── core.module.ts, core.config.ts   # the core module and its config schema
+├── runtime.ts                       # loaded modules and the client, shared at runtime
+├── error-message.ts                 # which message a failed Discord call shows
+├── core-t.ts                        # the core's translations for a guild, ephemeral replies
+├── i18n/                            # the core's strings (and the modules' names)
+├── boot/                            # startup: module discovery, intents, commands, listeners, tasks
+├── dispatch/                        # the interactionCreate listener and its routing, gates and access
+├── guild-modules/                   # /modules: activation (modules.prisma), installation, panel and buttons
+├── config/                          # /config: storage (config.prisma), the panel, values/ editors
+├── privacy/                         # /privacy: deleting a member's data
+├── pings/                           # /pings: mention preferences (mentions.prisma)
+├── onboarding/                      # what happens when the bot joins a server, the welcome message
+└── monitoring/                      # health file, heartbeat, Uptime Kuma
+```
+
+A module reaches the core only through the services the core exposes to it, named one by one in `.oxlintrc.json`: `#core/config/services/config.service.js`, `#core/guild-modules/services/module.service.js` and `#core/pings/services/mention.service.js`. The lint refuses any other `#core/…` import from a module, other services of the core included: exposing one to modules means adding it to that list.
+
 ## Module Auto-Discovery
 
 Modules are **not registered manually**. The loader (`src/core/boot/module-loader.ts`) discovers them automatically:
@@ -86,7 +109,7 @@ export enum DeclarationType {
 
 ## Centralized Interaction Dispatch
 
-A single `interactionCreate` listener (`src/core/dispatch/listeners/interaction-create.listener.ts`) handles all user interactions. It only routes each interaction by type to its handler in `src/core/listeners/interaction-create/` (`commands.ts`, `autocomplete.ts`, `components.ts`), which chain the shared steps: `routing.ts` (find the target), `gates.ts` (module activation), `access.ts` (who may use it), and answer through `replyEphemeral` (`src/lib/discord/reply.ts`, ephemeral answers).
+A single `interactionCreate` listener (`src/core/dispatch/listeners/interaction-create.listener.ts`) handles all user interactions. It only routes each interaction by type to its handler in `src/core/dispatch/` (`commands.ts`, `autocomplete.ts`, `components.ts`), which chain the shared steps: `routing.ts` (find the target), `gates.ts` (module activation), `access.ts` (who may use it), and answer through `replyEphemeral` (`src/lib/discord/reply.ts`, ephemeral answers).
 
 ```
 interactionCreate
