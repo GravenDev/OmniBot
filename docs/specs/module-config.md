@@ -201,7 +201,7 @@ via `ConfigService.updateConfigForModuleIn`, puis **réaffiche** le message publ
 
 ### Affichage des valeurs
 
-`renderCurrentValue` (dans `core.messages.ts`) rend les **entités** sous forme de
+`renderCurrentValue` (dans `src/core/config/messages.ts`) rend les **entités** sous forme de
 mentions **hors backticks** (Discord les affiche en `@rôle` / `#salon`) et les
 **scalaires** entre backticks. Les listes sont jointes ; une valeur absente
 s'affiche `—`.

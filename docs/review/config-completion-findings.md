@@ -45,7 +45,7 @@ Légende statut : [ ] à faire · [x] fait
 
 ### [x] #2 — Un champ de type liste affiche un bouton « éditer » mort
 
-- **Fichiers :** `src/core/utils/core.messages.ts`,
+- **Fichiers :** `src/core/config/messages.ts`,
   `src/core/config/interactions/configure-module.button.ts`
 - **Problème :** `configurationMessage` posait un bouton `configure-module` pour
   tout type `!= BOOLEAN`, donc aussi pour un type tableau (`ListOf<T>`). Au clic,

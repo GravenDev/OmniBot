@@ -49,6 +49,29 @@ Au démarrage du bot (`src/index.ts`), la séquence suivante est exécutée :
       + client.destroy() + prisma.$disconnect()
 ```
 
+## Organisation du cœur
+
+Le cœur (`src/core/`) est rangé par fonctionnalité, chacune organisée comme un module (voir [Créer un module](./creating-a-module)) : les points d'entrée dans `commands/`, `interactions/` et `listeners/`, les services par lesquels le reste du code l'atteint dans `services/` en `*.service.ts`, ses modèles Prisma dans un fichier `*.prisma` à sa racine, et le reste de son code à sa racine aussi, comme le `messages.ts` qui met en page ses panneaux. Contrairement à celui d'un module, ce code n'est pas toujours pur : `config/config-edit.ts` enregistre les valeurs par le service de config, `guild-modules/module-installer.ts` installe et désinstalle un module sur un serveur. Ce que plusieurs fonctionnalités partagent reste à la racine du cœur. Deux exceptions vivent dans `boot/`, que les autres fonctionnalités lisent : `command-loader.ts` enregistre les commandes auprès de Discord au démarrage mais aussi pour un serveur en cours de route, quand `guild-modules/module-installer.ts` installe ou désinstalle un module ou que le bot rejoint un serveur ; et `intent-guard.ts` nomme les réglages du portail développeur, que le panneau de `/modules` affiche quand il manque un intent à un module.
+
+```
+src/core/
+├── core.module.ts, core.config.ts   # le module du cœur et son schéma de config
+├── runtime.ts                       # modules chargés et client, partagés à l'exécution
+├── error-message.ts                 # quel message montre un appel à Discord en échec
+├── core-t.ts                        # les traductions du cœur pour un serveur, réponses éphémères
+├── i18n/                            # les textes du cœur (et les noms des modules)
+├── boot/                            # démarrage : modules, intents, commandes, écouteurs, tâches
+├── dispatch/                        # l'écouteur interactionCreate, son aiguillage, ses contrôles
+├── guild-modules/                   # /modules : activation (modules.prisma), installation, panneau et boutons
+├── config/                          # /config : stockage (config.prisma), panneau, éditeurs values/
+├── privacy/                         # /privacy : suppression des données d'un membre
+├── pings/                           # /pings : préférences de mention (mentions.prisma)
+├── onboarding/                      # ce qui se passe quand le bot rejoint un serveur, le message de bienvenue
+└── monitoring/                      # fichier de santé, battement, Uptime Kuma
+```
+
+Un module n'atteint le cœur que par les services que le cœur lui expose, nommés un à un dans `.oxlintrc.json` : `#core/config/services/config.service.js`, `#core/guild-modules/services/module.service.js` et `#core/pings/services/mention.service.js`. Le lint refuse tout autre import `#core/…` depuis un module, autres services du cœur compris : en exposer un aux modules, c'est l'ajouter à cette liste.
+
 ## Auto-découverte des modules
 
 Les modules ne sont **pas enregistrés manuellement**. Le chargeur (`src/core/boot/module-loader.ts`) les découvre automatiquement :
@@ -86,7 +109,7 @@ export enum DeclarationType {
 
 ## Dispatch centralisé des interactions
 
-Un seul écouteur `interactionCreate` (`src/core/dispatch/listeners/interaction-create.listener.ts`) gère toutes les interactions utilisateur. Il ne fait qu'aiguiller chaque interaction selon son type vers son gestionnaire dans `src/core/listeners/interaction-create/` (`commands.ts`, `autocomplete.ts`, `components.ts`), qui enchaînent les étapes communes : `routing.ts` (trouver la cible), `gates.ts` (activation du module), `access.ts` (qui peut s'en servir), et répondent par `replyEphemeral` (`src/lib/discord/reply.ts`, réponses éphémères).
+Un seul écouteur `interactionCreate` (`src/core/dispatch/listeners/interaction-create.listener.ts`) gère toutes les interactions utilisateur. Il ne fait qu'aiguiller chaque interaction selon son type vers son gestionnaire dans `src/core/dispatch/` (`commands.ts`, `autocomplete.ts`, `components.ts`), qui enchaînent les étapes communes : `routing.ts` (trouver la cible), `gates.ts` (activation du module), `access.ts` (qui peut s'en servir), et répondent par `replyEphemeral` (`src/lib/discord/reply.ts`, réponses éphémères).
 
 ```
 interactionCreate

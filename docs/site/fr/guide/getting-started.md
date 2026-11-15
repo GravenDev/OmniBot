@@ -88,14 +88,13 @@ Copiez `.env.example` vers `.env` et remplissez les valeurs :
 src/
 ├── index.ts                    # Point d'entrée — séquence de démarrage
 ├── core/                       # Framework (toujours chargé)
-│   ├── commands/               #   Commandes /modules et /config
-│   ├── config/                 #   Gestionnaires de types de config (modale, select, toggle)
-│   ├── interactions/           #   Gestionnaires de boutons du cœur
-│   ├── listeners/              #   Écouteurs d'événements globaux
-│   ├── loaders/                #   Découverte des modules/commandes/écouteurs
-│   ├── models/                 #   Schémas Prisma du cœur
-│   ├── services/               #   ModuleService, ConfigService
-│   └── utils/                  #   Garde de permission, parseur de version, messages
+│   ├── boot/                   #   Démarrage : découverte des modules/commandes/écouteurs, tâches
+│   ├── dispatch/               #   Routage des interactions, garde-fous et accès
+│   ├── guild-modules/          #   /modules : activation, installation, panneau
+│   ├── config/                 #   /config : stockage, panneau, éditeurs de valeurs
+│   ├── privacy/, pings/        #   /privacy et /pings
+│   ├── onboarding/             #   Arrivée sur un serveur
+│   └── monitoring/             #   Fichier de santé, heartbeat, Uptime Kuma
 ├── modules/                    # Modules fonctionnels (un dossier par module)
 │   ├── thread-creator/         #   Module exemple : création automatique de fils
 │   │   └── i18n/               #     Traductions du module (en.json, fr.json)

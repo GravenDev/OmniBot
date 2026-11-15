@@ -12,9 +12,9 @@ src/
 │   ├── dbinfo.prisma          # Generator + datasource configuration
 │   └── migrations/            # SQL migration history
 ├── core/
-│   └── models/
-│       ├── config.prisma      # GuildConfiguration model
-│       └── modules.prisma     # ModuleActivation model
+│   ├── config/config.prisma          # GuildConfiguration model
+│   ├── guild-modules/modules.prisma  # ModuleActivation model
+│   └── pings/mentions.prisma         # MentionOptOut model
 └── modules/
     └── my-module/
         └── my-module.prisma     # Module-specific models
@@ -146,7 +146,7 @@ The Prisma client is a singleton exported from `#lib/runtime/database.js`. It's 
 
 ## Best Practices
 
-- **Core models** go in `src/core/models/`
+- **Core models** go in the core feature they belong to, `src/core/<feature>/<name>.prisma`
 - **Module-specific models** go in `src/modules/<module>/<module>.prisma`, at the root of the module
 - Use **PascalCase** for model names and **camelCase** for fields
 - Keep each model focused on one logical entity
