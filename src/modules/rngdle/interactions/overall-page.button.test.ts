@@ -11,14 +11,15 @@ vi.mock(
   "#modules/rngdle/services/views.service.js",
   async (importOriginal) => ({
     ...(await importOriginal<object>()),
-    overallPage: mocks.overallPage,
+    default: {
+      overallPage: mocks.overallPage,
+    },
   })
 );
 
 const { default: handler, overallPageMessage } =
   await import("./overall-page.button.js");
-const { periodText } =
-  await import("#modules/rngdle/services/views.service.js");
+const { periodText } = await import("#modules/rngdle/periods.js");
 
 const t = ((key: string, options?: Record<string, unknown>) =>
   options ? `${key} ${JSON.stringify(options)}` : key) as ViewContext["t"];

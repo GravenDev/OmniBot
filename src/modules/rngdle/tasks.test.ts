@@ -43,16 +43,18 @@ vi.mock("#lib/logger.js", () => {
   return { loggerMaker: () => logger };
 });
 vi.mock("./services/views.service.js", () => ({
-  dailyLeaderboard: async () => ({
-    image: Buffer.from("png"),
-    winnerIds: ["winner"],
-  }),
-  dailyRecap: async () => ({
-    participants: 4,
-    rarest: null,
-    worst: null,
-    streaks: [],
-  }),
+  default: {
+    dailyLeaderboard: async () => ({
+      image: Buffer.from("png"),
+      winnerIds: ["winner"],
+    }),
+    dailyRecap: async () => ({
+      participants: 4,
+      rarest: null,
+      worst: null,
+      streaks: [],
+    }),
+  },
 }));
 
 const { rngdleMaintenanceTasks, rngdleTasks } = await import("./tasks.js");

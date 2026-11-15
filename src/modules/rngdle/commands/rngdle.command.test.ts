@@ -43,13 +43,15 @@ vi.mock(
   "#modules/rngdle/services/views.service.js",
   async (importOriginal) => ({
     ...(await importOriginal<object>()),
-    dailyLeaderboard: mocks.dailyLeaderboard,
-    serverCard: mocks.serverCard,
-    profileCard: mocks.profileCard,
-    historyCard: mocks.historyCard,
-    timelineCard: mocks.timelineCard,
-    trendCard: mocks.trendCard,
-    overallPage: mocks.overallPage,
+    default: {
+      dailyLeaderboard: mocks.dailyLeaderboard,
+      serverCard: mocks.serverCard,
+      profileCard: mocks.profileCard,
+      historyCard: mocks.historyCard,
+      timelineCard: mocks.timelineCard,
+      trendCard: mocks.trendCard,
+      overallPage: mocks.overallPage,
+    },
   })
 );
 
