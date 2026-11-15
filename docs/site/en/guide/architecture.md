@@ -158,3 +158,19 @@ When a module listener is registered, the loader wraps it with logic that:
 4. If enabled → fetches the config and calls `execute()` with the config as the last argument
 
 For events that can occur outside a guild (e.g., DMs), the listener must handle activation checks manually — there's no guild context to look up.
+
+## Shared Helpers (`#lib`)
+
+`src/lib/` holds the helpers modules and the core share, imported as `#lib/…`. They carry no feature of their own, so they are grouped by theme, not by feature:
+
+| Folder            | What it holds                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------------- |
+| `#lib/module/`    | what a module declares itself with: `defineModule`, `declareCommand`, config types, the `Registry`      |
+| `#lib/discord/`   | Discord errors, silenced mentions, whole-guild member fetches, messages, permissions, REST `polyfills/` |
+| `#lib/images/`    | canvas basics, stat cards, tables, celebration cards and confetti, render previews, fonts in `assets/`  |
+| `#lib/text/`      | truncation, number formats, translations, emoji shortcodes                                              |
+| `#lib/time/`      | guild-local calendar, durations, deadlines                                                              |
+| `#lib/runtime/`   | the Prisma client, the logger, environment, per-key queues, caches, guild loops                         |
+| `#lib/testing.js` | test fakes, at the root                                                                                 |
+
+Two lint rules (`no-restricted-imports` in `.oxlintrc.json`) keep the layers apart: `src/lib/` imports neither the core nor a module, and a module does not import `#lib/module/registry.js` or `#lib/module/declared.js`, the declaration machinery the core reads (its tests may, to fake a registry). Every file of `src/lib/` has a line in the Shared helpers table of `AGENTS.md`, checked by a test.

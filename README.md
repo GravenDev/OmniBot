@@ -272,7 +272,7 @@ node scripts/release-notes.ts --tag v0.22.0 --no-ai
 src/
 ├── core/      # framework: module loader, /config & /modules, command/event/interaction loaders
 ├── modules/   # one folder per feature module (commands/, listeners/, services/, *.config.ts, *.module.ts)
-├── lib/       # shared contracts and helpers (module, config, registry, imaging, calendar, …)
+├── lib/       # shared helpers by theme: module/, discord/, images/, text/, time/, runtime/
 ├── prisma/    # generator + datasource (dbinfo.prisma) and migrations; models live in each module
 └── utils/     # colors
 ```
