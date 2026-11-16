@@ -41,21 +41,6 @@ const QUOTE_SIZE = 24;
 const LINE_HEIGHT = 32;
 const QUOTE_LINES = 2;
 
-const mix = (from: Rgb, to: Rgb, ratio: number): Rgb =>
-  from.map((value, index) =>
-    Math.round(value + (to[index]! - value) * ratio)
-  ) as unknown as Rgb;
-
-/** Confetti in shades of the module's accent. */
-export function accentConfetti(accent: Rgb): Rgb[] {
-  return [
-    accent,
-    mix(accent, PALETTE.text, 0.35),
-    mix(accent, PALETTE.text, 0.7),
-    mix(accent, PALETTE.background, 0.3),
-  ];
-}
-
 /** Confetti in the module's accent among party colours. */
 export function festiveConfetti(accent: Rgb): Rgb[] {
   return [
