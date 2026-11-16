@@ -226,6 +226,50 @@
           }
         ]
       }
+    },
+    {
+      "files": ["src/lib/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "#core/**",
+                  "../**/core/**",
+                  "#modules/**",
+                  "../**/modules/**"
+                ],
+                "message": "src/lib/ is what the core and the modules share: it imports neither, or a module would pull in the core, and the core a module."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/lib/**/*.test.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "#core/**",
+                  "../**/core/**",
+                  "#modules/**",
+                  "../**/modules/**",
+                  "!#core/i18n/**",
+                  "!../**/core/i18n/**"
+                ],
+                "message": "src/lib/ is what the core and the modules share: it imports neither, or a module would pull in the core, and the core a module."
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }
