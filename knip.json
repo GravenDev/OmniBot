@@ -1,0 +1,27 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": [
+        "src/modules/*/*.module.ts!",
+        "src/**/*.preview.ts",
+        "scripts/*.ts",
+        "lint/*.js"
+      ],
+      "project": [
+        "src/**/*.ts!",
+        "scripts/**/*.ts",
+        "lint/**/*.{js,ts}",
+        "src/**/*.prisma"
+      ],
+      "ignoreDependencies": [
+        "pino-pretty",
+        "@stryker-mutator/api",
+        "stockfish"
+      ],
+      "ignoreBinaries": ["git-cliff", "osv-scanner"]
+    }
+  },
+  "ignoreWorkspaces": ["docs/site", "docker/migrator"],
+  "ignoreExportsUsedInFile": true
+}

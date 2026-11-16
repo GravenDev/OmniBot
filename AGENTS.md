@@ -14,6 +14,7 @@ pnpm mutation             # Stryker mutation testing of src/lib/, the commit sub
 pnpm render-preview <file.preview.ts> [--before <ref>]  # draw sample images, before and after a change
 pnpm find-similar <file> [<function>...]  # existing functions that look like those of <file>
 pnpm copy-check --staged  # code a change copies from another module (pre-commit and CI run it)
+pnpm knip                 # unused files, exports and dependencies (CI runs it; --production also lists code only tests use)
 
 pnpm prisma:generate      # generate Prisma client (required before build)
 pnpm prisma:migrate       # create and apply a migration
