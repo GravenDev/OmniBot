@@ -140,14 +140,45 @@ const MENTIONS_ALLOWED = [
   'const s = { parse: ["users"] };',
 ];
 
+// Linted as src/modules/probe/sub/probe.ts.
+const CROSS_MODULE_REPORTED = [
+  'import store from "#modules/sticky/services/store.service.js";',
+  'import type { Hub } from "#modules/temp-voice/hub.js";',
+  'import x from "../../sticky/store.js";',
+  'export { y } from "#modules/birthday/y.js";',
+  'export * from "../../birthday/z.js";',
+  'const m = await import("#modules/rngdle/m.js");',
+  'vi.mock("#modules/autoreact/services/store.service.js");',
+  'await vi.importActual("../../reports/r.js");',
+  'import other from "#modules/probe-two/x.js";',
+  'type Cards = typeof import("#modules/seniority/cards.js");',
+];
+
+const CROSS_MODULE_ALLOWED = [
+  'import own from "#modules/probe/services/own.service.js";',
+  'import sibling from "./sibling.js";',
+  'import parent from "../parent.js";',
+  'import { truncate } from "#lib/text.js";',
+  'import { truncate as t } from "../../../lib/text.js";',
+  'import config from "#core/services/config.service.js";',
+  'vi.mock("#modules/probe/x.js");',
+  'vi.mock("#lib/logger.js");',
+  'type Own = typeof import("#modules/probe/cards.js");',
+  "const n = await import(`#modules/${name}/index.js`);",
+];
+
 const DECLARATIONS =
-  "declare const guild: any, client: any, interaction: any, rest: any, store: any, config: any, cache: any, thread: any, Routes: any, RouteBases: any, format: any, REST: any, token: string, GatewayOpcodes: any, id: string, api: string, query: string, name: string, options: any, user: string, route: string, err: any, code: number, count: number, res: any, DiscordAPIError: any, RESTJSONErrorCodes: any, isApiError: any, apiErrorCode: any, Discord: any, errors: any, send: any, NO_MENTIONS: any;";
+  "declare const guild: any, client: any, interaction: any, rest: any, store: any, config: any, cache: any, thread: any, Routes: any, RouteBases: any, format: any, REST: any, token: string, GatewayOpcodes: any, id: string, api: string, query: string, name: string, options: any, user: string, route: string, err: any, code: number, count: number, res: any, DiscordAPIError: any, RESTJSONErrorCodes: any, isApiError: any, apiErrorCode: any, Discord: any, errors: any, send: any, NO_MENTIONS: any, vi: any;";
 
 /**
  * How many times `rule` reports each line, linting every case at once: case i
  * sits on line i + 2.
  */
-function reportedLines(rule: string, cases: string[]): Map<number, number> {
+function reportedLines(
+  rule: string,
+  cases: string[],
+  probe = "probe.ts"
+): Map<number, number> {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "omnibot-lint-"));
   try {
     const config = path.join(dir, "oxlintrc.json");
@@ -159,7 +190,8 @@ function reportedLines(rule: string, cases: string[]): Map<number, number> {
         rules: { [`omnibot/${rule}`]: "error" },
       })
     );
-    const file = path.join(dir, "probe.ts");
+    const file = path.join(dir, probe);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, [DECLARATIONS, ...cases].join("\n"));
     const { stdout } = spawnSync(
       path.join(root, "node_modules", ".bin", "oxlint"),
@@ -182,15 +214,18 @@ function reportedLines(rule: string, cases: string[]): Map<number, number> {
   }
 }
 
+const MODULE_PROBE = "src/modules/probe/sub/probe.ts";
+
 describe.each([
   ["no-whole-guild-member-fetch", MEMBER_FETCH_REPORTED, MEMBER_FETCH_ALLOWED],
   ["discord-rest-in-polyfills", ROUTE_REPORTED, ROUTE_ALLOWED],
   ["discord-error-codes", ERROR_CODE_REPORTED, ERROR_CODE_ALLOWED],
   ["shared-no-mentions", MENTIONS_REPORTED, MENTIONS_ALLOWED],
+  ["no-cross-module-import", CROSS_MODULE_REPORTED, CROSS_MODULE_ALLOWED],
 ] as const)("omnibot/%s", (rule, reported, allowed) => {
   let lines: Map<number, number>;
   beforeAll(() => {
-    lines = reportedLines(rule, [...reported, ...allowed]);
+    lines = reportedLines(rule, [...reported, ...allowed], MODULE_PROBE);
   });
 
   it.each(reported.map((statement, i) => [statement, i + 2] as const))(
@@ -205,4 +240,37 @@ describe.each([
   )("allows %s", (_, line) => {
     expect(lines.has(line)).toBe(false);
   });
+});
+
+describe("omnibot/no-cross-module-import in a checkout under src/modules/", () => {
+  // ~/src/modules/OmniBot/src/modules/probe/…: the module is the last one.
+  it("takes the module from the end of the path", () => {
+    const probe = `src/modules/outer/${MODULE_PROBE}`;
+    const allowed = reportedLines(
+      "no-cross-module-import",
+      CROSS_MODULE_ALLOWED,
+      probe
+    );
+    const reported = reportedLines(
+      "no-cross-module-import",
+      CROSS_MODULE_REPORTED,
+      probe
+    );
+    expect([...allowed.keys()]).toEqual([]);
+    expect(reported.size).toBe(CROSS_MODULE_REPORTED.length);
+  });
+});
+
+describe("omnibot/no-cross-module-import outside a module", () => {
+  it.each(["src/core/probe.ts", "src/lib/probe.ts", "scripts/probe.ts"])(
+    "leaves %s alone",
+    (probe) => {
+      const lines = reportedLines(
+        "no-cross-module-import",
+        CROSS_MODULE_REPORTED,
+        probe
+      );
+      expect([...lines.keys()]).toEqual([]);
+    }
+  );
 });
