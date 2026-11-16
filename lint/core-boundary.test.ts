@@ -6,7 +6,8 @@ import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 
 // The no-restricted-imports overrides of .oxlintrc.json that keep modules to
-// #core/services/, run on probe files laid out like the repository. When
+// #core/services/ and src/lib/ off the core and the modules, run on probe
+// files laid out like the repository. When
 // several patterns match an import, oxlint reports it once, with the message
 // of the last one: the runtime.js entry comes last for that reason.
 
@@ -14,6 +15,7 @@ const root = path.resolve(fileURLToPath(import.meta.url), "..", "..");
 
 const RUNTIME = "gets the client from what calls it";
 const CORE = "reaches the core through #core/services/ only";
+const LIB = "src/lib/ is what the core and the modules share";
 
 // [file, import, the message expected, or null when allowed]
 const CASES: [string, string, string | null][] = [
@@ -35,6 +37,19 @@ const CASES: [string, string, string | null][] = [
   ["src/modules/probe/c.test.ts", "#core/loaders/module-loader.js", CORE],
   ["src/modules/probe/c.test.ts", "#core/runtime.js", RUNTIME],
   ["src/core/probe/d.ts", "#core/runtime.js", null],
+  ["src/lib/e.ts", "#core/services/config.service.js", LIB],
+  ["src/lib/e.ts", "#core/runtime.js", LIB],
+  ["src/lib/e.ts", "../core/runtime.js", LIB],
+  ["src/lib/e.ts", "#modules/sticky/x.js", LIB],
+  ["src/lib/e.ts", "../modules/sticky/x.js", LIB],
+  ["src/lib/e.ts", "#core/i18n/en.json", LIB],
+  ["src/lib/e.ts", "./text.js", null],
+  ["src/lib/e.ts", "#lib/text.js", null],
+  ["src/lib/sub/f.ts", "../../core/runtime.js", LIB],
+  ["src/lib/sub/f.ts", "../text.js", null],
+  ["src/lib/g.test.ts", "#core/i18n/en.json", null],
+  ["src/lib/g.test.ts", "#core/runtime.js", LIB],
+  ["src/lib/g.test.ts", "#modules/sticky/x.js", LIB],
 ];
 
 type Override = { files: string[]; rules: Record<string, unknown> };
@@ -49,6 +64,14 @@ function boundaryConfig(): { plugins: never[]; overrides: Override[] } {
       (override) => "no-restricted-imports" in override.rules
     ),
   };
+}
+
+/** The no-restricted-imports overrides of these globs, in their order. */
+function overridesFor(...globs: string[]): (Override | undefined)[] {
+  const { overrides } = boundaryConfig();
+  return globs.map((glob) =>
+    overrides.find((override) => override.files.join() === glob)
+  );
 }
 
 /** The messages oxlint gives each probe import, keyed `file:line`. */
@@ -91,7 +114,10 @@ function lintProbes(): Map<string, string[]> {
 }
 
 it("gives module tests the same rule, #core/i18n/ aside", () => {
-  const [source, tests] = boundaryConfig().overrides;
+  const [source, tests] = overridesFor(
+    "src/modules/**",
+    "src/modules/**/*.test.ts"
+  );
   expect([source?.files, tests?.files]).toEqual([
     ["src/modules/**"],
     ["src/modules/**/*.test.ts"],
@@ -104,7 +130,21 @@ it("gives module tests the same rule, #core/i18n/ aside", () => {
   );
 });
 
-describe("modules reach the core through #core/services/ only", () => {
+it("gives src/lib/ tests the same rule, #core/i18n/ aside", () => {
+  const [source, tests] = overridesFor("src/lib/**", "src/lib/**/*.test.ts");
+  expect([source?.files, tests?.files]).toEqual([
+    ["src/lib/**"],
+    ["src/lib/**/*.test.ts"],
+  ]);
+  const allowI18n = JSON.stringify(
+    tests!.rules["no-restricted-imports"]
+  ).replace(',"!#core/i18n/**","!../**/core/i18n/**"', "");
+  expect(allowI18n).toBe(
+    JSON.stringify(source!.rules["no-restricted-imports"])
+  );
+});
+
+describe("import boundaries of modules and src/lib/", () => {
   let reports: Map<string, string[]>;
   beforeAll(() => {
     reports = lintProbes();
