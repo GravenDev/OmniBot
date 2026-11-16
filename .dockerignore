@@ -42,6 +42,7 @@ pitchfork.local.toml
 .idea
 .vscode
 commitlint.config.js
+knip.json
 stryker.config.js
 vitest.config.ts
 vitest.stryker.config.ts

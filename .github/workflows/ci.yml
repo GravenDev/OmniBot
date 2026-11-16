@@ -55,6 +55,12 @@ jobs:
         run: pnpm exec oxfmt --check .
       - name: Run linter
         run: pnpm exec oxlint --deny-warnings
+      # knip follows src/lib/database.ts into the generated client, which is
+      # not committed: without it, the import stays unresolved and knip fails.
+      - name: Generate the Prisma client
+        run: pnpm prisma:generate
+      - name: Check for unused files, exports and dependencies
+        run: pnpm knip
       # Only what the pull request adds: the copies already on master are
       # listed by the subsystem review, not refused here.
       - name: Check for code copied between modules
