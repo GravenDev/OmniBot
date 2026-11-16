@@ -12,27 +12,14 @@ vi.mock("./confetti-3d.js", () => engine);
 const warn = vi.hoisted(() => vi.fn());
 vi.mock("./logger.js", () => ({ loggerMaker: () => ({ warn }) }));
 
-const {
-  accentConfetti,
-  festiveConfetti,
-  renderCelebrationCard,
-  renderCelebrationImage,
-} = await import("./celebration-card.js");
+const { festiveConfetti, renderCelebrationCard, renderCelebrationImage } =
+  await import("./celebration-card.js");
 
 const ACCENT: Rgb = [255, 158, 196];
 
 describe("confetti", () => {
   it("starts with the module's accent", () => {
-    expect(accentConfetti(ACCENT)[0]).toEqual(ACCENT);
     expect(festiveConfetti(ACCENT)[0]).toEqual(ACCENT);
-  });
-
-  it("keeps shades of the accent only", () => {
-    // Every shade keeps pink's order: red above blue above green.
-    for (const [red, green, blue] of accentConfetti(ACCENT)) {
-      expect(red).toBeGreaterThanOrEqual(blue);
-      expect(blue).toBeGreaterThanOrEqual(green);
-    }
   });
 });
 
@@ -40,7 +27,7 @@ describe("renderCelebrationCard", () => {
   it("draws a card of fixed size, whatever the text", async () => {
     const png = renderCelebrationCard({
       accent: ACCENT,
-      confetti: accentConfetti(ACCENT),
+      confetti: festiveConfetti(ACCENT),
       avatars: [null, null, null, null, null],
       kicker: "Anniversaires",
       title: "5 anniversaires !",
