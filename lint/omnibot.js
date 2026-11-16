@@ -554,6 +554,103 @@ const sharedNoMentions = {
   },
 };
 
+/** The module an alias names: `#modules/<name>/…`. */
+const MODULE_ALIAS = /^#modules\/([^/]+)/;
+
+/** A path without its `.` and `..` segments. */
+function normalize(file) {
+  const parts = [];
+  for (const part of file.split("/")) {
+    if (part === "..") {
+      parts.pop();
+    } else if (part !== ".") {
+      parts.push(part);
+    }
+  }
+  return parts.join("/");
+}
+
+/** `vi.mock("…")` and its kin: a test that reaches into another module. */
+const VI_IMPORTS = new Set([
+  "mock",
+  "doMock",
+  "unmock",
+  "importActual",
+  "importMock",
+]);
+
+const noCrossModuleImport = {
+  meta: {
+    type: "problem",
+    docs: {
+      description:
+        "A module imports its own files, #lib/ and #core/services/, never another module's: modules are installed per guild and loaded on their own.",
+    },
+    messages: {
+      crossModule:
+        "Import from module {{target}} in module {{source}}: modules are installed per guild and loaded on their own; move what both need to src/lib/.",
+    },
+    schema: [],
+  },
+  create(context) {
+    // The last src/modules/ of the path: the checkout itself may sit under
+    // a folder of that name.
+    const file = context.filename.replaceAll("\\", "/");
+    const at = file.lastIndexOf("/src/modules/");
+    if (at < 0) {
+      return {};
+    }
+    const modules = file.slice(0, at + "/src/modules/".length);
+    const [source, ...rest] = file.slice(modules.length).split("/");
+    if (rest.length === 0) {
+      return {};
+    }
+    const dir = file.replace(/\/[^/]*$/, "");
+    const check = (node) => {
+      const specifier = staticString(node);
+      if (specifier === null) {
+        return;
+      }
+      let target = null;
+      if (specifier.startsWith("#modules/")) {
+        target = MODULE_ALIAS.exec(specifier)?.[1] ?? null;
+      } else if (specifier.startsWith(".")) {
+        const resolved = normalize(`${dir}/${specifier}`);
+        if (resolved.startsWith(modules)) {
+          target = resolved.slice(modules.length).split("/")[0];
+        }
+      }
+      if (target !== null && target !== source) {
+        context.report({
+          node,
+          messageId: "crossModule",
+          data: { source, target },
+        });
+      }
+    };
+    return {
+      ImportDeclaration: (node) => check(node.source),
+      ExportNamedDeclaration: (node) => node.source && check(node.source),
+      ExportAllDeclaration: (node) => check(node.source),
+      ImportExpression: (node) => check(node.source),
+      // `typeof import("…")`: the argument is a literal type, or the string
+      // itself depending on the AST version.
+      TSImportType: (node) =>
+        check(node.source ?? node.argument?.literal ?? node.argument),
+      CallExpression(node) {
+        const callee = node.callee;
+        if (
+          callee.type === "MemberExpression" &&
+          objectName(callee) === "vi" &&
+          VI_IMPORTS.has(propertyName(callee))
+        ) {
+          check(node.arguments[0]);
+        }
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "omnibot" },
   rules: {
@@ -561,5 +658,6 @@ export default {
     "discord-rest-in-polyfills": discordRestInPolyfills,
     "discord-error-codes": discordErrorCodes,
     "shared-no-mentions": sharedNoMentions,
+    "no-cross-module-import": noCrossModuleImport,
   },
 };
