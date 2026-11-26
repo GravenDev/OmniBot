@@ -3,10 +3,8 @@ import type { Evaluation } from "wintrchess/engine";
 
 const CENTIPAWN_GRADIENT = 0.0035;
 
-// chessops and WintrChess's reporter both use long colour names; accept UCI's
-// short form too so either caller gets the same accuracy.
-function isWhite(color: string): boolean {
-  return color === "w" || color === "white";
+function isWhite(color: Color): boolean {
+  return color === "white";
 }
 
 export function expectedPoints(evaluation: Evaluation, color: Color): number {

@@ -12,6 +12,7 @@ import {
 } from "discord.js";
 import { declareCommand } from "#lib/command.js";
 import type { ConfigProvider } from "#lib/config.js";
+import type { TFunction } from "#lib/i18n.js";
 import { loggerMaker } from "#lib/logger.js";
 import { replyEphemeral } from "#lib/reply.js";
 import { startListFlow } from "../flows.js";
@@ -21,8 +22,13 @@ import {
   fetchLichessGames,
 } from "../games/fetch.js";
 import { gameFromUrl, gameFromUsername } from "../live/sources.js";
-import { startWatchFlow } from "../live/watch.js";
+import {
+  reserveWatch,
+  startWatchFlow,
+  WatchNotSavedError,
+} from "../live/watch.js";
 import store from "../services/session.service.js";
+import { RateLimitedError } from "../services/site-requests.service.js";
 import type { ChessMode, ChessSide, GameSummary } from "../types.js";
 import { editable, errorMessage } from "../views.js";
 
@@ -79,40 +85,24 @@ function addSideOption(command: SlashCommandSubcommandBuilder) {
       .setDescriptionLocalizations({ fr: "Camp affiché dans le rapport" })
       .setRequired(false)
       .addChoices(
-        { name: "White", value: "white" },
-        { name: "Black", value: "black" }
+        { name: "White", name_localizations: { fr: "Blancs" }, value: "white" },
+        { name: "Black", name_localizations: { fr: "Noirs" }, value: "black" }
       )
   );
 }
 
-function sourceCommands(group: SlashCommandSubcommandGroupBuilder) {
-  const lichess = new SlashCommandSubcommandBuilder()
-    .setName("lichess")
-    .setDescription(SOURCES.lichess.en)
-    .setDescriptionLocalizations({ fr: SOURCES.lichess.fr })
-    .addStringOption((option) =>
-      option
-        .setName("username")
-        .setDescription("Lichess username")
-        .setDescriptionLocalizations({ fr: "Pseudo Lichess" })
-        .setRequired(true)
-    );
-  const chesscom = new SlashCommandSubcommandBuilder()
-    .setName("chesscom")
-    .setDescription(SOURCES.chesscom.en)
-    .setDescriptionLocalizations({ fr: SOURCES.chesscom.fr })
-    .addStringOption((option) =>
-      option
-        .setName("username")
-        .setDescription("Chess.com username")
-        .setDescriptionLocalizations({ fr: "Pseudo Chess.com" })
-        .setRequired(true)
-    );
-  const url = new SlashCommandSubcommandBuilder()
-    .setName("url")
-    .setDescription(SOURCES.url.en)
-    .setDescriptionLocalizations({ fr: SOURCES.url.fr })
-    .addStringOption((option) =>
+const SITE_NAMES = { lichess: "Lichess", chesscom: "Chess.com" } as const;
+
+/** One way to name a game: a player of a site, or a game URL. */
+function sourceSubcommand(
+  name: "lichess" | "chesscom" | "url"
+): SlashCommandSubcommandBuilder {
+  const command = new SlashCommandSubcommandBuilder()
+    .setName(name)
+    .setDescription(SOURCES[name].en)
+    .setDescriptionLocalizations({ fr: SOURCES[name].fr });
+  if (name === "url") {
+    return command.addStringOption((option) =>
       option
         .setName("url")
         .setDescription("Lichess or Chess.com game URL")
@@ -121,6 +111,20 @@ function sourceCommands(group: SlashCommandSubcommandGroupBuilder) {
         })
         .setRequired(true)
     );
+  }
+  return command.addStringOption((option) =>
+    option
+      .setName("username")
+      .setDescription(`${SITE_NAMES[name]} username`)
+      .setDescriptionLocalizations({ fr: `Pseudo ${SITE_NAMES[name]}` })
+      .setRequired(true)
+  );
+}
+
+function sourceCommands(group: SlashCommandSubcommandGroupBuilder) {
+  const lichess = sourceSubcommand("lichess");
+  const chesscom = sourceSubcommand("chesscom");
+  const url = sourceSubcommand("url");
   const pgn = new SlashCommandSubcommandBuilder()
     .setName("pgn")
     .setDescription(SOURCES.pgn.en)
@@ -139,40 +143,9 @@ function sourceCommands(group: SlashCommandSubcommandGroupBuilder) {
 
 /** `/chess watch` is a separate command: a live game is not an analysis mode. */
 function addWatchCommands(group: SlashCommandSubcommandGroupBuilder) {
-  for (const name of ["lichess", "chesscom"] as const) {
-    group.addSubcommand(
-      new SlashCommandSubcommandBuilder()
-        .setName(name)
-        .setDescription(SOURCES[name].en)
-        .setDescriptionLocalizations({ fr: SOURCES[name].fr })
-        .addStringOption((option) =>
-          option
-            .setName("username")
-            .setDescription(
-              `${name === "lichess" ? "Lichess" : "Chess.com"} username`
-            )
-            .setDescriptionLocalizations({
-              fr: `Pseudo ${name === "lichess" ? "Lichess" : "Chess.com"}`,
-            })
-            .setRequired(true)
-        )
-    );
+  for (const name of ["lichess", "chesscom", "url"] as const) {
+    group.addSubcommand(sourceSubcommand(name));
   }
-  group.addSubcommand(
-    new SlashCommandSubcommandBuilder()
-      .setName("url")
-      .setDescription(SOURCES.url.en)
-      .setDescriptionLocalizations({ fr: SOURCES.url.fr })
-      .addStringOption((option) =>
-        option
-          .setName("url")
-          .setDescription("Lichess or Chess.com game URL")
-          .setDescriptionLocalizations({
-            fr: "URL d'une partie Lichess ou Chess.com",
-          })
-          .setRequired(true)
-      )
-  );
 }
 
 const data = new SlashCommandBuilder()
@@ -205,28 +178,33 @@ data.addSubcommandGroup((group) => {
   return group;
 });
 
-function pgnModal(mode: ChessMode, side: ChessSide, locale: string) {
+function pgnModal(mode: ChessMode, side: ChessSide, t: TFunction) {
   const modal = new ModalBuilder()
     .setCustomId(`${PGN_MODAL_ID}:${mode}:${side}`)
-    .setTitle(locale === "fr" ? "Coller une partie PGN" : "Paste a game PGN");
+    .setTitle(t("pgn.title"));
 
   PGN_FIELD_IDS.forEach((id, index) => {
     modal.addLabelComponents(
-      new LabelBuilder({ label: `PGN ${index + 1}` }).setTextInputComponent(
+      new LabelBuilder({
+        label: t("pgn.field", { index: String(index + 1) }),
+      }).setTextInputComponent(
         new TextInputBuilder()
           .setCustomId(id)
           .setStyle(TextInputStyle.Paragraph)
-          .setPlaceholder(
-            locale === "fr"
-              ? "Collez jusqu'à 4000 caractères par champ."
-              : "Paste up to 4000 characters per field."
-          )
+          .setPlaceholder(t("pgn.placeholder"))
           .setMaxLength(4000)
           .setRequired(index === 0)
       )
     );
   });
   return modal;
+}
+
+/** A busy site is not a wrong URL or an unknown player. */
+function fetchErrorKey(error: unknown, subcommand: string): string {
+  if (error instanceof RateLimitedError) return "error.rateLimited";
+  if (error instanceof WatchNotSavedError) return "live.notSaved";
+  return subcommand === "url" ? "error.url" : "error.user";
 }
 
 async function fetchGames(
@@ -251,10 +229,8 @@ async function startWatch(
   config: ConfigProvider<{}>
 ): Promise<void> {
   const subcommand = interaction.options.getSubcommand(true);
-  if (
-    subcommand === "pgn" ||
-    !["lichess", "chesscom", "url"].includes(subcommand)
-  ) {
+  // A pasted PGN has no live feed to follow.
+  if (!["lichess", "chesscom", "url"].includes(subcommand)) {
     await replyEphemeral(interaction, config.t("error.invalid"));
     return;
   }
@@ -264,20 +240,58 @@ async function startWatch(
     return;
   }
 
+  // Read before a place is held: a throw here must not keep it held.
   const requestedPlayer =
     subcommand === "url"
       ? undefined
       : interaction.options.getString("username", true);
-  // The command's own response is the public watch: its buttons are the ones
-  // that open a private copy.
-  await interaction.deferReply();
+  const url =
+    subcommand === "url" ? interaction.options.getString("url", true) : "";
+
+  const start = await reserveWatch(interaction, config.t);
+  if ("refusal" in start) {
+    await replyEphemeral(interaction, start.refusal);
+    return;
+  }
+
+  try {
+    // The command's own response is the public watch: its buttons are the
+    // ones that open a private copy. A failed defer is thrown as is: there is
+    // no reply yet to put an error in.
+    await interaction.deferReply();
+    await followWatch(interaction, config, {
+      guildId,
+      subcommand,
+      requestedPlayer,
+      url,
+    });
+  } finally {
+    start.release();
+  }
+}
+
+async function followWatch(
+  interaction: ChatInputCommandInteraction,
+  config: ConfigProvider<{}>,
+  {
+    guildId,
+    subcommand,
+    requestedPlayer,
+    url,
+  }: {
+    guildId: string;
+    subcommand: string;
+    requestedPlayer: string | undefined;
+    url: string;
+  }
+): Promise<void> {
   try {
     const snapshot = requestedPlayer
       ? await gameFromUsername(
           subcommand as "lichess" | "chesscom",
           requestedPlayer
         )
-      : await gameFromUrl(interaction.options.getString("url", true));
+      : await gameFromUrl(url);
     if (!snapshot) {
       await interaction.editReply(
         editable(errorMessage(config.t, "live.noGame"))
@@ -296,12 +310,7 @@ async function startWatch(
   } catch (error) {
     logger.error({ err: error }, "Chess live watch failed");
     await interaction.editReply(
-      editable(
-        errorMessage(
-          config.t,
-          subcommand === "url" ? "error.url" : "error.user"
-        )
-      )
+      editable(errorMessage(config.t, fetchErrorKey(error, subcommand)))
     );
   }
 }
@@ -334,7 +343,7 @@ export default declareCommand<{}>({
       rawSide === "white" || rawSide === "black" ? rawSide : "white";
 
     if (subcommand === "pgn") {
-      await interaction.showModal(pgnModal(mode, side, config.locale));
+      await interaction.showModal(pgnModal(mode, side, config.t));
       return;
     }
 
@@ -361,12 +370,7 @@ export default declareCommand<{}>({
     } catch (error) {
       logger.error({ err: error }, "Chess game fetch failed");
       await interaction.editReply(
-        editable(
-          errorMessage(
-            config.t,
-            subcommand === "url" ? "error.url" : "error.user"
-          )
-        )
+        editable(errorMessage(config.t, fetchErrorKey(error, subcommand)))
       );
     }
   },

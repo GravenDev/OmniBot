@@ -11,6 +11,9 @@ import type {
 import { viewForMode } from "../types.js";
 
 const SESSION_TTL_MS = 60 * 60 * 1000;
+/** A member's older boards make room for new ones; their buttons say expired. */
+const MAX_SESSIONS_PER_MEMBER = 20;
+const MAX_SESSIONS = 2_000;
 
 class SessionService implements Service {
   private readonly sessions = new Map<string, ChessSession>();
@@ -35,8 +38,28 @@ class SessionService implements Service {
       expiresAt: Date.now() + SESSION_TTL_MS,
     };
     if (requestedPlayer) session.requestedPlayer = requestedPlayer;
+    this.makeRoom(ownerId);
     this.sessions.set(session.id, session);
     return session;
+  }
+
+  /**
+   * Drops the sessions used least recently past the caps: a list a member
+   * keeps picking from stays, the boards they opened and left go first.
+   */
+  private makeRoom(ownerId: string): void {
+    const byLastUse = [...this.sessions.values()].sort(
+      (a, b) => a.expiresAt - b.expiresAt
+    );
+    const own = byLastUse.filter((session) => session.ownerId === ownerId);
+    const ownExcess = Math.max(0, own.length - MAX_SESSIONS_PER_MEMBER + 1);
+    for (const session of own.slice(0, ownExcess)) {
+      this.sessions.delete(session.id);
+    }
+    for (const session of byLastUse) {
+      if (this.sessions.size < MAX_SESSIONS) break;
+      this.sessions.delete(session.id);
+    }
   }
 
   get(id: string): ChessSession | null {

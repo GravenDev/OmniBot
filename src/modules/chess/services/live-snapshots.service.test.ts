@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import snapshots from "./snapshot.service.js";
-import type { LiveGame } from "./types.js";
+import type { LiveGame } from "../live/types.js";
+import snapshots from "./live-snapshots.service.js";
 
 const game: LiveGame = {
   id: "watch-id",
@@ -27,7 +27,7 @@ afterEach(() => {
 
 describe("live snapshots", () => {
   it("gives a private copy its own id and keeps its moves", () => {
-    const snapshot = snapshots.create(game);
+    const snapshot = snapshots.create(game, "member");
 
     expect(snapshot.id).not.toBe(game.id);
     expect(snapshots.get(snapshot.id)).toMatchObject({
@@ -38,10 +38,28 @@ describe("live snapshots", () => {
 
   it("forgets a snapshot that is no longer browsed", () => {
     vi.useFakeTimers();
-    const snapshot = snapshots.create(game);
+    const snapshot = snapshots.create(game, "member");
 
     vi.advanceTimersByTime(60 * 60 * 1000 + 1);
 
     expect(snapshots.get(snapshot.id)).toBeNull();
+  });
+
+  it("keeps a member's latest private copies only", () => {
+    const first = snapshots.create(game, "busy-member");
+    for (let i = 0; i < 5; i++) snapshots.create(game, "busy-member");
+
+    expect(snapshots.get(first.id)).toBeNull();
+    const other = snapshots.create(game, "other-member");
+    expect(snapshots.get(other.id)).not.toBeNull();
+  });
+
+  it("keeps every copy while a member is under the limit", () => {
+    const copies = Array.from({ length: 4 }, () =>
+      snapshots.create(game, "steady-member")
+    );
+    snapshots.create(game, "steady-member");
+
+    expect(copies.every((copy) => snapshots.get(copy.id))).toBe(true);
   });
 });

@@ -1,26 +1,11 @@
-import {
-  MessageFlags,
-  type ButtonInteraction,
-  type InteractionResponse,
-  type ModalSubmitInteraction,
-} from "discord.js";
+import type { ButtonInteraction, ModalSubmitInteraction } from "discord.js";
 import { editable, type ChessMessage } from "../views.js";
 
 interface StatusFlow {
-  deferred: InteractionResponse<boolean>;
   statusId: string;
-  originalEphemeral: boolean;
 }
 
 type StatusInteraction = ButtonInteraction | ModalSubmitInteraction;
-
-function isEphemeral(message: ChessMessage): boolean {
-  return (message.flags & MessageFlags.Ephemeral) === MessageFlags.Ephemeral;
-}
-
-function isOriginalEphemeral(interaction: ButtonInteraction): boolean {
-  return interaction.message.flags.has(MessageFlags.Ephemeral);
-}
 
 /**
  * Ephemeral messages exist only for their member: `Message#edit` and
@@ -95,40 +80,19 @@ export async function deferWithEphemeralStatus(
   interaction: ButtonInteraction,
   status: ChessMessage
 ): Promise<StatusFlow> {
-  const deferred = await interaction.deferUpdate();
+  await interaction.deferUpdate();
   const message = await interaction.followUp(status);
-  return {
-    deferred,
-    statusId: message.id,
-    originalEphemeral: isOriginalEphemeral(interaction),
-  };
+  return { statusId: message.id };
 }
 
-/**
- * Finishes a status: public results delete it (the list or board stays where
- * it is), same-context ephemeral results replace the original ephemeral message
- * when that message is still the only relevant output, and all other ephemeral
- * results replace the status itself.
- */
+/** Finishes a status with a public result: the list stays where it is. */
 export async function finishButtonStatus(
   flow: StatusFlow,
   interaction: ButtonInteraction,
-  result: ChessMessage,
-  replaceOriginal = false
+  result: ChessMessage
 ): Promise<void> {
-  if (!isEphemeral(result)) {
-    await deleteEphemeral(interaction, flow.statusId);
-    await interaction.followUp(result);
-    return;
-  }
-
-  if (replaceOriginal && flow.originalEphemeral) {
-    await flow.deferred.edit(editable(result));
-    await deleteEphemeral(interaction, flow.statusId);
-    return;
-  }
-
-  await editEphemeral(interaction, flow.statusId, result);
+  await deleteEphemeral(interaction, flow.statusId);
+  await interaction.followUp(result);
 }
 
 /** Acknowledges a modal with an ephemeral status, then returns a public result. */
@@ -139,14 +103,17 @@ export async function startDirectFlow(
   complete(result: ChessMessage): Promise<void>;
   fail(error: ChessMessage): Promise<void>;
 }> {
-  const statusMessage = await interaction.reply(status);
+  // `reply()` resolves to an InteractionResponse whose id is the
+  // interaction's, not the status message's: address the original response
+  // itself instead of an id Discord would answer with Unknown Message.
+  await interaction.reply(status);
   return {
     async complete(result) {
-      await deleteEphemeral(interaction, statusMessage.id);
+      await interaction.deleteReply();
       await interaction.followUp(result);
     },
     async fail(error) {
-      await editEphemeral(interaction, statusMessage.id, error);
+      await interaction.editReply(editable(error));
     },
   };
 }

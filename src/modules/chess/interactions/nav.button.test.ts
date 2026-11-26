@@ -110,8 +110,8 @@ describe("chess navigation button", () => {
 
     await nav.execute(interaction, ["session-id", "next"], config);
 
-    expect(reply).toHaveBeenCalledWith({ marker: "error" });
-    expect(mocks.errorMessage).toHaveBeenCalledWith(config.t, "error.pgn");
+    expect(mocks.replyEphemeral).toHaveBeenCalledWith(interaction, "error.pgn");
+    expect(reply).not.toHaveBeenCalled();
     expect(mocks.update).not.toHaveBeenCalled();
   });
 

@@ -13,9 +13,11 @@ import { getWinPercent } from "wintrchess/engine";
 import type { TFunction } from "#lib/i18n.js";
 import { NO_MENTIONS } from "#lib/mentions.js";
 import { pageRow } from "#lib/pagination.js";
-import { ratingEmoji } from "./emojis.js";
+import { truncate } from "#lib/text.js";
 import { OUTCOME_EMOJI, playerSide } from "./ratings.js";
 import { renderBoard } from "./rendering/board.js";
+import { ACCENT, ERROR_COLOR } from "./rendering/theme.js";
+import ratingEmojis from "./services/rating-emojis.service.js";
 import { formatTimeControl, speedOf } from "./speed.js";
 import type {
   ChessSession,
@@ -27,6 +29,17 @@ import type {
 } from "./types.js";
 
 export const GAMES_PER_PAGE = 5;
+
+/**
+ * Usernames are short, but a pasted PGN may carry any tag: a name past this
+ * would push the message over Discord's text limit.
+ */
+const MAX_NAME_LENGTH = 64;
+
+/** A player's name, shortened and escaped for a message. */
+export function playerLabel(name: string): string {
+  return escapeMarkdown(truncate(name, MAX_NAME_LENGTH));
+}
 
 export const PUBLIC_FLAGS = MessageFlags.IsComponentsV2;
 export const EPHEMERAL_FLAGS =
@@ -48,8 +61,6 @@ export interface ChessMessage extends ChessMessageBody {
 export interface ChessEditMessage extends ChessMessageBody {
   flags: MessageFlags.IsComponentsV2;
 }
-
-const ACCENT = 0x4a90e2;
 
 // Plain Unicode emojis: the action buttons need no application emoji, unlike
 // the classification badges which do.
@@ -73,10 +84,25 @@ export function withNotice(
   message: ChessMessage,
   content: string
 ): ChessMessage {
-  const notice = new ContainerBuilder()
-    .setAccentColor(ACCENT)
+  return {
+    ...message,
+    components: [...message.components, textContainer(content)],
+  };
+}
+
+/** One line of text in an accented container: statuses, notices, errors. */
+function textContainer(content: string, accent = ACCENT): ContainerBuilder {
+  return new ContainerBuilder()
+    .setAccentColor(accent)
     .addTextDisplayComponents((text) => text.setContent(content));
-  return { ...message, components: [...message.components, notice] };
+}
+
+function textMessage(content: string, accent = ACCENT): ChessMessage {
+  return {
+    components: [textContainer(content, accent)],
+    flags: EPHEMERAL_FLAGS,
+    allowedMentions: NO_MENTIONS,
+  };
 }
 
 /** Edits keep the original visibility; only the Components V2 flag changes. */
@@ -97,10 +123,9 @@ function dateLabel(playedAt: Date | null, locale: string): string {
   );
 }
 
-function accuracy(value: number): string {
-  // The formula is unbounded; a display cannot be negative or over 100.
-  const bounded = Math.min(100, Math.max(0, value));
-  return (Math.round(bounded * 10) / 10).toFixed(1);
+/** The formula is unbounded; a display cannot be negative or over 100. */
+function accuracy(value: number): number {
+  return Math.min(100, Math.max(0, value));
 }
 
 const GAUGE_CELLS = 16;
@@ -131,7 +156,9 @@ function evaluationLabel(
       { moves: String(moves) }
     );
   }
-  const pawns = evaluation.value / 100;
+  // Rounded first: -4 centipawns reads "0.0", not "-0.0".
+  const pawns = Math.round(evaluation.value / 10) / 10;
+  if (pawns === 0) return "0.0";
   return `${pawns > 0 ? "+" : ""}${pawns.toFixed(1)}`;
 }
 
@@ -146,8 +173,8 @@ function gameLine(
     ? t("list.ongoing")
     : dateLabel(game.playedAt, locale);
   return [
-    `${resultFor(game, requestedPlayer)} **${escapeMarkdown(game.white)} – ${escapeMarkdown(game.black)}**`,
-    `-# ${speed} ${formatTimeControl(game.timeControl)} · ${when}`,
+    `${resultFor(game, requestedPlayer)} **${playerLabel(game.white)} – ${playerLabel(game.black)}**`,
+    `-# ${speed} ${formatTimeControl(game.timeControl, t)} · ${when}`,
   ].join("\n");
 }
 
@@ -234,36 +261,67 @@ export function listMessage(
 }
 
 /** The five movement buttons, inside the board container. */
-function boardRow(session: ChessSession) {
-  const total = session.parsed?.steps.length ?? 0;
-  const atStart = session.ply <= 0;
-  const atEnd = session.ply >= total;
+export type NavigationAction = "first" | "prev" | "flip" | "next" | "last";
+
+const NAVIGATION_LABELS: Record<NavigationAction, string> = {
+  first: "⏮",
+  prev: "<",
+  flip: "⟲",
+  next: ">",
+  last: "⏭",
+};
+
+/**
+ * ⏮ < > ⏭ around the shown ply, with ⟲ in the middle when the board can
+ * be flipped. Shared by the viewer and the live board.
+ */
+export function navigationRow(
+  customId: (action: NavigationAction) => string,
+  ply: number,
+  total: number,
+  flippable: boolean
+) {
+  const actions: NavigationAction[] = flippable
+    ? ["first", "prev", "flip", "next", "last"]
+    : ["first", "prev", "next", "last"];
   return new ActionRowBuilder<ButtonBuilder>().addComponents(
-    new ButtonBuilder()
-      .setCustomId(`chess-nav:${session.id}:first`)
-      .setLabel("⏮")
-      .setStyle(ButtonStyle.Secondary)
-      .setDisabled(atStart),
-    new ButtonBuilder()
-      .setCustomId(`chess-nav:${session.id}:prev`)
-      .setLabel("<")
-      .setStyle(ButtonStyle.Secondary)
-      .setDisabled(atStart),
-    new ButtonBuilder()
-      .setCustomId(`chess-nav:${session.id}:flip`)
-      .setLabel("⟲")
-      .setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder()
-      .setCustomId(`chess-nav:${session.id}:next`)
-      .setLabel(">")
-      .setStyle(ButtonStyle.Secondary)
-      .setDisabled(atEnd),
-    new ButtonBuilder()
-      .setCustomId(`chess-nav:${session.id}:last`)
-      .setLabel("⏭")
-      .setStyle(ButtonStyle.Secondary)
-      .setDisabled(atEnd)
+    actions.map((action) =>
+      new ButtonBuilder()
+        .setCustomId(customId(action))
+        .setLabel(NAVIGATION_LABELS[action])
+        .setStyle(ButtonStyle.Secondary)
+        .setDisabled(
+          ((action === "first" || action === "prev") && ply <= 0) ||
+            ((action === "next" || action === "last") && ply >= total)
+        )
+    )
   );
+}
+
+function boardRow(session: ChessSession) {
+  return navigationRow(
+    (action) => `chess-nav:${session.id}:${action}`,
+    session.ply,
+    session.parsed?.steps.length ?? 0,
+    true
+  );
+}
+
+/** The players, the subtitle and the board image: every board's frame. */
+export function boardFrame(
+  title: string,
+  subtitle: string,
+  image: string
+): ContainerBuilder {
+  return new ContainerBuilder()
+    .setAccentColor(ACCENT)
+    .addTextDisplayComponents((text) =>
+      text.setContent(`## ${title}\n-# ${subtitle}`)
+    )
+    .addSeparatorComponents((separator) => separator.setDivider(true))
+    .addMediaGalleryComponents((media) =>
+      media.addItems((item) => item.setURL(`attachment://${image}`))
+    );
 }
 
 /**
@@ -272,6 +330,7 @@ function boardRow(session: ChessSession) {
  * disabled, not removed.
  */
 function actionsRow(session: ChessSession, t: TFunction, current: ChessView) {
+  const analysable = (session.parsed?.variant ?? "chess") === "chess";
   const actions = [
     { id: "board", emoji: ACTION_EMOJIS.board, label: t("viewer.game") },
     { id: "analyse", emoji: ACTION_EMOJIS.analyse, label: t("viewer.analyse") },
@@ -283,7 +342,11 @@ function actionsRow(session: ChessSession, t: TFunction, current: ChessView) {
         .setCustomId(`chess-action:${session.id}:${action.id}`)
         .setLabel(`${action.emoji} ${action.label}`)
         .setStyle(ButtonStyle.Secondary)
-        .setDisabled(action.id === current)
+        .setDisabled(
+          action.id === current ||
+            // Both read the engine's ratings, which a variant cannot have.
+            (action.id !== "board" && !analysable)
+        )
     )
   );
 }
@@ -303,7 +366,7 @@ function subtitle(session: ChessSession, t: TFunction): string {
   const timeControl = headers?.get("TimeControl") ?? "";
   return t("viewer.subtitle", {
     speed: t(`speed.${speedOf(timeControl)}`),
-    clock: formatTimeControl(timeControl),
+    clock: formatTimeControl(timeControl, t),
     ply: String(session.ply),
     total: String(session.parsed?.steps.length ?? 0),
   });
@@ -349,19 +412,11 @@ function analysisReadout(
   // the side to move: that is the checkmated side.
   let checkmateWinner: ChessSide | undefined;
   if (evaluation.type === "mate" && evaluation.value === 0 && position) {
-    const whiteToMove =
-      String(position.turn) === "w" || String(position.turn) === "white";
-    if (whiteToMove) checkmateWinner = "black";
-    else checkmateWinner = "white";
+    checkmateWinner = position.turn === "white" ? "black" : "white";
   }
-  let displayed: Evaluation = evaluation;
-  if (checkmateWinner) {
-    if (checkmateWinner === "white") {
-      displayed = { type: "mate", value: 1 };
-    } else {
-      displayed = { type: "mate", value: -1 };
-    }
-  }
+  const displayed: Evaluation = checkmateWinner
+    ? { type: "mate", value: checkmateWinner === "white" ? 1 : -1 }
+    : evaluation;
   const rating =
     session.ply > 0 ? analysis.ratings[session.ply - 1] : undefined;
   const san =
@@ -369,7 +424,7 @@ function analysisReadout(
   let move = t("analyse.start");
   if (san) {
     let prefix = "";
-    if (rating) prefix = `${ratingEmoji(rating)} `;
+    if (rating) prefix = `${ratingEmojis.get(rating)} `;
     move = `${prefix}${escapeMarkdown(san)}`;
   }
   return [
@@ -391,23 +446,14 @@ function boardContainer(
   const name = boardName(session);
   const white = playerName(session, "white");
   const black = playerName(session, "black");
-  const container = new ContainerBuilder()
-    .setAccentColor(ACCENT)
-    .addTextDisplayComponents((text) =>
-      text.setContent(
-        [
-          `## ${t("viewer.title", {
-            white: escapeMarkdown(white),
-            black: escapeMarkdown(black),
-          })}`,
-          `-# ${subtitle(session, t)}`,
-        ].join("\n")
-      )
-    )
-    .addSeparatorComponents((separator) => separator.setDivider(true))
-    .addMediaGalleryComponents((media) =>
-      media.addItems((item) => item.setURL(`attachment://${name}`))
-    );
+  const container = boardFrame(
+    t("viewer.title", {
+      white: playerLabel(white),
+      black: playerLabel(black),
+    }),
+    subtitle(session, t),
+    name
+  );
 
   if (analysis) {
     container.addSeparatorComponents((separator) => separator.setDivider(true));
@@ -419,41 +465,44 @@ function boardContainer(
   return container.addActionRowComponents(boardRow(session));
 }
 
-export async function boardMessage(
+/** The board, with the evaluation of every ply when `analysis` is given. */
+async function boardView(
   session: ChessSession,
   t: TFunction,
-  ephemeral = true
+  ephemeral: boolean,
+  analysis?: GameAnalysis
 ): Promise<ChessMessage> {
   const name = boardName(session);
   const image = await renderSessionBoard(session);
   // The container ends with the board; the view switchers sit below it.
   return {
-    components: [boardContainer(session, t), actionsRow(session, t, "board")],
+    components: [
+      boardContainer(session, t, analysis),
+      actionsRow(session, t, analysis ? "analyse" : "board"),
+    ],
     files: [new AttachmentBuilder(image, { name })],
     flags: flagsFor(ephemeral),
     allowedMentions: NO_MENTIONS,
   };
 }
 
+export function boardMessage(
+  session: ChessSession,
+  t: TFunction,
+  ephemeral = true
+): Promise<ChessMessage> {
+  return boardView(session, t, ephemeral);
+}
+
 /** The analysis tab keeps the board and adds the evaluation of every ply. */
-export async function analyseMessage(
+export function analyseMessage(
   session: ChessSession,
   t: TFunction,
   ephemeral = true
 ): Promise<ChessMessage> {
   const analysis = session.analysis;
   if (!analysis) throw new Error("No analysis in this session");
-  const name = boardName(session);
-  const image = await renderSessionBoard(session);
-  return {
-    components: [
-      boardContainer(session, t, analysis),
-      actionsRow(session, t, "analyse"),
-    ],
-    files: [new AttachmentBuilder(image, { name })],
-    flags: flagsFor(ephemeral),
-    allowedMentions: NO_MENTIONS,
-  };
+  return boardView(session, t, ephemeral, analysis);
 }
 
 export function reportMessage(
@@ -464,12 +513,12 @@ export function reportMessage(
   const analysis = session.analysis;
   if (!analysis) throw new Error("No analysis in this session");
   const side = session.side;
-  const player = escapeMarkdown(playerName(session, side));
+  const player = playerLabel(playerName(session, side));
   const counts = analysis.counts[side];
   const lines = counts.length
     ? counts.map((count) => {
         const label = t(`rating.${count.rating}`);
-        return `${ratingEmoji(count.rating)} ${label} · ${count.count}`;
+        return `${ratingEmojis.get(count.rating)} ${label} · ${count.count}`;
       })
     : [t("report.empty")];
 
@@ -514,25 +563,11 @@ export async function chessView(
 }
 
 export function analysingMessage(t: TFunction): ChessMessage {
-  const container = new ContainerBuilder()
-    .setAccentColor(ACCENT)
-    .addTextDisplayComponents((text) => text.setContent(t("viewer.analysing")));
-  return {
-    components: [container],
-    flags: EPHEMERAL_FLAGS,
-    allowedMentions: NO_MENTIONS,
-  };
+  return textMessage(t("viewer.analysing"));
 }
 
 export function preparingMessage(t: TFunction): ChessMessage {
-  const container = new ContainerBuilder()
-    .setAccentColor(ACCENT)
-    .addTextDisplayComponents((text) => text.setContent(t("viewer.preparing")));
-  return {
-    components: [container],
-    flags: EPHEMERAL_FLAGS,
-    allowedMentions: NO_MENTIONS,
-  };
+  return textMessage(t("viewer.preparing"));
 }
 
 export function errorMessage(
@@ -540,12 +575,5 @@ export function errorMessage(
   key: string,
   options?: Record<string, unknown>
 ): ChessMessage {
-  const container = new ContainerBuilder()
-    .setAccentColor(0xe74c3c)
-    .addTextDisplayComponents((text) => text.setContent(t(key, options)));
-  return {
-    components: [container],
-    flags: EPHEMERAL_FLAGS,
-    allowedMentions: NO_MENTIONS,
-  };
+  return textMessage(t(key, options), ERROR_COLOR);
 }

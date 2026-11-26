@@ -28,15 +28,6 @@ describe("WintrChess accuracy formula", () => {
     expect(moveAccuracy(cp(0), cp(100), "black")).toBeCloseTo(69.7827, 3);
   });
 
-  it("accepts chessops long colours and UCI short colours alike", () => {
-    expect(moveAccuracy(cp(0), cp(-100), "white")).toBe(
-      moveAccuracy(cp(0), cp(-100), "w")
-    );
-    expect(moveAccuracy(cp(0), cp(100), "black")).toBe(
-      moveAccuracy(cp(0), cp(100), "b")
-    );
-  });
-
   it("returns zero for an empty mean", () => {
     expect(mean([])).toBe(0);
     expect(mean([10, 20, 30])).toBe(20);

@@ -39,7 +39,10 @@ vi.mock("./response.js", () => ({
   beginButtonEdit: mocks.beginButtonEdit,
   respondToButton: mocks.respondToButton,
 }));
-vi.mock("../analysis/run.js", () => ({ runAnalysis: mocks.runAnalysis }));
+vi.mock("../analysis/run.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../analysis/run.js")>()),
+  runAnalysis: mocks.runAnalysis,
+}));
 
 import action from "./action.button.js";
 
@@ -180,6 +183,15 @@ describe("chess action buttons", () => {
       marker: "board",
       notice: "error.analysis",
     });
+    expect(mocks.respondToButton).not.toHaveBeenCalled();
+  });
+
+  it("refuses an unparsed session with plain ephemeral text", async () => {
+    mocks.ownedSession.mockResolvedValue(session({ parsed: undefined }));
+
+    await action.execute({} as never, ["session-id", "board"], config);
+
+    expect(mocks.replyEphemeral).toHaveBeenCalledWith({}, "error.pgn");
     expect(mocks.respondToButton).not.toHaveBeenCalled();
   });
 

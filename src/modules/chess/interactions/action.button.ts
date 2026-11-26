@@ -2,10 +2,10 @@ import type { ButtonInteraction } from "discord.js";
 import { declareInteractionHandler } from "#lib/interaction.js";
 import { loggerMaker } from "#lib/logger.js";
 import { replyEphemeral } from "#lib/reply.js";
-import { runAnalysis } from "../analysis/run.js";
+import { analysisErrorKey, runAnalysis } from "../analysis/run.js";
 import store from "../services/session.service.js";
 import type { ChessView } from "../types.js";
-import { chessView, errorMessage, withNotice } from "../views.js";
+import { chessView, withNotice } from "../views.js";
 import { ownedSession } from "./common.js";
 import { beginButtonEdit, respondToButton } from "./response.js";
 
@@ -30,7 +30,7 @@ export default declareInteractionHandler<ButtonInteraction>({
     const session = await ownedSession(interaction, sessionId!, config.t);
     if (!session) return;
     if (!session.parsed) {
-      await interaction.reply(errorMessage(config.t, "error.pgn"));
+      await replyEphemeral(interaction, config.t("error.pgn"));
       return;
     }
 
@@ -82,7 +82,7 @@ export default declareInteractionHandler<ButtonInteraction>({
       await runAnalysis(session);
     } catch (error) {
       logger.error({ err: error }, "Chess analysis failed from viewer");
-      await edit(withNotice(current, config.t("error.analysis")));
+      await edit(withNotice(current, config.t(analysisErrorKey(error))));
       return;
     }
 

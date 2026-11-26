@@ -1,10 +1,12 @@
 import type { ButtonInteraction } from "discord.js";
+import type { TFunction } from "#lib/i18n.js";
 import { declareInteractionHandler } from "#lib/interaction.js";
 import { loggerMaker } from "#lib/logger.js";
+import { replyEphemeral } from "#lib/reply.js";
 import { ownedSession } from "../interactions/common.js";
-import { errorMessage } from "../views.js";
+import { RateLimitedError } from "../services/site-requests.service.js";
 import { gameFromUrl } from "./sources.js";
-import { startWatchFlow } from "./watch.js";
+import { reserveWatch, startWatchFlow, WatchNotSavedError } from "./watch.js";
 
 const logger = loggerMaker("chess");
 
@@ -25,29 +27,71 @@ export default declareInteractionHandler<ButtonInteraction>({
       !game.url ||
       !interaction.guildId
     ) {
-      await interaction.reply(errorMessage(config.t, "error.invalid"));
+      await replyEphemeral(interaction, config.t("error.invalid"));
       return;
     }
 
-    // The list stays as it is; the watch itself is published in the channel.
-    await interaction.deferUpdate();
+    const start = await reserveWatch(interaction, config.t);
+    if ("refusal" in start) {
+      await replyEphemeral(interaction, start.refusal);
+      return;
+    }
+
     try {
-      const snapshot = await gameFromUrl(game.url);
-      if (!snapshot || snapshot.finished) {
-        await interaction.followUp(errorMessage(config.t, "live.noGame"));
-        return;
-      }
-      await startWatchFlow(snapshot, {
+      // The list stays as it is; the watch itself is published in the channel.
+      // A failed defer is thrown as is: the member could not be answered.
+      await interaction.deferUpdate();
+      await followWatch(interaction, {
         guildId: interaction.guildId,
-        channelId: interaction.channelId,
-        ownerId: interaction.user.id,
+        url: game.url,
         requestedPlayer: session.requestedPlayer,
         t: config.t,
-        send: (message) => interaction.followUp(message),
       });
-    } catch (error) {
-      logger.error({ err: error }, "Chess watch from list failed");
-      await interaction.followUp(errorMessage(config.t, "error.url"));
+    } finally {
+      start.release();
     }
   },
 });
+
+async function followWatch(
+  interaction: ButtonInteraction,
+  {
+    guildId,
+    url,
+    requestedPlayer,
+    t,
+  }: {
+    guildId: string;
+    url: string;
+    requestedPlayer: string | undefined;
+    t: TFunction;
+  }
+): Promise<void> {
+  try {
+    const snapshot = await gameFromUrl(url);
+    if (!snapshot || snapshot.finished) {
+      await replyEphemeral(interaction, t("live.noGame"));
+      return;
+    }
+    await startWatchFlow(snapshot, {
+      guildId,
+      channelId: interaction.channelId,
+      ownerId: interaction.user.id,
+      requestedPlayer,
+      t,
+      send: (message) => interaction.followUp(message),
+    });
+  } catch (error) {
+    logger.error({ err: error }, "Chess watch from list failed");
+    await replyEphemeral(
+      interaction,
+      t(
+        error instanceof WatchNotSavedError
+          ? "live.notSaved"
+          : error instanceof RateLimitedError
+            ? "error.rateLimited"
+            : "error.url"
+      )
+    );
+  }
+}

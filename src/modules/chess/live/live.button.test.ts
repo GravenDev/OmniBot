@@ -18,10 +18,10 @@ vi.mock("../interactions/response.js", () => ({
   respondToButton: mocks.respondToButton,
   editButtonMessage: mocks.editButtonMessage,
 }));
-vi.mock("./store.service.js", () => ({
+vi.mock("../services/live-store.service.js", () => ({
   default: { get: mocks.storeGet },
 }));
-vi.mock("./snapshot.service.js", () => ({
+vi.mock("../services/live-snapshots.service.js", () => ({
   default: { create: mocks.snapshotsCreate, get: mocks.snapshotsGet },
 }));
 vi.mock("./views.js", () => ({ liveMessage: mocks.liveMessage }));
@@ -63,13 +63,14 @@ describe("live navigation buttons", () => {
     mocks.storeGet.mockResolvedValue(game);
     mocks.snapshotsCreate.mockReturnValue(snapshot);
 
-    await live.execute({}, ["watch-id", "next", "m", "1"], config);
+    const interaction = { user: { id: "viewer" } };
+    await live.execute(interaction, ["watch-id", "next", "m", "1"], config);
 
     expect(mocks.storeGet).toHaveBeenCalledWith("watch-id");
-    expect(mocks.snapshotsCreate).toHaveBeenCalledWith(game);
+    expect(mocks.snapshotsCreate).toHaveBeenCalledWith(game, "viewer");
     expect(mocks.liveMessage).toHaveBeenCalledWith(snapshot, t, 2, true);
     expect(mocks.respondToButton).toHaveBeenCalledWith(
-      {},
+      interaction,
       { marker: "board" },
       false
     );

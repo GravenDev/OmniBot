@@ -13,7 +13,7 @@ CREATE TABLE "ChessLiveGame" (
     "timeControl" TEXT NOT NULL DEFAULT '',
     "flipped" BOOLEAN NOT NULL DEFAULT false,
     "moves" TEXT NOT NULL DEFAULT '',
-    "finished" BOOLEAN NOT NULL DEFAULT false,
+    "startFen" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
@@ -22,6 +22,3 @@ CREATE TABLE "ChessLiveGame" (
 
 -- CreateIndex
 CREATE UNIQUE INDEX "ChessLiveGame_guildId_channelId_messageId_key" ON "ChessLiveGame"("guildId", "channelId", "messageId");
-
--- CreateIndex
-CREATE INDEX "ChessLiveGame_finished_idx" ON "ChessLiveGame"("finished");

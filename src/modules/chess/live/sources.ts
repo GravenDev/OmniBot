@@ -1,13 +1,12 @@
-import { parsePgn } from "chessops/pgn";
+import { parsePgn, parseVariant } from "chessops/pgn";
 import {
-  chesscomTimeControl,
+  asObject,
   fetchChesscomCurrentGames,
-  fetchJson,
-  fetchText,
   gameSummaryFromPgn,
   parseGameUrl,
 } from "../games/fetch.js";
 import { resultFromTag } from "../games/pgn.js";
+import requests from "../services/site-requests.service.js";
 import type { GameResult } from "../types.js";
 import { sanToUci } from "./moves.js";
 import { decodeTcn } from "./tcn.js";
@@ -29,14 +28,6 @@ export interface LiveSnapshot {
   result: GameResult;
 }
 
-type JsonObject = Record<string, unknown>;
-
-function object(value: unknown): JsonObject | null {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as JsonObject)
-    : null;
-}
-
 function text(value: unknown): string | null {
   return typeof value === "string" ? value : null;
 }
@@ -54,8 +45,8 @@ function fenFromPgn(pgn: string): string | undefined {
 export async function findLichessGame(
   username: string
 ): Promise<LiveSnapshot | null> {
-  const data = object(
-    await fetchJson(
+  const data = asObject(
+    await requests.json(
       `https://lichess.org/api/user/${encodeURIComponent(username)}/current-game?v=${Date.now()}`
     )
   );
@@ -72,7 +63,7 @@ export async function lichessGameById(
   id: string,
   url: string
 ): Promise<LiveSnapshot | null> {
-  const pgn = await fetchText(
+  const pgn = await requests.text(
     `https://lichess.org/game/export/${encodeURIComponent(id)}?v=${Date.now()}`,
     { Accept: "application/x-chess-pgn" }
   );
@@ -131,17 +122,22 @@ export async function chesscomGameById(
   id: string,
   url: string
 ): Promise<LiveSnapshot | null> {
-  const data = object(
-    await fetchJson(
+  const data = asObject(
+    await requests.json(
       `https://www.chess.com/callback/${callbackKind(url)}/game/${id}?v=${Date.now()}`
     )
   );
-  const game = object(data?.["game"]);
-  const headers = object(game?.["pgnHeaders"]);
+  const game = asObject(data?.["game"]);
+  const headers = asObject(game?.["pgnHeaders"]);
   const white = text(headers?.["White"]);
   const black = text(headers?.["Black"]);
   const moves = decodeTcn(text(game?.["moveList"]) ?? "");
   if (!white || !black || !moves) return null;
+  // The board replays the moves with the standard rules, from the game's own
+  // start for Chess960: another variant would not replay.
+  if (parseVariant(text(headers?.["Variant"]) ?? undefined) !== "chess") {
+    return null;
+  }
   const rawControl = text(headers?.["TimeControl"]) ?? "";
   return {
     source: "chesscom",
@@ -149,8 +145,9 @@ export async function chesscomGameById(
     url,
     white,
     black,
-    timeControl: chesscomTimeControl(rawControl),
+    timeControl: rawControl,
     moves,
+    startFen: text(headers?.["FEN"]) ?? undefined,
     finished: game?.["isFinished"] === true,
     result: resultFromTag(text(headers?.["Result"]) ?? undefined),
   };
