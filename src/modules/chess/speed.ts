@@ -1,3 +1,5 @@
+import type { TFunction } from "#lib/i18n.js";
+
 export type Speed = "bullet" | "blitz" | "courte" | "rapide" | "classique";
 
 const API_SPEEDS: Record<string, Speed> = {
@@ -31,7 +33,18 @@ export function speedOf(timeControl: string, apiSpeed?: string): Speed {
   return "classique";
 }
 
-export function formatTimeControl(timeControl: string): string {
+const DAY_SECONDS = 86_400;
+
+/**
+ * `180+2` reads `3+2`. Chess.com writes a daily game as one move per so many
+ * seconds (`1/259200`): that clock is counted in days.
+ */
+export function formatTimeControl(timeControl: string, t: TFunction): string {
+  const perMove = /^1\/(\d+)$/.exec(timeControl)?.[1];
+  if (perMove) {
+    const days = Math.max(1, Math.round(Number(perMove) / DAY_SECONDS));
+    return t("clock.days", { count: days });
+  }
   const [rawBase, rawIncrement] = timeControl.split("+");
   const base = Number(rawBase ?? "");
   const increment = Number(rawIncrement ?? 0);

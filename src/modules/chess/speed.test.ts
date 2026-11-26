@@ -14,9 +14,18 @@ describe("chess speed", () => {
     expect(speedOf("?", "bullet")).toBe("bullet");
   });
 
+  const t = ((key: string, options?: { count?: number }) =>
+    `${key}:${options?.count}`) as never;
+
   it("formats seconds as minutes", () => {
-    expect(formatTimeControl("180+2")).toBe("3+2");
-    expect(formatTimeControl("600+0")).toBe("10");
-    expect(formatTimeControl("")).toBe("?");
+    expect(formatTimeControl("180+2", t)).toBe("3+2");
+    expect(formatTimeControl("600+0", t)).toBe("10");
+    expect(formatTimeControl("", t)).toBe("?");
+  });
+
+  it("counts a Chess.com daily game in days per move, not minutes", () => {
+    // Chess.com writes a daily game as one move per so many seconds.
+    expect(formatTimeControl("1/259200", t)).toBe("clock.days:3");
+    expect(formatTimeControl("1/86400", t)).toBe("clock.days:1");
   });
 });

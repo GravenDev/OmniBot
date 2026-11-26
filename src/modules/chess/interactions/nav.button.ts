@@ -3,7 +3,7 @@ import { declareInteractionHandler } from "#lib/interaction.js";
 import { replyEphemeral } from "#lib/reply.js";
 import store from "../services/session.service.js";
 import type { ChessSession } from "../types.js";
-import { chessView, errorMessage } from "../views.js";
+import { chessView } from "../views.js";
 import { ownedSession } from "./common.js";
 import { respondToButton } from "./response.js";
 
@@ -36,7 +36,7 @@ export default declareInteractionHandler<ButtonInteraction>({
   async execute(interaction, [sessionId, action], config) {
     const session = await ownedSession(interaction, sessionId!, config.t);
     if (!session?.parsed) {
-      if (session) await interaction.reply(errorMessage(config.t, "error.pgn"));
+      if (session) await replyEphemeral(interaction, config.t("error.pgn"));
       return;
     }
 

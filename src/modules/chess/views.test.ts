@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import type { TFunction } from "#lib/i18n.js";
-import { setRatingEmojis } from "./emojis.js";
 import { parseGame } from "./games/pgn.js";
 import { RATING_ORDER, playerSide } from "./ratings.js";
+import ratingEmojis from "./services/rating-emojis.service.js";
 import type { ChessSession, GameAnalysis, GameSummary } from "./types.js";
 import {
   EPHEMERAL_FLAGS,
@@ -23,7 +23,7 @@ vi.mock("./rendering/board.js", () => ({
 const t: TFunction = (key, options) =>
   `${key}${options ? ` ${JSON.stringify(options)}` : ""}`;
 
-setRatingEmojis(
+ratingEmojis.set(
   Object.fromEntries(
     RATING_ORDER.map((rating) => [rating, `:${rating}:`])
   ) as never
@@ -158,8 +158,8 @@ describe("chess message views", () => {
       "Rapport de {{player}} ({{side}})",
     ]);
     expect(bundles.map((bundle) => bundle["report.accuracy"])).toEqual([
-      "Accuracy — {{value}} %",
-      "Précision — {{value}} %",
+      "Accuracy — {{value, number(minimumFractionDigits: 1; maximumFractionDigits: 1)}} %",
+      "Précision — {{value, number(minimumFractionDigits: 1; maximumFractionDigits: 1)}} %",
     ]);
   });
 
@@ -203,6 +203,38 @@ describe("chess message views", () => {
       "chess-action:session-id:analyse 🔍 viewer.analyse false",
       "chess-action:session-id:report 📊 viewer.report false",
     ]);
+  });
+
+  it("disables analyse and report for a variant, which Stockfish cannot rate", async () => {
+    const base = session();
+    const message = await boardMessage(
+      session({ parsed: { ...base.parsed!, variant: "atomic" } }),
+      t
+    );
+    const actions = message.components[1]?.toJSON() as ReturnType<
+      typeof JSON.parse
+    >;
+    expect(
+      actions.components.map(
+        (button: { custom_id: string; disabled: boolean }) =>
+          `${button.custom_id} ${button.disabled}`
+      )
+    ).toEqual([
+      "chess-action:session-id:board true",
+      "chess-action:session-id:analyse true",
+      "chess-action:session-id:report true",
+    ]);
+  });
+
+  it("shortens a pasted player name so Discord still takes the message", async () => {
+    const long = "W".repeat(5000);
+    const message = await boardMessage(
+      session({ games: [{ ...game, white: long }] }),
+      t
+    );
+    const json = JSON.stringify(message);
+    expect(json).not.toContain("W".repeat(200));
+    expect(json).toContain("W".repeat(40));
   });
 
   it("adds a transient notice below the three action buttons", async () => {
@@ -405,6 +437,41 @@ describe("chess message views", () => {
     ).toBe(PUBLIC_FLAGS);
   });
 
+  it("writes the accuracy with the reader's decimal separator", async () => {
+    const { default: i18next } = await import("i18next");
+    const i18n = i18next.createInstance();
+    const bundle = (lng: string) =>
+      JSON.parse(
+        readFileSync(new URL(`./i18n/${lng}.json`, import.meta.url), "utf8")
+      ) as Record<string, string>;
+    await i18n.init({
+      interpolation: { escapeValue: false },
+      resources: { fr: { chess: bundle("fr") }, en: { chess: bundle("en") } },
+    });
+
+    expect(
+      i18n.t("report.accuracy", { ns: "chess", lng: "fr", value: 87.25 })
+    ).toBe("Précision — 87,3 %");
+    expect(
+      i18n.t("report.accuracy", { ns: "chess", lng: "en", value: 87 })
+    ).toBe("Accuracy — 87.0 %");
+  });
+
+  it("shows a near-zero evaluation without a minus sign", async () => {
+    const tiny = {
+      ...analysis,
+      evaluations: analysis.evaluations.map(() => ({
+        type: "cp" as const,
+        value: -4,
+      })),
+    };
+    const json = JSON.stringify(
+      await analyseMessage(session({ analysis: tiny, view: "analyse" }), t)
+    );
+    expect(json).toContain("0.0");
+    expect(json).not.toContain("-0.0");
+  });
+
   it("clamps the accuracy to the reported side's display range", () => {
     const unbounded = {
       ...analysis,
@@ -417,10 +484,10 @@ describe("chess message views", () => {
       reportMessage(session({ analysis: unbounded, side: "black" }), t)
     );
 
-    expect(white).toContain("0.0");
-    expect(white).not.toContain("100.0");
+    // The translation formats the number: the view hands it bounded.
+    expect(white).toContain('\\"value\\":0}');
     expect(white).not.toContain("-42");
-    expect(black).toContain("100.0");
-    expect(black).not.toContain("-42");
+    expect(black).toContain('\\"value\\":100}');
+    expect(black).not.toContain("173");
   });
 });

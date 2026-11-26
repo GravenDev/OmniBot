@@ -14,6 +14,7 @@ import {
   getTopLine,
   getWinPercentLoss,
 } from "wintrchess/engine";
+import { loggerMaker } from "#lib/logger.js";
 import { RATING_ORDER } from "../ratings.js";
 import type {
   ChessSide,
@@ -23,6 +24,8 @@ import type {
 } from "../types.js";
 import { mean, moveAccuracy } from "./accuracy.js";
 
+const logger = loggerMaker("chess");
+
 const ANALYSIS_TIMEOUT_MS = 180_000;
 const SEARCH_DEPTH = 12;
 const LINE_COUNT = 3;
@@ -30,16 +33,17 @@ const NEUTRAL: Evaluation = { type: "cp", value: 0 };
 
 /** The mover is the side to move in the position before their move. */
 function sideToMove(position: Chess | undefined): ChessSide {
-  const turn = String(position?.turn);
-  return turn === "w" || turn === "white" ? "white" : "black";
+  return position?.turn ?? "black";
 }
 
 /** Engine adapter for the WASM Stockfish process spawned by Node. */
-class NodeEngine extends Engine {
+export class NodeEngine extends Engine {
   private readonly messages = new Set<EngineEvents["message"]>();
   private readonly errors = new Set<EngineEvents["error"]>();
   private partialLine = "";
   private terminated = false;
+  /** Why the engine stopped: every later command fails with it at once. */
+  private failure: string | null = null;
 
   constructor(private readonly child: ChildProcess) {
     super();
@@ -59,9 +63,15 @@ class NodeEngine extends Engine {
         }
       }
     });
+    // Stockfish writes warnings there; a dead engine shows through `close`.
     this.child.stderr?.on("data", (chunk: Buffer | string) => {
-      this.fail(chunk.toString().trim());
+      logger.warn(`Stockfish stderr | ${chunk.toString().trim()}`);
     });
+    // Writing to an engine that just died emits EPIPE here: unheard, that
+    // error would crash the whole bot.
+    this.child.stdin?.on("error", (error) =>
+      this.fail(`Stockfish input closed: ${error.message}`)
+    );
     // An engine that dies while an `evaluate` is waiting would otherwise
     // hang until the whole-game deadline.
     this.child.on("close", (code) => {
@@ -70,21 +80,31 @@ class NodeEngine extends Engine {
     this.child.on("error", (error) => this.fail(error.message));
   }
 
-  /** wintrchess rejects with whatever it is given: always hand it an Error. */
+  /** wintrchess rejects with this text as is: `rejectionError` wraps it. */
   private fail(reason: string): void {
+    this.failure ??= reason;
     for (const listener of this.errors) listener(reason);
   }
 
   override sendCommand(command: string): void {
-    this.child.stdin?.write(`${command}\n`);
+    if (this.failure === null) this.child.stdin?.write(`${command}\n`);
   }
 
   override on<EventType extends keyof EngineEvents>(
     event: EventType,
     fn: EngineEvents[EventType]
   ): void {
-    if (event === "message") this.messages.add(fn as EngineEvents["message"]);
-    else this.errors.add(fn as EngineEvents["error"]);
+    if (event === "message") {
+      this.messages.add(fn as EngineEvents["message"]);
+      return;
+    }
+    const listener = fn as EngineEvents["error"];
+    this.errors.add(listener);
+    // wintrchess listens only while it waits for an answer: an engine that
+    // died in between must still fail the next wait, not hang until the
+    // whole-game deadline.
+    const failure = this.failure;
+    if (failure !== null) queueMicrotask(() => listener(failure));
   }
 
   override off<EventType extends keyof EngineEvents>(
@@ -210,6 +230,17 @@ export function buildAnalysis(
   };
 }
 
+/**
+ * wintrchess rejects with the engine's text, or with nothing when Stockfish
+ * does not answer in time: always log an Error, with its stack.
+ */
+export function rejectionError(reason: unknown): Error {
+  if (reason instanceof Error) return reason;
+  return new Error(
+    reason === undefined ? "Stockfish did not answer in time" : String(reason)
+  );
+}
+
 /** Analyses a whole game with a single Stockfish process. */
 export async function analyseGame(game: ParsedGame): Promise<GameAnalysis> {
   const engine = createEngine();
@@ -227,6 +258,8 @@ export async function analyseGame(game: ParsedGame): Promise<GameAnalysis> {
       deadline,
     ]);
     return buildAnalysis(lines, game);
+  } catch (error) {
+    throw rejectionError(error);
   } finally {
     clearTimeout(timer);
     engine.terminate();

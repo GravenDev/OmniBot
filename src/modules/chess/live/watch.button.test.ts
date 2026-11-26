@@ -5,13 +5,15 @@ const mocks = vi.hoisted(() => ({
   ownedSession: vi.fn(),
   gameFromUrl: vi.fn(),
   startWatchFlow: vi.fn(),
-  errorMessage: vi.fn((_t: unknown, key: string) => ({ marker: key })),
+  reserveWatch: vi.fn(),
+  release: vi.fn(),
+  replyEphemeral: vi.fn(),
+  WatchNotSavedError: class WatchNotSavedError extends Error {},
 }));
 
 vi.mock("../interactions/common.js", () => ({
   ownedSession: mocks.ownedSession,
 }));
-vi.mock("../views.js", () => ({ errorMessage: mocks.errorMessage }));
 vi.mock("#lib/logger.js", () => ({
   loggerMaker: () => ({
     debug: vi.fn(),
@@ -21,7 +23,12 @@ vi.mock("#lib/logger.js", () => ({
   }),
 }));
 vi.mock("./sources.js", () => ({ gameFromUrl: mocks.gameFromUrl }));
-vi.mock("./watch.js", () => ({ startWatchFlow: mocks.startWatchFlow }));
+vi.mock("./watch.js", () => ({
+  startWatchFlow: mocks.startWatchFlow,
+  WatchNotSavedError: mocks.WatchNotSavedError,
+  reserveWatch: mocks.reserveWatch,
+}));
+vi.mock("#lib/reply.js", () => ({ replyEphemeral: mocks.replyEphemeral }));
 
 import watchButton from "./watch.button.js";
 
@@ -79,9 +86,32 @@ beforeEach(() => {
   mocks.ownedSession.mockResolvedValue(session);
   mocks.gameFromUrl.mockResolvedValue(snapshot);
   mocks.startWatchFlow.mockResolvedValue(undefined);
+  mocks.reserveWatch.mockResolvedValue({ release: mocks.release });
 });
 
 describe("list watch button", () => {
+  it("frees its place without a second error when the click cannot be deferred", async () => {
+    const event = interaction();
+    event.deferUpdate.mockRejectedValueOnce(new Error("Unknown interaction"));
+
+    await expect(
+      watchButton.execute(event as never, ["session", "0"], config)
+    ).rejects.toThrow("Unknown interaction");
+
+    expect(mocks.replyEphemeral).not.toHaveBeenCalled();
+    expect(mocks.release).toHaveBeenCalledTimes(1);
+  });
+
+  it("frees its place once the watch started or failed", async () => {
+    const event = interaction();
+    await watchButton.execute(event as never, ["session", "0"], config);
+    expect(mocks.release).toHaveBeenCalledTimes(1);
+
+    mocks.gameFromUrl.mockRejectedValueOnce(new Error("network down"));
+    await watchButton.execute(event as never, ["session", "0"], config);
+    expect(mocks.release).toHaveBeenCalledTimes(2);
+  });
+
   it("starts the same public watch as the command", async () => {
     const event = interaction();
 
@@ -109,7 +139,8 @@ describe("list watch button", () => {
     await watchButton.execute(event as never, ["session", "0"], config);
 
     expect(mocks.startWatchFlow).not.toHaveBeenCalled();
-    expect(event.followUp).toHaveBeenCalledWith({ marker: "live.noGame" });
+    expect(mocks.replyEphemeral).toHaveBeenCalledWith(event, "live.noGame");
+    expect(event.followUp).not.toHaveBeenCalled();
   });
 
   it("recognises button interactions", () => {
@@ -123,8 +154,18 @@ describe("list watch button", () => {
 
     await watchButton.execute(event as never, ["session", "0"], config);
 
-    expect(event.reply).toHaveBeenCalledWith({ marker: "error.invalid" });
+    expect(mocks.replyEphemeral).toHaveBeenCalledWith(event, "error.invalid");
+    expect(event.reply).not.toHaveBeenCalled();
     expect(event.deferUpdate).not.toHaveBeenCalled();
+  });
+
+  it("says the watch did not start when it cannot be saved", async () => {
+    const event = interaction();
+    mocks.startWatchFlow.mockRejectedValueOnce(new mocks.WatchNotSavedError());
+
+    await watchButton.execute(event as never, ["session", "0"], config);
+
+    expect(mocks.replyEphemeral).toHaveBeenCalledWith(event, "live.notSaved");
   });
 
   it("answers with an ephemeral error when the feed throws", async () => {
@@ -133,6 +174,23 @@ describe("list watch button", () => {
 
     await watchButton.execute(event as never, ["session", "0"], config);
 
-    expect(event.followUp).toHaveBeenCalledWith({ marker: "error.url" });
+    expect(mocks.replyEphemeral).toHaveBeenCalledWith(event, "error.url");
+    expect(event.followUp).not.toHaveBeenCalled();
+  });
+
+  it("refuses before publishing where the watcher could not edit the board", async () => {
+    const event = interaction();
+    mocks.reserveWatch.mockResolvedValue({
+      refusal: "live.missingPermissions",
+    });
+
+    await watchButton.execute(event as never, ["session", "0"], config);
+
+    expect(mocks.replyEphemeral).toHaveBeenCalledWith(
+      event,
+      "live.missingPermissions"
+    );
+    expect(event.deferUpdate).not.toHaveBeenCalled();
+    expect(mocks.startWatchFlow).not.toHaveBeenCalled();
   });
 });

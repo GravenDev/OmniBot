@@ -140,7 +140,7 @@ describe("fetchLichessGames", () => {
     );
     expect(init.headers).toMatchObject({
       Accept: "application/x-chess-pgn",
-      "User-Agent": "OmniBot https://github.com/RedsTom/OmniBot",
+      "User-Agent": "OmniBot (+https://github.com/GravenDev/OmniBot)",
     });
     expect(init.signal).toBeInstanceOf(AbortSignal);
   });
@@ -334,7 +334,7 @@ describe("fetchChesscomGames", () => {
       id: "424242",
       ongoing: true,
       url: ongoing.url,
-      timeControl: "259200",
+      timeControl: "1/259200",
       result: "unknown",
     });
   });

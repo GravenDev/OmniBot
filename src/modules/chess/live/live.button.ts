@@ -1,14 +1,17 @@
 import type { ButtonInteraction } from "discord.js";
 import { declareInteractionHandler } from "#lib/interaction.js";
+import { loggerMaker } from "#lib/logger.js";
 import { replyEphemeral } from "#lib/reply.js";
 import {
   editButtonMessage,
   respondToButton,
 } from "../interactions/response.js";
-import snapshots from "./snapshot.service.js";
-import store from "./store.service.js";
+import snapshots from "../services/live-snapshots.service.js";
+import store from "../services/live-store.service.js";
 import { livePly, type LiveAction } from "./types.js";
 import { liveMessage } from "./views.js";
+
+const logger = loggerMaker("chess");
 
 const ACTIONS = new Set<LiveAction>(["first", "prev", "next", "last"]);
 
@@ -44,7 +47,9 @@ export default declareInteractionHandler<ButtonInteraction>({
       Number.isInteger(current) ? current : source.ply,
       action as LiveAction
     );
-    const game = privateCopy ? source : snapshots.create(source);
+    const game = privateCopy
+      ? source
+      : snapshots.create(source, interaction.user.id);
     const message = await liveMessage(game, config.t, ply, true);
 
     if (privateCopy) {
@@ -52,7 +57,8 @@ export default declareInteractionHandler<ButtonInteraction>({
       // answer, so fall back to a fresh ephemeral board.
       try {
         await editButtonMessage(interaction, message);
-      } catch {
+      } catch (err) {
+        logger.warn({ err }, "Chess live copy not edited, sent again");
         await interaction.followUp(message);
       }
       return;

@@ -1,6 +1,6 @@
 import type { Chess, NormalMove } from "chessops";
 import { makeFen } from "chessops/fen";
-import { parsePgn, startingPosition } from "chessops/pgn";
+import { parsePgn, parseVariant, startingPosition } from "chessops/pgn";
 import { makeSanAndPlay, parseSan } from "chessops/san";
 import type { GameResult, ParsedGame, Step } from "../types.js";
 
@@ -23,6 +23,24 @@ export function dateFromHeaders(headers: Map<string, string>): Date | null {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
+/**
+ * Plays one legal move on `position` and describes it. PGN games (SAN) and
+ * live feeds (UCI) both go through it, so they share one representation.
+ */
+export function playStep(position: Chess, move: NormalMove): Step {
+  const before = position.clone();
+  const san = makeSanAndPlay(position, move);
+  return {
+    san,
+    from: move.from,
+    to: move.to,
+    color: before.turn,
+    fenBefore: makeFen(before.toSetup()),
+    fenAfter: makeFen(position.toSetup()),
+    move,
+  };
+}
+
 /** Parses the first game of a PGN, keeping one position per ply. */
 export function parseGame(pgn: string): ParsedGame | null {
   // chessops fills in default headers even for free text: check the source
@@ -31,32 +49,22 @@ export function parseGame(pgn: string): ParsedGame | null {
   try {
     const game = parsePgn(pgn)[0];
     if (!game) return null;
+    // A variant is replayed with its own rules, for the board; Chess960 and
+    // "From Position" games are standard chess from another start. Only the
+    // analysis, which Stockfish runs with the standard rules, refuses them.
+    const variant = parseVariant(game.headers.get("Variant"));
+    if (!variant) return null;
 
     const position = startingPosition(game.headers).unwrap() as Chess;
     const positions: Chess[] = [position.clone()];
     const steps: Step[] = [];
 
     for (const node of game.moves.mainline()) {
-      const before = position.clone();
       const move = parseSan(position, node.san);
       // A bad move means this is not a game we can show or analyse: stopping
       // here would silently analyse a shorter, different game.
       if (!move || !("from" in move)) return null;
-
-      const normal = move as NormalMove;
-      const san = makeSanAndPlay(position, normal);
-      steps.push({
-        san,
-        from: normal.from,
-        to: normal.to,
-        color:
-          String(before.turn) === "w" || String(before.turn) === "white"
-            ? "white"
-            : "black",
-        fenBefore: makeFen(before.toSetup()),
-        fenAfter: makeFen(position.toSetup()),
-        move: normal,
-      });
+      steps.push(playStep(position, move));
       positions.push(position.clone());
     }
 
@@ -66,6 +74,7 @@ export function parseGame(pgn: string): ParsedGame | null {
     if (game.headers.size === 0 && steps.length === 0) return null;
     return {
       headers: game.headers,
+      variant,
       positions,
       steps,
       result: resultFromTag(game.headers.get("Result")),

@@ -1,11 +1,27 @@
 import { randomUUID } from "node:crypto";
+import type {
+  ButtonInteraction,
+  ChatInputCommandInteraction,
+} from "discord.js";
 import type { TFunction } from "#lib/i18n.js";
+import { loggerMaker } from "#lib/logger.js";
+import { missingBotPermissionNames } from "#lib/permissions.js";
+import liveStore from "../services/live-store.service.js";
+import watcher from "../services/watcher.service.js";
 import { editable, type ChessEditMessage } from "../views.js";
 import type { LiveSnapshot } from "./sources.js";
-import liveStore from "./store.service.js";
 import type { LiveGame } from "./types.js";
 import { liveMessage } from "./views.js";
-import watcher from "./watcher.service.js";
+
+const logger = loggerMaker("chess");
+
+/** The board was published but the watch behind it could not be stored. */
+export class WatchNotSavedError extends Error {
+  constructor(cause: unknown) {
+    super("The chess watch could not be saved", { cause });
+    this.name = "WatchNotSavedError";
+  }
+}
 
 export interface WatchContext {
   guildId: string;
@@ -15,7 +31,10 @@ export interface WatchContext {
   requestedPlayer?: string | undefined;
   t: TFunction;
   /** Publishes the board and returns its message, which the DB must remember. */
-  send: (message: ChessEditMessage) => Promise<{ id: string }>;
+  send: (message: ChessEditMessage) => Promise<{
+    id: string;
+    edit: (message: ChessEditMessage) => Promise<unknown>;
+  }>;
 }
 
 function liveGameFromSnapshot(
@@ -60,8 +79,88 @@ export async function startWatchFlow(
     editable(await liveMessage(game, context.t, game.ply, false))
   );
   // A finished game is shown once and never enters the database.
-  if (!game.finished) {
-    const stored = await liveStore.watch({ ...game, messageId: posted.id });
-    watcher.track(stored);
+  if (game.finished) return;
+  let stored: LiveGame;
+  try {
+    stored = await liveStore.watch({ ...game, messageId: posted.id });
+  } catch (err) {
+    // Nothing will ever update this board and its Stop button would find no
+    // watch: show it stopped rather than live for ever.
+    const board = editable(
+      await liveMessage(game, context.t, game.ply, false, true)
+    );
+    try {
+      await posted.edit(board);
+    } catch (editErr) {
+      logger.warn({ err: editErr }, "Unsaved chess watch not marked stopped");
+    }
+    throw new WatchNotSavedError(err);
   }
+  watcher.track(stored);
+}
+
+/**
+ * Each watch polls a chess site every few seconds for as long as the game
+ * lasts (days, for a correspondence game): a member and a server may only
+ * follow so many at once.
+ */
+export const MAX_WATCHES_PER_MEMBER = 3;
+export const MAX_WATCHES_PER_GUILD = 10;
+
+/** Why a watch cannot start here, or its place in the limits until it runs. */
+export type WatchStart = { refusal: string } | { release: () => void };
+
+/**
+ * Why a watch cannot start here, or a place held for it in the limits, freed
+ * by `release` once its row exists or its start failed. The watcher edits the
+ * public message long after the interaction token has expired: it needs to
+ * see the channel, fetch its own message there and attach the redrawn board,
+ * or the board would freeze.
+ */
+export async function reserveWatch(
+  interaction: Pick<
+    ChatInputCommandInteraction | ButtonInteraction,
+    "guild" | "guildId" | "channel" | "user"
+  >,
+  t: TFunction
+): Promise<WatchStart> {
+  const { guild, guildId, channel, user } = interaction;
+  if (!guild || !guildId || !channel || channel.isDMBased()) {
+    return { refusal: t("error.invalid") };
+  }
+  const missing = await missingBotPermissionNames(
+    guild,
+    channel,
+    ["ViewChannel", "ReadMessageHistory", "AttachFiles"],
+    t
+  );
+  if (missing) {
+    return { refusal: t("live.missingPermissions", { permissions: missing }) };
+  }
+
+  const mineWhere = { guildId, ownerId: user.id };
+  // A start that writes its row and frees its place while the rows are
+  // counted shows in neither count: the places held before the query are
+  // counted too.
+  const mineBefore = liveStore.startingCount(mineWhere);
+  const guildBefore = liveStore.startingCount({ guildId });
+  const [stored, guildStored] = await Promise.all([
+    liveStore.countActive(mineWhere),
+    liveStore.countActive({ guildId }),
+  ]);
+  // Counted and held without an await in between: a second click cannot
+  // slip into the same place.
+  const mine =
+    stored + Math.max(mineBefore, liveStore.startingCount(mineWhere));
+  const guildTotal =
+    guildStored + Math.max(guildBefore, liveStore.startingCount({ guildId }));
+  if (mine >= MAX_WATCHES_PER_MEMBER) {
+    return {
+      refusal: t("live.limitMember", { count: MAX_WATCHES_PER_MEMBER }),
+    };
+  }
+  if (guildTotal >= MAX_WATCHES_PER_GUILD) {
+    return { refusal: t("live.limitGuild", { count: MAX_WATCHES_PER_GUILD }) };
+  }
+  return { release: liveStore.reserve(guildId, user.id) };
 }
