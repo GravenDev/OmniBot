@@ -8,6 +8,12 @@ const unwatch = vi.hoisted(() => vi.fn());
 const getConfig = vi.hoisted(() => vi.fn());
 const liveMessage = vi.hoisted(() => vi.fn());
 const edit = vi.hoisted(() => vi.fn());
+const streams = vi.hoisted(() => ({
+  ensure: vi.fn(),
+  has: vi.fn(() => false),
+  close: vi.fn(),
+  closeAll: vi.fn(),
+}));
 
 vi.mock("#core/services/config.service.js", () => ({
   default: { getConfigForModuleIn: getConfig },
@@ -37,6 +43,7 @@ vi.mock("./live-store.service.js", () => ({
   default: { setMoves, unwatch, active },
 }));
 vi.mock("../live/views.js", () => ({ liveMessage }));
+vi.mock("./lichess-streams.service.js", () => ({ default: streams }));
 
 const { default: watcher } = await import("./watcher.service.js");
 
@@ -80,6 +87,7 @@ async function poll(current: LiveGame): Promise<void> {
 beforeEach(() => {
   vi.clearAllMocks();
   refreshGame.mockReset();
+  streams.has.mockReturnValue(false);
   getConfig.mockResolvedValue({ t: (key: string) => key });
   liveMessage.mockResolvedValue({
     components: [],
@@ -580,5 +588,262 @@ describe("live watcher", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  describe("with Lichess's game stream", () => {
+    /** The doorbell the watcher gave the stream of `game`. */
+    function ring(): void {
+      const call = streams.ensure.mock.calls.at(-1) as unknown[] | undefined;
+      (call![2] as () => void)();
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      refreshGame.mockImplementation(async () => ({ ...game }));
+    });
+    afterEach(() => {
+      watcher.stopAll();
+      vi.useRealTimers();
+    });
+
+    it("opens the stream of a Lichess watch when it polls it", async () => {
+      watcher.track(game);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(streams.ensure).toHaveBeenCalledWith(
+        game.id,
+        game.gameId,
+        expect.any(Function)
+      );
+    });
+
+    it("keeps a classical or correspondence game on polling, leaving the stream slots to faster games", async () => {
+      watcher.track({ ...game, id: "classical", timeControl: "5400+30" });
+      watcher.track({ ...game, id: "correspondence", timeControl: "-" });
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(refreshGame).toHaveBeenCalledTimes(4); // every 30 s each
+      expect(streams.ensure).not.toHaveBeenCalled();
+    });
+
+    it("keeps polling a Chess.com watch, with no stream", async () => {
+      watcher.track({ ...game, source: "chesscom" });
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(refreshGame).toHaveBeenCalledTimes(4); // every 15 s
+      expect(streams.ensure).not.toHaveBeenCalled();
+    });
+
+    it("reads the game as soon as the stream announces a move", async () => {
+      watcher.track(game);
+      await vi.advanceTimersByTimeAsync(10_000); // first poll (30 min game)
+      expect(refreshGame).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(5_000);
+
+      ring();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(refreshGame).toHaveBeenCalledTimes(2);
+    });
+
+    it("reads a bullet game at most every 2 s, however fast the moves come", async () => {
+      const bullet = { ...game, timeControl: "60+0" };
+      watcher.track(bullet);
+      await vi.advanceTimersByTimeAsync(5_000); // first poll opens the stream
+      expect(refreshGame).toHaveBeenCalledTimes(1);
+      streams.has.mockReturnValue(true);
+
+      ring();
+      ring();
+      await vi.advanceTimersByTimeAsync(1_000);
+      ring();
+      expect(refreshGame).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(refreshGame).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(refreshGame).toHaveBeenCalledTimes(2);
+    });
+
+    describe("two streamed watches ringing together", () => {
+      /** The doorbell the watcher gave the stream of the watch `id`. */
+      function ringOf(id: string): void {
+        const call = streams.ensure.mock.calls.findLast(
+          (args: unknown[]) => args[0] === id
+        ) as unknown[];
+        (call[2] as () => void)();
+      }
+
+      async function trackBoth(otherChannel: string): Promise<void> {
+        const bullet = { ...game, timeControl: "60+0" };
+        watcher.track({ ...bullet, id: "a" });
+        watcher.track({ ...bullet, id: "b", channelId: otherChannel });
+        await vi.advanceTimersByTimeAsync(5_000); // first polls open the streams
+        streams.has.mockReturnValue(true);
+        await vi.advanceTimersByTimeAsync(10_000); // last reads 5 s ago
+        expect(refreshGame).toHaveBeenCalledTimes(4);
+      }
+
+      async function trackTwo(otherChannel: string): Promise<void> {
+        await trackBoth(otherChannel);
+        ringOf("a");
+        ringOf("b");
+      }
+
+      it("gives back the turn of a watch forgotten before its read", async () => {
+        await trackBoth(game.channelId);
+        ringOf("a");
+        watcher.forget("a");
+        ringOf("b");
+        await vi.advanceTimersByTimeAsync(0);
+        expect(refreshGame).toHaveBeenCalledTimes(5);
+      });
+
+      it("reads them 2 s apart in one channel, for Discord's edit limit there", async () => {
+        await trackTwo(game.channelId);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(refreshGame).toHaveBeenCalledTimes(5);
+        await vi.advanceTimersByTimeAsync(1_999);
+        expect(refreshGame).toHaveBeenCalledTimes(5);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(refreshGame).toHaveBeenCalledTimes(6);
+      });
+
+      it("reads them at once in two channels", async () => {
+        await trackTwo("other-channel");
+        await vi.advanceTimersByTimeAsync(0);
+        expect(refreshGame).toHaveBeenCalledTimes(6);
+      });
+    });
+
+    it("reads the game again after a read during which a move came", async () => {
+      let answer!: (snapshot: unknown) => void;
+      refreshGame.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            answer = resolve;
+          })
+      );
+      watcher.track(game);
+      await vi.advanceTimersByTimeAsync(10_000); // the poll starts and waits
+      streams.has.mockReturnValue(true);
+      ring(); // a move the poll's answer may predate
+      await vi.advanceTimersByTimeAsync(5_000);
+      answer({ ...game });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(refreshGame).toHaveBeenCalledTimes(2);
+    });
+
+    it("polls an open stream's game only every 30 s, as a fallback", async () => {
+      const bullet = { ...game, timeControl: "60+0" };
+      watcher.track(bullet);
+      await vi.advanceTimersByTimeAsync(5_000); // first poll, stream opening
+      streams.has.mockReturnValue(true);
+      await vi.advanceTimersByTimeAsync(5_000); // still 5 s: not open yet
+      expect(refreshGame).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(29_000);
+      expect(refreshGame).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(refreshGame).toHaveBeenCalledTimes(3);
+    });
+
+    it("closes the stream of a watch it forgets, and ignores its late rings", async () => {
+      watcher.track(game);
+      await vi.advanceTimersByTimeAsync(10_000);
+      watcher.forget(game.id);
+      expect(streams.close).toHaveBeenCalledWith(game.id);
+
+      ring();
+      await vi.advanceTimersByTimeAsync(60 * 60_000);
+      expect(refreshGame).toHaveBeenCalledTimes(1);
+    });
+
+    it("closes the stream of a game that finished", async () => {
+      refreshGame.mockResolvedValue({
+        ...game,
+        moves: ["d2d4", "e7e5"],
+        finished: true,
+        result: "white",
+      });
+      watcher.track(game);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(unwatch).toHaveBeenCalledWith(game.id);
+      expect(streams.close).toHaveBeenCalledWith(game.id);
+    });
+
+    it("keeps the backoff of a watch whose message edit fails", async () => {
+      refreshGame.mockResolvedValue({ ...game, moves: ["d2d4", "e7e5"] });
+      edit.mockRejectedValue(new Error("Discord 5xx"));
+      watcher.track(game);
+      await vi.advanceTimersByTimeAsync(10_000); // first poll, edit fails
+      expect(refreshGame).toHaveBeenCalledTimes(1);
+
+      ring();
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(refreshGame).toHaveBeenCalledTimes(1);
+    });
+
+    it("retries a streamed bullet game's failed read at the bullet pace, not the 30 s fallback", async () => {
+      const bullet = { ...game, timeControl: "60+0" };
+      // Not yet when tracked: the stream opens at the first poll.
+      streams.has.mockReturnValueOnce(false).mockReturnValue(true);
+      refreshGame.mockRejectedValueOnce(new Error("Lichess 5xx"));
+      watcher.track(bullet);
+      await vi.advanceTimersByTimeAsync(5_000); // first poll fails
+      expect(refreshGame).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(refreshGame).toHaveBeenCalledTimes(2);
+    });
+
+    it("retries a streamed bullet game's failed edit after 10 s, not the 30 s fallback", async () => {
+      const bullet = { ...game, timeControl: "60+0" };
+      // Not yet when tracked: the stream opens at the first poll.
+      streams.has.mockReturnValueOnce(false).mockReturnValue(true);
+      refreshGame.mockResolvedValue({ ...bullet, moves: ["d2d4", "e7e5"] });
+      edit.mockRejectedValueOnce(new Error("Discord 5xx"));
+      watcher.track(bullet);
+      await vi.advanceTimersByTimeAsync(5_000); // first poll, edit fails
+      expect(refreshGame).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(9_000);
+      expect(refreshGame).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(refreshGame).toHaveBeenCalledTimes(2);
+    });
+
+    it("does not cut short a rate limit's wait when the stream announces a move", async () => {
+      const { RateLimitedError } = await import("./site-requests.service.js");
+      const bullet = { ...game, timeControl: "60+0" };
+      refreshGame.mockRejectedValueOnce(new RateLimitedError(60_000));
+      watcher.track(bullet);
+      await vi.advanceTimersByTimeAsync(5_000); // first poll, rate limited
+      expect(refreshGame).toHaveBeenCalledTimes(1);
+      streams.has.mockReturnValue(true);
+
+      ring();
+      await vi.advanceTimersByTimeAsync(59_000);
+      expect(refreshGame).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(refreshGame).toHaveBeenCalledTimes(2);
+    });
+
+    it("does not cut short a failed cleanup's retry when the stream announces a move", async () => {
+      refreshGame.mockResolvedValue({
+        ...game,
+        moves: ["d2d4", "e7e5"],
+        finished: true,
+        result: "white",
+      });
+      unwatch.mockRejectedValueOnce(new Error("database down"));
+      watcher.track(game);
+      await vi.advanceTimersByTimeAsync(10_000); // finished, cleanup fails
+      expect(unwatch).toHaveBeenCalledTimes(1);
+      expect(refreshGame).toHaveBeenCalledTimes(1);
+
+      ring();
+      await vi.advanceTimersByTimeAsync(9_000);
+      expect(refreshGame).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(refreshGame).toHaveBeenCalledTimes(2);
+    });
+
+    it("closes every stream when it stops", () => {
+      watcher.stopAll();
+      expect(streams.closeAll).toHaveBeenCalled();
+    });
   });
 });

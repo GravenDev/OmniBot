@@ -20,3 +20,15 @@ export function pollInterval(
     ? Math.max(interval, CHESSCOM_MIN_INTERVAL_MS)
     : interval;
 }
+
+/**
+ * The wait after `failures` failures in a row: `baseMs`, doubled at each
+ * failure up to `steps` times, never more than `capMs`.
+ */
+export function backoff(
+  baseMs: number,
+  failures: number,
+  { capMs, steps }: { capMs: number; steps: number }
+): number {
+  return Math.min(capMs, baseMs * 2 ** Math.min(failures - 1, steps));
+}
