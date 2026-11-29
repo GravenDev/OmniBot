@@ -68,7 +68,15 @@ const ACTION_EMOJIS = {
   analyse: "🔍",
   report: "📊",
   otherSide: "🔄",
+  play: "▶",
+  pause: "⏸",
 } as const;
+
+/** How a board view is drawn beyond what the session stores. */
+export interface BoardOptions {
+  /** Autoplay runs: the toggle offers to pause rather than to play. */
+  playing?: boolean;
+}
 
 export function flagsFor(ephemeral: boolean): ChessMessageFlags {
   return ephemeral ? EPHEMERAL_FLAGS : PUBLIC_FLAGS;
@@ -347,30 +355,51 @@ export function boardFrame(
 }
 
 /**
+ * Plays the game a ply at a time, or pauses it. It sits with the view
+ * switchers: the navigation row inside the container already holds Discord's
+ * five buttons.
+ */
+function autoplayButton(session: ChessSession, t: TFunction, playing: boolean) {
+  const action = playing ? "pause" : "play";
+  const label = t(playing ? "viewer.pause" : "viewer.play");
+  return new ButtonBuilder()
+    .setCustomId(`chess-autoplay:${session.id}:${action}`)
+    .setLabel(`${ACTION_EMOJIS[action]} ${label}`)
+    .setStyle(ButtonStyle.Secondary)
+    .setDisabled(!session.parsed?.steps.length);
+}
+
+/**
  * Game, analyse and report always sit below the container, never inside it.
  * All three stay visible; the button for the view already on screen is
- * disabled, not removed.
+ * disabled, not removed. The board tabs add the autoplay toggle: four buttons
+ * at most, under Discord's five.
  */
-function actionsRow(session: ChessSession, t: TFunction, current: ChessView) {
+function actionsRow(
+  session: ChessSession,
+  t: TFunction,
+  current: ChessView,
+  { playing = false }: BoardOptions = {}
+) {
   const analysable = (session.parsed?.variant ?? "chess") === "chess";
   const actions = [
     { id: "board", emoji: ACTION_EMOJIS.board, label: t("viewer.game") },
     { id: "analyse", emoji: ACTION_EMOJIS.analyse, label: t("viewer.analyse") },
     { id: "report", emoji: ACTION_EMOJIS.report, label: t("viewer.report") },
   ];
-  return new ActionRowBuilder<ButtonBuilder>().addComponents(
-    actions.map((action) =>
-      new ButtonBuilder()
-        .setCustomId(`chess-action:${session.id}:${action.id}`)
-        .setLabel(`${action.emoji} ${action.label}`)
-        .setStyle(ButtonStyle.Secondary)
-        .setDisabled(
-          action.id === current ||
-            // Both read the engine's ratings, which a variant cannot have.
-            (action.id !== "board" && !analysable)
-        )
-    )
+  const buttons = actions.map((action) =>
+    new ButtonBuilder()
+      .setCustomId(`chess-action:${session.id}:${action.id}`)
+      .setLabel(`${action.emoji} ${action.label}`)
+      .setStyle(ButtonStyle.Secondary)
+      .setDisabled(
+        action.id === current ||
+          // Both read the engine's ratings, which a variant cannot have.
+          (action.id !== "board" && !analysable)
+      )
   );
+  if (current !== "report") buttons.push(autoplayButton(session, t, playing));
+  return new ActionRowBuilder<ButtonBuilder>().addComponents(buttons);
 }
 
 /** The report's own row: read the same game from the opponent's side. */
@@ -492,6 +521,7 @@ async function boardView(
   session: ChessSession,
   t: TFunction,
   ephemeral: boolean,
+  options: BoardOptions,
   analysis?: GameAnalysis
 ): Promise<ChessMessage> {
   const name = boardName(session);
@@ -500,7 +530,7 @@ async function boardView(
   return {
     components: [
       boardContainer(session, t, name, analysis),
-      actionsRow(session, t, analysis ? "analyse" : "board"),
+      actionsRow(session, t, analysis ? "analyse" : "board", options),
     ],
     files: [new AttachmentBuilder(image, { name })],
     flags: flagsFor(ephemeral),
@@ -560,13 +590,15 @@ export function reportMessage(
 export async function chessView(
   session: ChessSession,
   t: TFunction,
-  ephemeral = true
+  ephemeral = true,
+  options: BoardOptions = {}
 ): Promise<ChessMessage> {
   if (session.view === "report") return reportMessage(session, t, ephemeral);
-  if (session.view === "board") return boardView(session, t, ephemeral);
+  if (session.view === "board")
+    return boardView(session, t, ephemeral, options);
   const analysis = session.analysis;
   if (!analysis) throw new Error("No analysis in this session");
-  return boardView(session, t, ephemeral, analysis);
+  return boardView(session, t, ephemeral, options, analysis);
 }
 
 export function analysingMessage(t: TFunction): ChessMessage {

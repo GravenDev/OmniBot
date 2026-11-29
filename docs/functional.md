@@ -313,6 +313,7 @@ Sous l'échiquier publié, les flèches parcourent la partie coup par coup et �
 
 - Seul le membre qui a lancé la commande peut utiliser ces boutons ; ils expirent une heure après la dernière action.
 - Chaque échiquier publié garde sa partie : en choisir une autre dans la liste en publie un nouveau.
+- **▶ Lecture**, sous l'échiquier et l'analyse, joue la partie seule, un coup toutes les 5 secondes, depuis le début si elle était au dernier coup ; elle s'arrête au dernier coup, sur **⏸ Pause** ou sur tout autre bouton de l'échiquier, et au bout de 14 minutes (limite de Discord), où un nouvel appui sur ▶ la relance. Un membre n'en lit qu'une à la fois.
 - L'analyse d'une partie prend jusqu'à 3 minutes. L'instance en mène au plus 2 à la fois, les suivantes attendent leur tour ; au-delà de 4 analyses en attente, la demande est refusée et le membre est invité à réessayer quelques minutes plus tard. Un membre dont une analyse est en cours doit attendre qu'elle se termine pour en lancer une autre.
 
 ### `/chess watch lichess <username>`, `/chess watch chesscom <username>` et `/chess watch url <url>`

@@ -29,6 +29,8 @@
   "viewer.game": "Game",
   "viewer.analyse": "Analyse",
   "viewer.report": "Report",
+  "viewer.play": "Play",
+  "viewer.pause": "Pause",
   "viewer.analysing": "Analysing, this may take a few minutes…",
   "viewer.preparing": "Preparing the game…",
 

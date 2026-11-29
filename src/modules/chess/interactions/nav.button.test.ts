@@ -3,6 +3,7 @@ import type { ChessSession } from "../types.js";
 
 const mocks = vi.hoisted(() => ({
   ownedSession: vi.fn(),
+  get: vi.fn(),
   update: vi.fn(),
   chessView: vi.fn(async (session: ChessSession) => ({
     marker: session.view,
@@ -12,11 +13,12 @@ const mocks = vi.hoisted(() => ({
   errorMessage: vi.fn(() => ({ marker: "error" })),
   replyEphemeral: vi.fn(),
   editButtonMessage: vi.fn(),
+  queuedButtonEdit: vi.fn(),
 }));
 
 vi.mock("#lib/reply.js", () => ({ replyEphemeral: mocks.replyEphemeral }));
 vi.mock("../services/session.service.js", () => ({
-  default: { update: mocks.update },
+  default: { get: mocks.get, update: mocks.update },
 }));
 vi.mock("../views.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../views.js")>()),
@@ -25,7 +27,7 @@ vi.mock("../views.js", async (importOriginal) => ({
 }));
 vi.mock("./common.js", () => ({ ownedSession: mocks.ownedSession }));
 vi.mock("./response.js", () => ({
-  editButtonMessage: mocks.editButtonMessage,
+  queuedButtonEdit: mocks.queuedButtonEdit,
 }));
 
 import nav from "./nav.button.js";
@@ -66,6 +68,62 @@ describe("chess navigation button", () => {
       (_id: string, patch: Partial<ChessSession>) =>
         Object.assign(current, patch)
     );
+    mocks.get.mockImplementation(() => current);
+    // Draws one press at a time, as the board's queue does, through the
+    // board's own message.
+    let queue: Promise<unknown> = Promise.resolve();
+    mocks.queuedButtonEdit.mockImplementation(
+      (pressed: unknown, _id: string, render: () => Promise<unknown>) => {
+        const drawn = queue.then(async () => {
+          const message = await render();
+          if (message) await mocks.editButtonMessage(pressed, message);
+          return message;
+        });
+        queue = drawn.catch(() => undefined);
+        return drawn;
+      }
+    );
+  });
+
+  it("moves two plies on for two quick presses", async () => {
+    await Promise.all([
+      nav.execute(interaction, ["session-id", "next"], config),
+      nav.execute(interaction, ["session-id", "next"], config),
+    ]);
+
+    expect(current.ply).toBe(5);
+  });
+
+  it("flips back for two quick presses", async () => {
+    await Promise.all([
+      nav.execute(interaction, ["session-id", "flip"], config),
+      nav.execute(interaction, ["session-id", "flip"], config),
+    ]);
+
+    expect(current.flipped).toBe(false);
+  });
+
+  it("answers that the session expired when it is gone by its turn", async () => {
+    mocks.get.mockReturnValue(null);
+
+    await nav.execute(interaction, ["session-id", "next"], config);
+
+    expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.editButtonMessage).not.toHaveBeenCalled();
+    expect(mocks.replyEphemeral).toHaveBeenCalledWith(
+      interaction,
+      "error.expired"
+    );
+  });
+
+  it("redraws through the board's edit queue", async () => {
+    await nav.execute(interaction, ["session-id", "next"], config);
+
+    expect(mocks.queuedButtonEdit).toHaveBeenCalledWith(
+      interaction,
+      "session-id",
+      expect.any(Function)
+    );
   });
 
   it.each([
@@ -104,6 +162,8 @@ describe("chess navigation button", () => {
       "error.invalid"
     );
     expect(mocks.update).not.toHaveBeenCalled();
+    // An error alone leaves the board, and its autoplay, as they were.
+    expect(mocks.queuedButtonEdit).not.toHaveBeenCalled();
   });
 
   it("asks for a PGN before navigating an unparsed session", async () => {

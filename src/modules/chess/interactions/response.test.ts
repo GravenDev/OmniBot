@@ -1,10 +1,13 @@
 import { MessageFlags } from "discord.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ChessMessage } from "../views.js";
+import autoplay from "../services/autoplay.service.js";
+import { editable, type ChessMessage } from "../views.js";
 import {
   beginButtonEdit,
   deferWithEphemeralStatus,
+  earlyButtonEdit,
   editButtonMessage,
+  queuedButtonEdit,
   respondToButton,
   startDirectFlow,
 } from "./response.js";
@@ -136,5 +139,119 @@ describe("startDirectFlow", () => {
     expect(fake.editReply).toHaveBeenCalledWith(
       expect.objectContaining({ flags: MessageFlags.IsComponentsV2 })
     );
+  });
+});
+
+describe("early button edits", () => {
+  it("acknowledges at once, and keeps a refusal for whoever awaits it", async () => {
+    const fake = interaction(false);
+    fake.deferUpdate.mockRejectedValueOnce(new Error("Unknown interaction"));
+
+    const acknowledged = earlyButtonEdit(fake as never);
+    expect(fake.deferUpdate).toHaveBeenCalledTimes(1);
+    // Left unawaited a while, the refusal must not be reported as unhandled.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    await expect(acknowledged).rejects.toThrow("Unknown interaction");
+  });
+});
+
+describe("queued board edits", () => {
+  const render = async () => publicMessage;
+
+  /** A press whose edit waits until released. */
+  function slowPress(releases: (() => void)[]) {
+    const fake = interaction(false);
+    fake.deferred.edit.mockImplementation(
+      () =>
+        new Promise<undefined>((resolve) =>
+          releases.push(() => resolve(undefined))
+        )
+    );
+    return fake;
+  }
+
+  it("acknowledges every press at once, and edits the board one press at a time", async () => {
+    const releases: (() => void)[] = [];
+    const presses = [
+      slowPress(releases),
+      slowPress(releases),
+      slowPress(releases),
+    ];
+
+    const edits = presses.map((fake) =>
+      queuedButtonEdit(fake as never, "session", render)
+    );
+    await vi.waitFor(() => expect(releases).toHaveLength(1));
+
+    for (const fake of presses) expect(fake.deferUpdate).toHaveBeenCalled();
+    expect(presses[1]!.deferred.edit).not.toHaveBeenCalled();
+    releases[0]!();
+    await vi.waitFor(() => expect(releases).toHaveLength(2));
+    releases[1]!();
+    await vi.waitFor(() => expect(releases).toHaveLength(3));
+    releases[2]!();
+    await Promise.all(edits);
+  });
+
+  it("draws only once the press is acknowledged, so a failed draw can still be answered", async () => {
+    const fake = interaction(false);
+    let acknowledged = false;
+    fake.deferUpdate.mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      acknowledged = true;
+      return fake.deferred;
+    });
+    const seen: boolean[] = [];
+    const failing = vi.fn(async (): Promise<ChessMessage> => {
+      seen.push(acknowledged);
+      throw new Error("render");
+    });
+
+    await expect(
+      queuedButtonEdit(fake as never, "session", failing)
+    ).rejects.toThrow("render");
+
+    expect(seen).toEqual([true]);
+  });
+
+  it("neither draws nor changes the session when the press could not be acknowledged", async () => {
+    const fake = interaction(false);
+    fake.deferUpdate.mockRejectedValueOnce(new Error("Unknown interaction"));
+    const patching = vi.fn(async () => publicMessage);
+
+    await expect(
+      queuedButtonEdit(fake as never, "session", patching)
+    ).rejects.toThrow("Unknown interaction");
+
+    expect(patching).not.toHaveBeenCalled();
+    expect(fake.deferred.edit).not.toHaveBeenCalled();
+  });
+
+  it("draws nothing for a session gone by its turn", async () => {
+    const fake = interaction(false);
+
+    expect(
+      await queuedButtonEdit(fake as never, "session", async () => null)
+    ).toBeNull();
+    expect(fake.deferred.edit).not.toHaveBeenCalled();
+  });
+
+  it("acknowledges a press while an autoplay edit is on its way", async () => {
+    let land: () => void = () => undefined;
+    const inFlight = autoplay.exclusive(
+      "session",
+      () => new Promise<void>((resolve) => (land = resolve))
+    );
+    const fake = interaction(false);
+
+    const edit = queuedButtonEdit(fake as never, "session", render);
+    await vi.waitFor(() => expect(fake.deferUpdate).toHaveBeenCalled());
+
+    expect(fake.deferred.edit).not.toHaveBeenCalled();
+    land();
+    await inFlight;
+    await edit;
+    expect(fake.deferred.edit).toHaveBeenCalledWith(editable(publicMessage));
   });
 });
