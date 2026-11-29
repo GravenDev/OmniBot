@@ -2,6 +2,7 @@ import { GatewayIntentBits } from "discord.js";
 import { defineModule } from "#lib/module.js";
 import chessCommand from "./commands/chess.command.js";
 import actionButton from "./interactions/action.button.js";
+import autoplayButton from "./interactions/autoplay.button.js";
 import listButton from "./interactions/list.button.js";
 import navButton from "./interactions/nav.button.js";
 import pgnModal from "./interactions/pgn.modal.js";
@@ -10,6 +11,7 @@ import channelDeleteListener from "./listeners/channel-delete.listener.js";
 import liveButton from "./live/live.button.js";
 import stopButton from "./live/stop.button.js";
 import watchButton from "./live/watch.button.js";
+import autoplay from "./services/autoplay.service.js";
 import liveStore from "./services/live-store.service.js";
 import ratingEmojis from "./services/rating-emojis.service.js";
 import watcher from "./services/watcher.service.js";
@@ -37,6 +39,7 @@ const chessModule = defineModule({
     registry.register(pickButton);
     registry.register(navButton);
     registry.register(actionButton);
+    registry.register(autoplayButton);
     registry.register(liveButton);
     registry.register(watchButton);
     registry.register(stopButton);
@@ -54,6 +57,7 @@ const chessModule = defineModule({
   async onUninstall(_client, guild) {
     const ids = await liveStore.removeGuild(guild.id);
     for (const id of ids) watcher.forget(id);
+    autoplay.stopGuild(guild.id);
   },
 });
 

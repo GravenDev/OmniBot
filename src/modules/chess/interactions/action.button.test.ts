@@ -7,9 +7,10 @@ silenceLogs();
 const mocks = vi.hoisted(() => {
   const edit = vi.fn(async () => undefined);
   return {
+    get: vi.fn(),
     update: vi.fn(),
     ownedSession: vi.fn(),
-    editButtonMessage: vi.fn(),
+    queuedButtonEdit: vi.fn(),
     beginButtonEdit: vi.fn(async () => edit),
     edit,
     chessView: vi.fn(async (session: ChessSession) => ({
@@ -22,22 +23,26 @@ const mocks = vi.hoisted(() => {
     })),
     replyEphemeral: vi.fn(),
     runAnalysis: vi.fn(async () => undefined),
+    exclusive: vi.fn(),
+    queued: false,
   };
 });
 
 vi.mock("#lib/reply.js", () => ({ replyEphemeral: mocks.replyEphemeral }));
 vi.mock("../services/session.service.js", () => ({
-  default: { update: mocks.update },
+  default: { get: mocks.get, update: mocks.update },
 }));
 vi.mock("../views.js", () => ({
   chessView: mocks.chessView,
   errorMessage: mocks.errorMessage,
   withNotice: mocks.withNotice,
 }));
+vi.mock("../services/autoplay.service.js", () => ({
+  default: { exclusive: mocks.exclusive },
+}));
 vi.mock("./common.js", () => ({ ownedSession: mocks.ownedSession }));
 vi.mock("./response.js", () => ({
-  beginButtonEdit: mocks.beginButtonEdit,
-  editButtonMessage: mocks.editButtonMessage,
+  queuedButtonEdit: mocks.queuedButtonEdit,
 }));
 vi.mock("../analysis/run.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../analysis/run.js")>()),
@@ -83,6 +88,125 @@ describe("chess action buttons", () => {
       (_id: string, patch: Partial<ChessSession>) =>
         Object.assign(current, patch)
     );
+    mocks.get.mockImplementation(() => current);
+    // One task at a time, as the board's queue runs them.
+    let queue: Promise<unknown> = Promise.resolve();
+    mocks.exclusive.mockImplementation(
+      (_id: string, task: () => Promise<unknown>) => {
+        const done = queue.then(async () => {
+          mocks.queued = true;
+          try {
+            return await task();
+          } finally {
+            mocks.queued = false;
+          }
+        });
+        queue = done.catch(() => undefined);
+        return done;
+      }
+    );
+    // Acknowledges, then draws in the queue, like the real one.
+    mocks.queuedButtonEdit.mockImplementation(
+      async (pressed: unknown, id: string, render: () => Promise<unknown>) => {
+        const edit = await mocks.beginButtonEdit(pressed);
+        return mocks.exclusive(id, async () => {
+          const message = await render();
+          if (!message) return null;
+          await edit(message);
+          return edit;
+        });
+      }
+    );
+  });
+
+  it("switches tabs in the board's edit queue, stopping its autoplay", async () => {
+    current = session({ analysis, view: "board" });
+    mocks.ownedSession.mockResolvedValue(current);
+    await action.execute({} as never, ["session-id", "analyse"], config);
+
+    expect(mocks.queuedButtonEdit).toHaveBeenCalledWith(
+      {},
+      "session-id",
+      expect.any(Function)
+    );
+    expect(mocks.edit).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the analysing notice in the board's edit queue", async () => {
+    current = session({ view: "board" });
+    mocks.ownedSession.mockResolvedValue(current);
+    const queued: boolean[] = [];
+    mocks.edit.mockImplementation(async () => {
+      queued.push(mocks.queued);
+    });
+
+    await action.execute({} as never, ["session-id", "analyse"], config);
+
+    expect(queued[0]).toBe(true);
+  });
+
+  it("opens the finished analysis in the board's edit queue, stopping an autoplay started meanwhile", async () => {
+    current = session({ view: "board" });
+    mocks.ownedSession.mockResolvedValue(current);
+    const queued: boolean[] = [];
+    mocks.edit.mockImplementation(async () => {
+      queued.push(mocks.queued);
+    });
+
+    await action.execute({} as never, ["session-id", "report"], config);
+
+    expect(queued).toEqual([true, true]);
+    expect(mocks.exclusive).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows a failed analysis in the board's edit queue", async () => {
+    current = session({ view: "board" });
+    mocks.ownedSession.mockResolvedValue(current);
+    mocks.runAnalysis.mockRejectedValueOnce(new Error("boom"));
+    const queued: boolean[] = [];
+    mocks.edit.mockImplementation(async () => {
+      queued.push(mocks.queued);
+    });
+
+    await action.execute({} as never, ["session-id", "analyse"], config);
+
+    expect(queued).toEqual([true, true]);
+  });
+
+  it("alternates sides for two quick presses on the opponent's tab", async () => {
+    current = session({ analysis, view: "report" });
+    mocks.ownedSession.mockResolvedValue(current);
+
+    await Promise.all([
+      action.execute({} as never, ["session-id", "opponent"], config),
+      action.execute({} as never, ["session-id", "opponent"], config),
+    ]);
+
+    expect(current.side).toBe("white");
+  });
+
+  it("posts the result apart when its edit fails, leaving the queue to give ▶ back", async () => {
+    current = session({ view: "board" });
+    mocks.ownedSession.mockResolvedValue(current);
+    mocks.edit
+      .mockImplementationOnce(async () => undefined)
+      .mockImplementationOnce(async () => {
+        throw new Error("Unknown Webhook");
+      });
+    const followUp = vi.fn(async () => undefined);
+
+    await action.execute(
+      { followUp } as never,
+      ["session-id", "report"],
+      config
+    );
+
+    expect(followUp).toHaveBeenCalledTimes(1);
+    expect(followUp).toHaveBeenCalledWith({ marker: "report" });
+    // The queue sees the failed redraw, and settles the autoplay it stopped.
+    await expect(mocks.exclusive.mock.results[1]!.value).rejects.toThrow(
+      "Unknown Webhook"
+    );
   });
 
   it("flips the report's side and edits the same message", async () => {
@@ -96,10 +220,7 @@ describe("chess action buttons", () => {
       view: "report",
     });
     expect(mocks.chessView).toHaveBeenCalledWith(current, t);
-    expect(mocks.editButtonMessage).toHaveBeenCalledWith(
-      {},
-      { marker: "report" }
-    );
+    expect(mocks.edit).toHaveBeenCalledWith({ marker: "report" });
   });
 
   it("switches to the analyse tab by editing the same message", async () => {
@@ -111,11 +232,7 @@ describe("chess action buttons", () => {
     expect(mocks.update).toHaveBeenCalledWith("session-id", {
       view: "analyse",
     });
-    expect(mocks.editButtonMessage).toHaveBeenCalledWith(
-      {},
-      { marker: "analyse" }
-    );
-    expect(mocks.beginButtonEdit).not.toHaveBeenCalled();
+    expect(mocks.edit).toHaveBeenCalledWith({ marker: "analyse" });
   });
 
   it("switches back to the game tab", async () => {
@@ -125,10 +242,7 @@ describe("chess action buttons", () => {
     await action.execute({} as never, ["session-id", "board"], config);
 
     expect(mocks.update).toHaveBeenCalledWith("session-id", { view: "board" });
-    expect(mocks.editButtonMessage).toHaveBeenCalledWith(
-      {},
-      { marker: "board" }
-    );
+    expect(mocks.edit).toHaveBeenCalledWith({ marker: "board" });
   });
 
   it("runs the analysis itself when the report is clicked first", async () => {
@@ -162,7 +276,6 @@ describe("chess action buttons", () => {
       { marker: "board", notice: "viewer.analysing" },
       { marker: "analyse" },
     ]);
-    expect(mocks.editButtonMessage).not.toHaveBeenCalled();
   });
 
   it("edits the same message with an error when analysis fails", async () => {
@@ -180,7 +293,6 @@ describe("chess action buttons", () => {
       marker: "board",
       notice: "error.analysis",
     });
-    expect(mocks.editButtonMessage).not.toHaveBeenCalled();
   });
 
   it("refuses an unparsed session with plain ephemeral text", async () => {
@@ -189,7 +301,8 @@ describe("chess action buttons", () => {
     await action.execute({} as never, ["session-id", "board"], config);
 
     expect(mocks.replyEphemeral).toHaveBeenCalledWith({}, "error.pgn");
-    expect(mocks.editButtonMessage).not.toHaveBeenCalled();
+    expect(mocks.edit).not.toHaveBeenCalled();
+    expect(mocks.exclusive).not.toHaveBeenCalled();
   });
 
   it("refuses the switch before an analysis exists", async () => {

@@ -1,4 +1,5 @@
 import type { ButtonInteraction, ModalSubmitInteraction } from "discord.js";
+import autoplay from "../services/autoplay.service.js";
 import { editable, type ChessMessage } from "../views.js";
 
 /** A status shown while the work runs, then replaced by its outcome. */
@@ -19,6 +20,20 @@ export async function beginButtonEdit(
   };
 }
 
+/**
+ * Acknowledges a button now, within Discord's 3 seconds, for edits drawn
+ * later: each awaits the acknowledgement and fails with it.
+ */
+export function earlyButtonEdit(
+  interaction: ButtonInteraction
+): Promise<(message: ChessMessage) => Promise<void>> {
+  const acknowledged = beginButtonEdit(interaction);
+  // Awaited later by every edit, which sees the failure; until then, an
+  // unawaited refusal must not crash the process.
+  acknowledged.catch(() => undefined);
+  return acknowledged;
+}
+
 /** Edits the message a button came from, whatever its visibility. */
 export async function editButtonMessage(
   interaction: ButtonInteraction,
@@ -26,6 +41,31 @@ export async function editButtonMessage(
 ): Promise<void> {
   const edit = await beginButtonEdit(interaction);
   await edit(message);
+}
+
+/**
+ * Redraws a board session from a button. The press is acknowledged at once,
+ * within Discord's 3 seconds; the board's autoplay stops now, and `render`,
+ * which applies the press to the session as it stands by then, then the edit
+ * wait for any edit of the board already on its way. `render` gives null when
+ * the session is gone: nothing is drawn, and null comes back. Otherwise the
+ * edit comes back, for a later redraw of the same message.
+ */
+export async function queuedButtonEdit(
+  interaction: ButtonInteraction,
+  sessionId: string,
+  render: () => Promise<ChessMessage | null>
+): Promise<((message: ChessMessage) => Promise<void>) | null> {
+  const acknowledged = earlyButtonEdit(interaction);
+  return autoplay.exclusive(sessionId, async () => {
+    // Acknowledged first: unacknowledged, the press changes nothing, and a
+    // failed render after it can still be answered with a follow-up.
+    const edit = await acknowledged;
+    const message = await render();
+    if (!message) return null;
+    await edit(message);
+    return edit;
+  });
 }
 
 /**

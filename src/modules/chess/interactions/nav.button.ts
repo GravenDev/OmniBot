@@ -5,7 +5,7 @@ import store from "../services/session.service.js";
 import type { ChessSession } from "../types.js";
 import { chessView, isMoveAction, movePly } from "../views.js";
 import { ownedSession } from "./common.js";
-import { editButtonMessage } from "./response.js";
+import { queuedButtonEdit } from "./response.js";
 
 function navigationPatch(
   action: string | undefined,
@@ -32,13 +32,18 @@ export default declareInteractionHandler<ButtonInteraction>({
     }
 
     const total = session.parsed.steps.length;
-    const patch = navigationPatch(action, total, session);
-    if (!patch) {
+    if (!navigationPatch(action, total, session)) {
       await replyEphemeral(interaction, config.t("error.invalid"));
       return;
     }
 
-    const updated = store.update(session.id, patch) ?? session;
-    await editButtonMessage(interaction, await chessView(updated, config.t));
+    const drawn = await queuedButtonEdit(interaction, session.id, async () => {
+      // Read in turn: a press queued before this one may have moved the board.
+      const live = store.get(session.id);
+      const patch = live && navigationPatch(action, total, live);
+      if (!patch) return null;
+      return chessView(store.update(session.id, patch) ?? live, config.t);
+    });
+    if (!drawn) await replyEphemeral(interaction, config.t("error.expired"));
   },
 });

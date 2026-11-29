@@ -3,11 +3,12 @@ import { declareInteractionHandler } from "#lib/interaction.js";
 import { loggerMaker } from "#lib/logger.js";
 import { replyEphemeral } from "#lib/reply.js";
 import { analysisErrorKey, runAnalysis } from "../analysis/run.js";
+import autoplay from "../services/autoplay.service.js";
 import store from "../services/session.service.js";
 import type { ChessSession, ChessView } from "../types.js";
-import { chessView, withNotice } from "../views.js";
+import { type ChessMessage, chessView, withNotice } from "../views.js";
 import { ownedSession } from "./common.js";
-import { beginButtonEdit, editButtonMessage } from "./response.js";
+import { queuedButtonEdit } from "./response.js";
 
 const logger = loggerMaker("chess");
 
@@ -32,38 +33,69 @@ export default declareInteractionHandler<ButtonInteraction>({
       await replyEphemeral(interaction, config.t("error.invalid"));
       return;
     }
-    // The opponent's tab is the same report, from the other side.
-    const patch: Partial<ChessSession> =
+    // The opponent's tab is the same report, from the other side. Read in
+    // turn: a press queued before this one may have turned it already.
+    const patchOf = (live: ChessSession): Partial<ChessSession> =>
       action === "opponent"
-        ? { side: session.side === "white" ? "black" : "white", view: "report" }
+        ? { side: live.side === "white" ? "black" : "white", view: "report" }
         : { view: action as ChessView };
     if (action === "board" || session.analysis) {
-      store.update(session.id, patch);
-      await editButtonMessage(interaction, await chessView(session, config.t));
+      const drawn = await queuedButtonEdit(
+        interaction,
+        session.id,
+        async () => {
+          const live = store.get(session.id);
+          if (!live) return null;
+          return chessView(
+            store.update(live.id, patchOf(live)) ?? live,
+            config.t
+          );
+        }
+      );
+      if (!drawn) await replyEphemeral(interaction, config.t("error.expired"));
       return;
     }
 
     // Neither analysis tab can render before the engine has run: show the game
     // with the status container in the meantime, then open the requested tab.
-    store.update(session.id, { view: "board" });
-    const current = await chessView(session, config.t);
-    const edit = await beginButtonEdit(interaction);
-    await edit(withNotice(current, config.t("viewer.analysing")));
+    const edit = await queuedButtonEdit(interaction, session.id, async () => {
+      const live = store.get(session.id);
+      if (!live) return null;
+      store.update(live.id, { view: "board" });
+      const current = await chessView(live, config.t);
+      return withNotice(current, config.t("viewer.analysing"));
+    });
+    if (!edit) {
+      await replyEphemeral(interaction, config.t("error.expired"));
+      return;
+    }
+    const patch = patchOf(session);
+    // The game stays playable meanwhile: whatever the outcome, its redraw
+    // below stops an autoplay started since, after the ply in flight.
     try {
       await runAnalysis(session);
     } catch (error) {
       logger.error({ err: error }, "Chess analysis failed from viewer");
-      await edit(withNotice(current, config.t(analysisErrorKey(error))));
+      await autoplay.exclusive(session.id, async () => {
+        const current = await chessView(session, config.t);
+        await edit(withNotice(current, config.t(analysisErrorKey(error))));
+      });
       return;
     }
 
-    // Evicted during the analysis, the session still answers this click; its
-    // next one says it expired.
-    if (!store.update(session.id, patch)) Object.assign(session, patch);
-    const result = await chessView(session, config.t);
+    let result: ChessMessage | undefined;
     try {
-      await edit(result);
+      await autoplay.exclusive(session.id, async () => {
+        // Evicted during the analysis, the session still answers this click;
+        // its next one says it expired.
+        if (!store.update(session.id, patch)) Object.assign(session, patch);
+        result = await chessView(session, config.t);
+        // A refused edit fails the task: the queue then gives the play button
+        // back to any autoplay it stopped.
+        await edit(result);
+      });
     } catch (error) {
+      if (!result) throw error;
       // Only a failed edit falls back to a fresh message: the analysis is
       // valid and must not be lost because Discord refused the edit.
       logger.error(
