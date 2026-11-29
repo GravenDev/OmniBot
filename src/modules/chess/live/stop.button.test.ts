@@ -62,7 +62,9 @@ describe("stop watch button", () => {
 
     expect(mocks.unwatch).toHaveBeenCalledWith("watch-id");
     expect(mocks.stopShown).toHaveBeenCalledWith(game, expect.any(Function));
-    expect(mocks.liveMessage).toHaveBeenCalledWith(game, t, 4, false, true);
+    expect(mocks.liveMessage).toHaveBeenCalledWith(game, t, 4, false, {
+      stoppedBy: "owner",
+    });
     // Acknowledged before the board is redrawn: Discord waits 3 s at most.
     expect(event.deferUpdate.mock.invocationCallOrder[0]).toBeLessThan(
       mocks.liveMessage.mock.invocationCallOrder[0]!

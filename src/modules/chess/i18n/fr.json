@@ -78,6 +78,7 @@
   "live.missingPermissions": "Je ne peux pas suivre une partie dans ce salon : il me manque {{permissions}}.",
   "live.stop": "Arrêter le suivi",
   "live.stopped": "Suivi arrêté",
+  "live.stoppedBy": "Suivi arrêté par {{user}}",
   "live.stopNotAllowed": "Seul le membre qui a lancé ce suivi, ou un membre qui gère les messages, peut l'arrêter.",
   "live.stopFailed": "Le suivi n'a pas pu être arrêté : réessaie dans un instant.",
   "live.notSaved": "Le suivi n'a pas pu démarrer : réessaie dans un instant.",

@@ -78,6 +78,7 @@
   "live.missingPermissions": "I cannot follow a game in this channel: I am missing {{permissions}}.",
   "live.stop": "Stop following",
   "live.stopped": "Following stopped",
+  "live.stoppedBy": "Following stopped by {{user}}",
   "live.stopNotAllowed": "Only the member who started this watch, or a member who manages messages, can stop it.",
   "live.stopFailed": "The watch could not be stopped: try again in a moment.",
   "live.notSaved": "The watch could not start: try again in a moment.",
