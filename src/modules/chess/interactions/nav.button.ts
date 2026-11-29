@@ -3,29 +3,20 @@ import { declareInteractionHandler } from "#lib/interaction.js";
 import { replyEphemeral } from "#lib/reply.js";
 import store from "../services/session.service.js";
 import type { ChessSession } from "../types.js";
-import { chessView } from "../views.js";
+import { chessView, isMoveAction, movePly } from "../views.js";
 import { ownedSession } from "./common.js";
-import { respondToButton } from "./response.js";
+import { editButtonMessage } from "./response.js";
 
 function navigationPatch(
   action: string | undefined,
   total: number,
   session: ChessSession
 ): Partial<ChessSession> | null {
-  switch (action) {
-    case "first":
-      return { ply: 0 };
-    case "last":
-      return { ply: total };
-    case "prev":
-      return { ply: Math.max(0, session.ply - 1) };
-    case "next":
-      return { ply: Math.min(total, session.ply + 1) };
-    case "flip":
-      return { flipped: !session.flipped };
-    default:
-      return null;
+  if (action === "flip") return { flipped: !session.flipped };
+  if (isMoveAction(action)) {
+    return { ply: movePly(total, session.ply, action) };
   }
+  return null;
 }
 
 export default declareInteractionHandler<ButtonInteraction>({
@@ -48,10 +39,6 @@ export default declareInteractionHandler<ButtonInteraction>({
     }
 
     const updated = store.update(session.id, patch) ?? session;
-    await respondToButton(
-      interaction,
-      await chessView(updated, config.t, updated.view),
-      true
-    );
+    await editButtonMessage(interaction, await chessView(updated, config.t));
   },
 });

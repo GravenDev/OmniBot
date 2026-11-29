@@ -13,15 +13,15 @@ import { ACCENT } from "../rendering/theme.js";
 import { formatTimeControl, speedOf } from "../speed.js";
 import type { GameResult } from "../types.js";
 import {
-  EPHEMERAL_FLAGS,
-  PUBLIC_FLAGS,
   boardFrame,
+  flagsFor,
   navigationRow,
   playerLabel,
   type ChessMessage,
+  type MoveAction,
 } from "../views.js";
 import { gameFromUci, moveNotation } from "./moves.js";
-import type { LiveAction, LiveGame } from "./types.js";
+import type { LiveGame } from "./types.js";
 
 const logger = loggerMaker("chess");
 
@@ -40,7 +40,7 @@ const RESULT_ICONS: Record<GameResult, string> = {
 
 export function liveNavId(
   game: LiveGame,
-  action: LiveAction,
+  action: MoveAction,
   ply: number,
   ephemeral: boolean
 ): string {
@@ -50,7 +50,7 @@ export function liveNavId(
 function navRow(game: LiveGame, ply: number, ephemeral: boolean) {
   return navigationRow(
     // A live board cannot be flipped: it has no "flip" action.
-    (action) => liveNavId(game, action as LiveAction, ply, ephemeral),
+    (action) => liveNavId(game, action as MoveAction, ply, ephemeral),
     ply,
     game.moves.length,
     false
@@ -91,7 +91,7 @@ function siteRow(game: LiveGame, t: TFunction, stoppable: boolean) {
 export async function liveMessage(
   game: LiveGame,
   t: TFunction,
-  ply = game.ply,
+  ply: number,
   ephemeral = true,
   stopped = false
 ): Promise<ChessMessage> {
@@ -166,7 +166,7 @@ export async function liveMessage(
   return {
     components,
     files: [new AttachmentBuilder(image, { name })],
-    flags: ephemeral ? EPHEMERAL_FLAGS : PUBLIC_FLAGS,
+    flags: flagsFor(ephemeral),
     allowedMentions: NO_MENTIONS,
   };
 }

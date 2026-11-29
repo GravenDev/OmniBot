@@ -6,13 +6,11 @@ describe("live move parsing", () => {
     const game = gameFromUci(["e2e4", "e7e5", "g1f3"]);
 
     expect(game?.steps.map((step) => step.san)).toEqual(["e4", "e5", "Nf3"]);
-    expect(game?.steps.map((step) => step.color)).toEqual([
-      "white",
-      "black",
-      "white",
-    ]);
+    expect(
+      game?.positions.slice(0, -1).map((position) => position.turn)
+    ).toEqual(["white", "black", "white"]);
     expect(game?.positions).toHaveLength(4);
-    expect(game?.steps[0]?.fenAfter).toContain(" b ");
+    expect(game?.positions[1]?.turn).toBe("black");
   });
 
   it("writes one round per line, with -- for the missing side", () => {

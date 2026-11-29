@@ -54,7 +54,6 @@ const game: LiveGame = {
   timeControl: "1800+0",
   flipped: false,
   moves: ["d2d4"],
-  ply: 1,
   finished: false,
   result: "unknown",
 };
@@ -112,7 +111,6 @@ describe("live watcher", () => {
     refreshGame.mockResolvedValue({
       ...game,
       moves: ["d2d4", "e7e5"],
-      ply: 2,
       finished: true,
       result: "white",
     });
@@ -135,7 +133,6 @@ describe("live watcher", () => {
     refreshGame.mockResolvedValue({
       ...game,
       moves: ["d2d4", "e7e5"],
-      ply: 2,
       finished: false,
       result: "unknown",
     });
@@ -151,7 +148,6 @@ describe("live watcher", () => {
     refreshGame.mockResolvedValue({
       ...game,
       moves: ["d2d4", "e7e5"],
-      ply: 2,
     });
     edit.mockRejectedValueOnce(new Error("Discord 5xx"));
 
@@ -169,7 +165,6 @@ describe("live watcher", () => {
     refreshGame.mockResolvedValue({
       ...game,
       moves: ["d2d4", "e7e5"],
-      ply: 2,
       finished: true,
       result: "white",
     });
@@ -207,7 +202,6 @@ describe("live watcher", () => {
       refreshGame.mockResolvedValue({
         ...game,
         moves: ["d2d4", "e7e5"],
-        ply: 2,
       });
       edit.mockRejectedValue(apiError(code));
 
@@ -226,7 +220,6 @@ describe("live watcher", () => {
     refreshGame.mockResolvedValue({
       ...game,
       moves: ["d2d4", "e7e5"],
-      ply: 2,
       finished: true,
       result: "white",
     });
@@ -272,7 +265,7 @@ describe("live watcher", () => {
       expect(refreshGame).toHaveBeenCalledTimes(1);
 
       watcher.forget(game.id); // Stop button, /privacy delete, uninstall…
-      answer({ ...game, moves: ["d2d4", "e7e5"], ply: 2 });
+      answer({ ...game, moves: ["d2d4", "e7e5"] });
       await vi.advanceTimersByTimeAsync(60 * 60_000);
 
       expect(edit).not.toHaveBeenCalled();
@@ -326,7 +319,7 @@ describe("live watcher", () => {
         drawn = resolve;
       })
     );
-    refreshGame.mockResolvedValue({ ...game, moves: ["d2d4", "e7e5"], ply: 2 });
+    refreshGame.mockResolvedValue({ ...game, moves: ["d2d4", "e7e5"] });
     watcher.track(game);
     const polled = (
       watcher as unknown as { poll: (game: LiveGame) => Promise<void> }
@@ -348,7 +341,7 @@ describe("live watcher", () => {
         sent = resolve;
       })
     );
-    refreshGame.mockResolvedValue({ ...game, moves: ["d2d4", "e7e5"], ply: 2 });
+    refreshGame.mockResolvedValue({ ...game, moves: ["d2d4", "e7e5"] });
     watcher.track(game);
     const polled = (
       watcher as unknown as { poll: (game: LiveGame) => Promise<void> }
@@ -492,7 +485,6 @@ describe("live watcher", () => {
       refreshGame.mockResolvedValue({
         ...game,
         moves: ["d2d4", "e7e5"],
-        ply: 2,
       });
       setMoves.mockRejectedValueOnce(new Error("database down"));
       watcher.track(game);
@@ -512,7 +504,6 @@ describe("live watcher", () => {
       refreshGame.mockResolvedValue({
         ...game,
         moves: ["d2d4", "e7e5"],
-        ply: 2,
       });
       setMoves.mockResolvedValueOnce(false);
       watcher.track(game);
@@ -556,7 +547,6 @@ describe("live watcher", () => {
       refreshGame.mockResolvedValue({
         ...chesscom,
         moves: ["d2d4", "e7e5"],
-        ply: 2,
       });
       edit.mockRejectedValueOnce(new Error("Discord 5xx"));
       watcher.track(chesscom);

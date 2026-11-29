@@ -24,7 +24,6 @@ const game: LiveGame = {
   timeControl: "180+2",
   flipped: true,
   moves: ["e2e4", "e7e5", "g1f3"],
-  ply: 3,
   finished: false,
   result: "unknown",
 };
@@ -54,12 +53,7 @@ describe("live board view", () => {
   it("replays UCI moves from a custom starting FEN", async () => {
     const fen = "4k3/8/8/8/8/4P3/8/4K3 w - - 0 1";
     renderBoard.mockClear();
-    await liveMessage(
-      { ...game, startFen: fen, moves: ["e3e4"], ply: 1 },
-      t,
-      1,
-      true
-    );
+    await liveMessage({ ...game, startFen: fen, moves: ["e3e4"] }, t, 1, true);
 
     const parsed = renderBoard.mock.calls[0]?.[0];
     expect(parsed.headers.get("FEN")).toBe(fen);

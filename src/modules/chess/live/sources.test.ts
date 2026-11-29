@@ -140,7 +140,8 @@ describe("live sources", () => {
     );
 
     expect(json).toHaveBeenCalledWith(
-      expect.stringContaining("/callback/daily/game/1009978778")
+      expect.stringContaining("/callback/daily/game/1009978778"),
+      { fresh: true }
     );
     expect(snapshot).toMatchObject({
       source: "chesscom",

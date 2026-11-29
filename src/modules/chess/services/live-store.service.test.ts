@@ -55,7 +55,7 @@ beforeEach(() => {
 });
 
 describe("live game store", () => {
-  it("writes only database columns, not the view's ply", async () => {
+  it("writes only database columns, not the view's state", async () => {
     // The command passes a whole LiveGame, whose extra fields are allowed
     // because it is a variable rather than an inline object literal.
     const game: LiveGame = {
@@ -72,7 +72,6 @@ describe("live game store", () => {
       timeControl: "1800+0",
       flipped: false,
       moves: ["d2d4"],
-      ply: 1,
       finished: true,
       result: "white",
     };
@@ -80,8 +79,6 @@ describe("live game store", () => {
 
     expect(upsert).toHaveBeenCalledTimes(1);
     const call = upsert.mock.calls[0]?.[0] as Record<string, unknown>;
-    expect(call["create"]).not.toHaveProperty("ply");
-    expect(call["update"]).not.toHaveProperty("ply");
     expect(call["create"]).not.toHaveProperty("result");
     expect(call["create"]).toMatchObject({
       id: "watch-id",
@@ -113,7 +110,6 @@ describe("live game store", () => {
 
     expect(game).toMatchObject({
       id: "watch-id",
-      ply: 1,
       moves: ["d2d4"],
       result: "unknown",
     });

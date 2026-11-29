@@ -26,7 +26,11 @@ const { default: stopButton } = await import("./stop.button.js");
 
 const t = ((key: string) => key) as never;
 const config = { t } as never;
-const game = { id: "watch-id", ownerId: "owner", ply: 4 } as LiveGame;
+const game = {
+  id: "watch-id",
+  ownerId: "owner",
+  moves: ["e2e4", "e7e5", "g1f3", "b8c6"],
+} as LiveGame;
 
 function click(userId: string, canManage = false) {
   return {
@@ -95,8 +99,6 @@ describe("stop watch button", () => {
     // The row is still there: the watch goes on, and the member knows it.
     expect(mocks.stopShown).not.toHaveBeenCalled();
     expect(event.editReply).not.toHaveBeenCalled();
-    expect(event.followUp).toHaveBeenCalledWith(
-      expect.objectContaining({ content: "live.stopFailed" })
-    );
+    expect(mocks.replyEphemeral).toHaveBeenCalledWith(event, "live.stopFailed");
   });
 });

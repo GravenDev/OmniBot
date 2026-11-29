@@ -4,7 +4,7 @@ import { replyEphemeral } from "#lib/reply.js";
 import store from "../services/session.service.js";
 import { listMessage } from "../views.js";
 import { ownedSession } from "./common.js";
-import { respondToButton } from "./response.js";
+import { editButtonMessage } from "./response.js";
 
 export default declareInteractionHandler<ButtonInteraction>({
   customId: "chess-list",
@@ -21,11 +21,10 @@ export default declareInteractionHandler<ButtonInteraction>({
       return;
     }
 
-    store.update(session.id, { page });
-    await respondToButton(
+    const updated = store.update(session.id, { page }) ?? { ...session, page };
+    await editButtonMessage(
       interaction,
-      listMessage(session, config.t, config.locale, page),
-      true
+      listMessage(updated, config.t, config.locale)
     );
   },
 });

@@ -15,6 +15,13 @@ const SESSION_TTL_MS = 60 * 60 * 1000;
 const MAX_SESSIONS_PER_MEMBER = 20;
 const MAX_SESSIONS = 2_000;
 
+/** A list keeps the account it was fetched for; a board, its parsed game. */
+export interface SessionContent {
+  requestedPlayer?: string | undefined;
+  parsed?: ParsedGame;
+  flipped?: boolean;
+}
+
 class SessionService implements Service {
   private readonly sessions = new Map<string, ChessSession>();
 
@@ -23,7 +30,7 @@ class SessionService implements Service {
     mode: ChessMode,
     side: ChessSide,
     games: GameSummary[],
-    requestedPlayer?: string
+    { requestedPlayer, parsed, flipped = false }: SessionContent = {}
   ): ChessSession {
     const session: ChessSession = {
       id: randomUUID(),
@@ -34,10 +41,11 @@ class SessionService implements Service {
       games,
       page: 1,
       ply: 0,
-      flipped: false,
+      flipped,
       expiresAt: Date.now() + SESSION_TTL_MS,
     };
     if (requestedPlayer) session.requestedPlayer = requestedPlayer;
+    if (parsed) session.parsed = parsed;
     this.makeRoom(ownerId);
     this.sessions.set(session.id, session);
     return session;
@@ -77,20 +85,6 @@ class SessionService implements Service {
     const session = this.get(id);
     if (!session) return null;
     Object.assign(session, patch);
-    return session;
-  }
-
-  setParsed(id: string, parsed: ParsedGame): ChessSession | null {
-    const session = this.get(id);
-    if (!session) return null;
-    Object.assign(session, {
-      parsed,
-      view: viewForMode(session.mode),
-      ply: 0,
-      flipped: false,
-    });
-    delete session.analysis;
-    delete session.pendingAnalysis;
     return session;
   }
 

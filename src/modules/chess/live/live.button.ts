@@ -8,12 +8,10 @@ import {
 } from "../interactions/response.js";
 import snapshots from "../services/live-snapshots.service.js";
 import store from "../services/live-store.service.js";
-import { livePly, type LiveAction } from "./types.js";
+import { isMoveAction, movePly } from "../views.js";
 import { liveMessage } from "./views.js";
 
 const logger = loggerMaker("chess");
-
-const ACTIONS = new Set<LiveAction>(["first", "prev", "next", "last"]);
 
 /**
  * The public message belongs to the watcher, not to the member clicking it:
@@ -27,7 +25,7 @@ export default declareInteractionHandler<ButtonInteraction>({
   check: (interaction): interaction is ButtonInteraction =>
     interaction.isButton(),
   async execute(interaction, [ref, action, scope, rawPly], config) {
-    if (!ACTIONS.has(action as LiveAction)) {
+    if (!isMoveAction(action)) {
       await replyEphemeral(interaction, config.t("error.invalid"));
       return;
     }
@@ -42,10 +40,10 @@ export default declareInteractionHandler<ButtonInteraction>({
     }
 
     const current = Number(rawPly);
-    const ply = livePly(
+    const ply = movePly(
       source.moves.length,
-      Number.isInteger(current) ? current : source.ply,
-      action as LiveAction
+      Number.isInteger(current) ? current : source.moves.length,
+      action
     );
     const game = privateCopy
       ? source
@@ -63,6 +61,6 @@ export default declareInteractionHandler<ButtonInteraction>({
       }
       return;
     }
-    await respondToButton(interaction, message, false);
+    await respondToButton(interaction, message);
   },
 });

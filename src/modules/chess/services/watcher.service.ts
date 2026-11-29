@@ -224,7 +224,6 @@ class LiveWatcher implements Service {
     const updated: LiveGame = {
       ...game,
       moves: snapshot.moves,
-      ply: snapshot.moves.length,
       finished: snapshot.finished,
       result: snapshot.result,
     };
@@ -357,7 +356,7 @@ class LiveWatcher implements Service {
   ): Promise<void> {
     const drawn = this.edits.run(game.id, async () => {
       const moves = this.shown.get(game.id) ?? game.moves;
-      await draw({ ...game, moves, ply: moves.length });
+      await draw({ ...game, moves });
     });
     this.forget(game.id);
     await drawn;
@@ -396,7 +395,7 @@ class LiveWatcher implements Service {
         game.guildId
       );
       const board = editable(
-        await liveMessage(game, config.t, game.ply, false, stopped)
+        await liveMessage(game, config.t, game.moves.length, false, stopped)
       );
       return await this.edits.run(game.id, async (): Promise<EditOutcome> => {
         // The Stop button may have shown "stopped" while this board was drawn.

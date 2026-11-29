@@ -1,5 +1,4 @@
 import type { Chess, NormalMove } from "chessops";
-import { makeFen } from "chessops/fen";
 import { parsePgn, parseVariant, startingPosition } from "chessops/pgn";
 import { makeSanAndPlay, parseSan } from "chessops/san";
 import type { GameResult, ParsedGame, Step } from "../types.js";
@@ -28,17 +27,7 @@ export function dateFromHeaders(headers: Map<string, string>): Date | null {
  * live feeds (UCI) both go through it, so they share one representation.
  */
 export function playStep(position: Chess, move: NormalMove): Step {
-  const before = position.clone();
-  const san = makeSanAndPlay(position, move);
-  return {
-    san,
-    from: move.from,
-    to: move.to,
-    color: before.turn,
-    fenBefore: makeFen(before.toSetup()),
-    fenAfter: makeFen(position.toSetup()),
-    move,
-  };
+  return { san: makeSanAndPlay(position, move), move };
 }
 
 /** Parses the first game of a PGN, keeping one position per ply. */

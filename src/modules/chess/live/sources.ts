@@ -1,14 +1,15 @@
-import { parsePgn, parseVariant } from "chessops/pgn";
+import { parseVariant } from "chessops/pgn";
 import {
   asObject,
   fetchChesscomCurrentGames,
-  gameSummaryFromPgn,
+  neverPlayed,
   parseGameUrl,
+  summaryOfGame,
 } from "../games/fetch.js";
-import { resultFromTag } from "../games/pgn.js";
+import { parseGame, resultFromTag } from "../games/pgn.js";
 import requests from "../services/site-requests.service.js";
 import type { GameResult } from "../types.js";
-import { sanToUci } from "./moves.js";
+import { uciMoves } from "./moves.js";
 import { decodeTcn } from "./tcn.js";
 import type { LiveSource } from "./types.js";
 
@@ -32,22 +33,14 @@ function text(value: unknown): string | null {
   return typeof value === "string" ? value : null;
 }
 
-function sansFromPgn(pgn: string): string[] {
-  const game = parsePgn(pgn)[0];
-  return game ? Array.from(game.moves.mainline(), (node) => node.san) : [];
-}
-
-function fenFromPgn(pgn: string): string | undefined {
-  return parsePgn(pgn)[0]?.headers.get("FEN") || undefined;
-}
-
 /** Public, no auth: returns the ongoing game or the player's last one. */
 export async function findLichessGame(
   username: string
 ): Promise<LiveSnapshot | null> {
   const data = asObject(
     await requests.json(
-      `https://lichess.org/api/user/${encodeURIComponent(username)}/current-game?v=${Date.now()}`
+      `https://lichess.org/api/user/${encodeURIComponent(username)}/current-game`,
+      { fresh: true }
     )
   );
   if (data?.["status"] !== "started") return null;
@@ -64,14 +57,14 @@ export async function lichessGameById(
   url: string
 ): Promise<LiveSnapshot | null> {
   const pgn = await requests.text(
-    `https://lichess.org/game/export/${encodeURIComponent(id)}?v=${Date.now()}`,
-    { Accept: "application/x-chess-pgn" }
+    `https://lichess.org/game/export/${encodeURIComponent(id)}`,
+    { headers: { Accept: "application/x-chess-pgn" }, fresh: true }
   );
-  const summary = gameSummaryFromPgn(pgn, "lichess", id, url);
-  const startFen = fenFromPgn(pgn);
-  const moves = sanToUci(sansFromPgn(pgn), startFen);
-  if (!summary || !moves) return null;
-  const terminated = /^\[Termination "(?:Aborted|No start)"\]/im.test(pgn);
+  const game = parseGame(pgn);
+  const moves = game && uciMoves(game);
+  if (!game || !moves) return null;
+  const summary = summaryOfGame(game, pgn, "lichess", id, url);
+  const terminated = neverPlayed(game.headers);
   return {
     source: "lichess",
     gameId: id,
@@ -80,7 +73,7 @@ export async function lichessGameById(
     black: summary.black,
     timeControl: summary.timeControl,
     moves,
-    startFen,
+    startFen: game.headers.get("FEN") || undefined,
     finished: terminated || summary.result !== "unknown",
     result: terminated ? "unknown" : summary.result,
   };
@@ -91,9 +84,9 @@ export async function findChesscomGame(
   username: string
 ): Promise<LiveSnapshot | null> {
   for (const game of await fetchChesscomCurrentGames(username)) {
-    const startFen = fenFromPgn(game.pgn);
-    const moves = sanToUci(sansFromPgn(game.pgn), startFen);
-    if (!game.url || !moves) continue;
+    const parsed = parseGame(game.pgn);
+    const moves = parsed && uciMoves(parsed);
+    if (!game.url || !parsed || !moves) continue;
     return {
       source: "chesscom",
       gameId: game.id,
@@ -102,7 +95,7 @@ export async function findChesscomGame(
       black: game.black,
       timeControl: game.timeControl,
       moves,
-      startFen,
+      startFen: parsed.headers.get("FEN") || undefined,
       finished: false,
       result: "unknown",
     };
@@ -124,7 +117,8 @@ export async function chesscomGameById(
 ): Promise<LiveSnapshot | null> {
   const data = asObject(
     await requests.json(
-      `https://www.chess.com/callback/${callbackKind(url)}/game/${id}?v=${Date.now()}`
+      `https://www.chess.com/callback/${callbackKind(url)}/game/${id}`,
+      { fresh: true }
     )
   );
   const game = asObject(data?.["game"]);
@@ -155,7 +149,7 @@ export async function chesscomGameById(
 
 /** Resumes a stored watch, including Chess.com daily games. */
 export async function refreshGame(
-  game: Pick<LiveSnapshot, "source" | "gameId" | "url" | "white">
+  game: Pick<LiveSnapshot, "source" | "gameId" | "url">
 ): Promise<LiveSnapshot | null> {
   return game.source === "lichess"
     ? lichessGameById(game.gameId, game.url)

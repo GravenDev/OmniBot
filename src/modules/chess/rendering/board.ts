@@ -5,11 +5,11 @@ import {
   loadImage,
   type SKRSContext2D,
 } from "@napi-rs/canvas";
-import type { Square } from "chessops";
-import { makeFen } from "chessops/fen";
+import { Chess, type Square } from "chessops";
+import { roleToChar } from "chessops/util";
 import sharp from "sharp";
 import type { Classification } from "wintrchess/classify";
-import { ratingAsset } from "../ratings.js";
+import { RATING_ASSETS } from "../ratings.js";
 import type { ParsedGame } from "../types.js";
 
 // The board frame comes from the module's own assets, which are 1088 wide with
@@ -27,7 +27,6 @@ export const SQUARE = 128 * SCALE;
 const PIECE_SIZE = Math.round(SQUARE);
 export const BADGE = Math.round(SQUARE * 0.375);
 const BADGE_OFFSET = 0.25;
-const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR";
 const BOARD_BORDER = "#302E2B";
 const HIGHLIGHT = "rgba(255, 235, 59, 0.45)";
 
@@ -60,8 +59,6 @@ function raster(url: URL, size: number): Promise<Image> {
 export interface BoardSquare {
   x: number;
   y: number;
-  file: number;
-  rank: number;
 }
 
 /**
@@ -69,47 +66,26 @@ export interface BoardSquare {
  * rotates the squares, not the pieces: this keeps ranks, files and every glyph
  * readable.
  */
-export function boardSquare(
-  square: Square,
-  flipped = false,
-  offsetY = 0
-): BoardSquare {
+export function boardSquare(square: Square, flipped = false): BoardSquare {
   const file = square % 8;
   const rank = Math.floor(square / 8);
   return {
     x: COORD + (flipped ? 7 - file : file) * SQUARE,
-    y: offsetY + COORD + (flipped ? rank : 7 - rank) * SQUARE,
-    file,
-    rank,
+    y: COORD + (flipped ? rank : 7 - rank) * SQUARE,
   };
 }
 
-export interface FenPiece {
+export interface PlacedPiece {
+  /** The asset's name: `wK`, `bP`… */
   key: string;
   square: Square;
 }
 
-/** The FEN board part, rank 8 first, as chessops square indices. */
-export function piecesFromFen(fen: string): FenPiece[] {
-  const pieces: FenPiece[] = [];
-  const ranks = (fen.split(" ")[0] ?? START_FEN).split("/");
-  for (const [row, rank] of ranks.entries()) {
-    if (rank === undefined) continue;
-    let file = 0;
-    for (const char of rank) {
-      if (/\d/.test(char)) {
-        file += Number(char);
-        continue;
-      }
-      const upper = char.toUpperCase();
-      pieces.push({
-        key: `${char === upper ? "w" : "b"}${upper}`,
-        square: ((7 - row) * 8 + file) as Square,
-      });
-      file++;
-    }
-  }
-  return pieces;
+export function piecesOf(position: Chess): PlacedPiece[] {
+  return Array.from(position.board, ([square, piece]) => ({
+    key: `${piece.color === "white" ? "w" : "b"}${roleToChar(piece.role).toUpperCase()}`,
+    square,
+  }));
 }
 
 export interface BadgePosition {
@@ -124,13 +100,11 @@ export interface BadgePosition {
  */
 export function ratingBadgePosition(
   square: Square,
-  flipped = false,
-  offsetY = 0,
-  size = BADGE
+  flipped = false
 ): BadgePosition {
-  const inset = Math.round(size * BADGE_OFFSET);
-  const { x, y } = boardSquare(square, flipped, offsetY);
-  return { x: x + SQUARE - size + inset, y: y - inset };
+  const inset = Math.round(BADGE * BADGE_OFFSET);
+  const { x, y } = boardSquare(square, flipped);
+  return { x: x + SQUARE - BADGE + inset, y: y - inset };
 }
 
 function drawHighlights(
@@ -201,18 +175,19 @@ export async function renderBoard(
   rating?: Classification
 ): Promise<Buffer> {
   const currentPly = Math.min(Math.max(ply, 0), game.steps.length);
-  const position = game.positions[currentPly] ?? game.positions.at(-1);
-  const fen = position ? makeFen(position.toSetup()) : START_FEN;
+  // A game that could not be replayed has no position: show the usual start.
+  const position =
+    game.positions[currentPly] ?? game.positions.at(-1) ?? Chess.default();
   const last = game.steps[currentPly - 1];
 
   const ctx = createCanvas(BOARD_SIZE, BOARD_SIZE).getContext("2d");
   ctx.fillStyle = BOARD_BORDER;
   ctx.fillRect(0, 0, BOARD_SIZE, BOARD_SIZE);
   await drawFrame(ctx, flipped);
-  drawHighlights(ctx, flipped, last);
+  drawHighlights(ctx, flipped, last?.move);
 
   const placed = await Promise.all(
-    piecesFromFen(fen).map(async (piece) => ({
+    piecesOf(position).map(async (piece) => ({
       image: await raster(new URL(`${piece.key}.png`, PIECES), PIECE_SIZE),
       square: piece.square,
     }))
@@ -235,9 +210,9 @@ export async function renderBoard(
   hideTopAndRightBorders(ctx);
 
   if (last && rating) {
-    const badge = ratingBadgePosition(last.to, flipped);
+    const badge = ratingBadgePosition(last.move.to, flipped);
     const image = await raster(
-      new URL(`${ratingAsset(rating)}.png`, RATINGS),
+      new URL(`${RATING_ASSETS[rating]}.png`, RATINGS),
       BADGE
     );
     ctx.drawImage(

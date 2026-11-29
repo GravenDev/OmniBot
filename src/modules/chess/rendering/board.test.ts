@@ -1,14 +1,13 @@
+import { Chess } from "chessops";
 import { describe, expect, it } from "vitest";
 import {
   BADGE,
   boardSquare,
   COORD,
-  piecesFromFen,
+  piecesOf,
   ratingBadgePosition,
   SQUARE,
 } from "./board.js";
-
-const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
 describe("board rendering geometry", () => {
   it("keeps a1 at the bottom left and h8 at the top right", () => {
@@ -33,8 +32,8 @@ describe("board rendering geometry", () => {
     expect(badge.y).toBeCloseTo(square.y - inset, 6);
   });
 
-  it("places every FEN piece on the square named by its rank and file", () => {
-    const pieces = piecesFromFen(START_FEN);
+  it("names every piece of a position after its asset, on its square", () => {
+    const pieces = piecesOf(Chess.default());
     expect(pieces).toHaveLength(32);
     expect(pieces.find((piece) => piece.square === 0)).toMatchObject({
       key: "wR",

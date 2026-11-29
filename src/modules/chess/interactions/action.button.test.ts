@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => {
   return {
     update: vi.fn(),
     ownedSession: vi.fn(),
-    respondToButton: vi.fn(),
+    editButtonMessage: vi.fn(),
     beginButtonEdit: vi.fn(async () => edit),
     edit,
     chessView: vi.fn(async (session: ChessSession) => ({
@@ -37,7 +37,7 @@ vi.mock("../views.js", () => ({
 vi.mock("./common.js", () => ({ ownedSession: mocks.ownedSession }));
 vi.mock("./response.js", () => ({
   beginButtonEdit: mocks.beginButtonEdit,
-  respondToButton: mocks.respondToButton,
+  editButtonMessage: mocks.editButtonMessage,
 }));
 vi.mock("../analysis/run.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../analysis/run.js")>()),
@@ -96,10 +96,9 @@ describe("chess action buttons", () => {
       view: "report",
     });
     expect(mocks.chessView).toHaveBeenCalledWith(current, t);
-    expect(mocks.respondToButton).toHaveBeenCalledWith(
+    expect(mocks.editButtonMessage).toHaveBeenCalledWith(
       {},
-      { marker: "report" },
-      true
+      { marker: "report" }
     );
   });
 
@@ -112,10 +111,9 @@ describe("chess action buttons", () => {
     expect(mocks.update).toHaveBeenCalledWith("session-id", {
       view: "analyse",
     });
-    expect(mocks.respondToButton).toHaveBeenCalledWith(
+    expect(mocks.editButtonMessage).toHaveBeenCalledWith(
       {},
-      { marker: "analyse" },
-      true
+      { marker: "analyse" }
     );
     expect(mocks.beginButtonEdit).not.toHaveBeenCalled();
   });
@@ -127,10 +125,9 @@ describe("chess action buttons", () => {
     await action.execute({} as never, ["session-id", "board"], config);
 
     expect(mocks.update).toHaveBeenCalledWith("session-id", { view: "board" });
-    expect(mocks.respondToButton).toHaveBeenCalledWith(
+    expect(mocks.editButtonMessage).toHaveBeenCalledWith(
       {},
-      { marker: "board" },
-      true
+      { marker: "board" }
     );
   });
 
@@ -165,7 +162,7 @@ describe("chess action buttons", () => {
       { marker: "board", notice: "viewer.analysing" },
       { marker: "analyse" },
     ]);
-    expect(mocks.respondToButton).not.toHaveBeenCalled();
+    expect(mocks.editButtonMessage).not.toHaveBeenCalled();
   });
 
   it("edits the same message with an error when analysis fails", async () => {
@@ -183,7 +180,7 @@ describe("chess action buttons", () => {
       marker: "board",
       notice: "error.analysis",
     });
-    expect(mocks.respondToButton).not.toHaveBeenCalled();
+    expect(mocks.editButtonMessage).not.toHaveBeenCalled();
   });
 
   it("refuses an unparsed session with plain ephemeral text", async () => {
@@ -192,7 +189,7 @@ describe("chess action buttons", () => {
     await action.execute({} as never, ["session-id", "board"], config);
 
     expect(mocks.replyEphemeral).toHaveBeenCalledWith({}, "error.pgn");
-    expect(mocks.respondToButton).not.toHaveBeenCalled();
+    expect(mocks.editButtonMessage).not.toHaveBeenCalled();
   });
 
   it("refuses the switch before an analysis exists", async () => {

@@ -4,9 +4,8 @@ import { declareInteractionHandler } from "#lib/interaction.js";
 import { loggerMaker } from "#lib/logger.js";
 import { replyEphemeral } from "#lib/reply.js";
 import { ownedSession } from "../interactions/common.js";
-import { RateLimitedError } from "../services/site-requests.service.js";
 import { gameFromUrl } from "./sources.js";
-import { reserveWatch, startWatchFlow, WatchNotSavedError } from "./watch.js";
+import { fetchErrorKey, reserveWatch, startWatchFlow } from "./watch.js";
 
 const logger = loggerMaker("chess");
 
@@ -83,15 +82,6 @@ async function followWatch(
     });
   } catch (error) {
     logger.error({ err: error }, "Chess watch from list failed");
-    await replyEphemeral(
-      interaction,
-      t(
-        error instanceof WatchNotSavedError
-          ? "live.notSaved"
-          : error instanceof RateLimitedError
-            ? "error.rateLimited"
-            : "error.url"
-      )
-    );
+    await replyEphemeral(interaction, t(fetchErrorKey(error, "url")));
   }
 }

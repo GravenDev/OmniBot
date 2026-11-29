@@ -1,4 +1,5 @@
-import { parseSquare } from "chessops";
+import { parseSquare, type Chess } from "chessops";
+import { makeFen } from "chessops/fen";
 import { describe, expect, it } from "vitest";
 import { dateFromHeaders, parseGame, resultFromTag } from "./pgn.js";
 
@@ -32,31 +33,23 @@ describe("PGN parsing", () => {
       "Bb5",
       "a6",
     ]);
-    expect(game.steps.map((step) => step.color)).toEqual([
-      "white",
-      "black",
-      "white",
-      "black",
-      "white",
-      "black",
-    ]);
-    expect(game.steps.at(-1)?.to).toBe(40); // a6, from a7
+    expect(
+      game.positions.slice(0, -1).map((position) => position.turn)
+    ).toEqual(["white", "black", "white", "black", "white", "black"]);
+    expect(game.steps.at(-1)?.move.to).toBe(40); // a6, from a7
   });
 
   it("stores a position before and after every move, in sequence", () => {
     const game = parseGame(COMPLEX_PGN)!;
     expect(game.positions).toHaveLength(game.steps.length + 1);
+    const fen = (position: Chess) => makeFen(position.toSetup());
     for (const [i, step] of game.steps.entries()) {
-      expect(game.positions[i]).toBeDefined();
-      expect(game.positions[i + 1]).toBeDefined();
-      expect(typeof step.fenBefore).toBe("string");
-      expect(typeof step.fenAfter).toBe("string");
-      if (i > 0) {
-        expect(game.steps[i - 1]!.fenAfter).toBe(step.fenBefore);
-      }
+      const replayed = game.positions[i]!.clone();
+      replayed.play(step.move);
+      expect(fen(replayed)).toBe(fen(game.positions[i + 1]!));
     }
-    expect(game.steps[0]!.fenBefore).toContain(" w KQkq ");
-    expect(game.steps.at(-1)?.fenAfter).toContain(" w KQkq ");
+    expect(fen(game.positions[0]!)).toContain(" w KQkq ");
+    expect(fen(game.positions.at(-1)!)).toContain(" w KQkq ");
   });
 
   it("keeps a game with no move at the starting position", () => {

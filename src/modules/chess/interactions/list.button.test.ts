@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   listMessage: vi.fn(() => ({ marker: "list" })),
   replyEphemeral: vi.fn(),
-  respondToButton: vi.fn(),
+  editButtonMessage: vi.fn(),
 }));
 
 vi.mock("#lib/reply.js", () => ({ replyEphemeral: mocks.replyEphemeral }));
@@ -15,7 +15,9 @@ vi.mock("../services/session.service.js", () => ({
 }));
 vi.mock("../views.js", () => ({ listMessage: mocks.listMessage }));
 vi.mock("./common.js", () => ({ ownedSession: mocks.ownedSession }));
-vi.mock("./response.js", () => ({ respondToButton: mocks.respondToButton }));
+vi.mock("./response.js", () => ({
+  editButtonMessage: mocks.editButtonMessage,
+}));
 
 import list from "./list.button.js";
 
@@ -47,16 +49,13 @@ describe("chess list button", () => {
 
     expect(mocks.update).toHaveBeenCalledWith("session-id", { page: 3 });
     expect(mocks.listMessage).toHaveBeenCalledWith(
-      expect.objectContaining({ page: 1 }),
+      expect.objectContaining({ page: 3 }),
       config.t,
-      "en",
-      3
+      "en"
     );
-    expect(mocks.respondToButton).toHaveBeenCalledWith(
-      interaction,
-      { marker: "list" },
-      true
-    );
+    expect(mocks.editButtonMessage).toHaveBeenCalledWith(interaction, {
+      marker: "list",
+    });
   });
 
   it("rejects a page that is not a positive integer", async () => {
@@ -79,6 +78,6 @@ describe("chess list button", () => {
     await list.execute(interaction, ["session-id", "2"], config);
 
     expect(mocks.update).not.toHaveBeenCalled();
-    expect(mocks.respondToButton).not.toHaveBeenCalled();
+    expect(mocks.editButtonMessage).not.toHaveBeenCalled();
   });
 });

@@ -1,40 +1,12 @@
 import type { ButtonInteraction, ModalSubmitInteraction } from "discord.js";
 import { editable, type ChessMessage } from "../views.js";
 
-interface StatusFlow {
-  statusId: string;
-}
-
-type StatusInteraction = ButtonInteraction | ModalSubmitInteraction;
-
-/**
- * Ephemeral messages exist only for their member: `Message#edit` and
- * `Message#delete` go through the channel endpoint and Discord answers with
- * `Unknown Message`. The interaction's own webhook is the supported way to
- * change a message this interaction created.
- */
-function editEphemeral(
-  interaction: StatusInteraction,
-  id: string,
-  message: ChessMessage
-): Promise<unknown> {
-  return interaction.webhook.editMessage(id, editable(message));
-}
-
-function deleteEphemeral(
-  interaction: StatusInteraction,
-  id: string
-): Promise<unknown> {
-  return interaction.webhook.deleteMessage(id);
-}
-
-/** Replaces an ephemeral status (for example with an error) through the webhook. */
-export function updateEphemeralStatus(
-  interaction: StatusInteraction,
-  flow: StatusFlow,
-  message: ChessMessage
-): Promise<unknown> {
-  return editEphemeral(interaction, flow.statusId, message);
+/** A status shown while the work runs, then replaced by its outcome. */
+export interface StatusFlow {
+  /** Removes the status and posts the result in a message of its own. */
+  complete(result: ChessMessage): Promise<void>;
+  /** Turns the status into the error. */
+  fail(error: ChessMessage): Promise<void>;
 }
 
 /** Acknowledge a button once, then allow several edits of its message. */
@@ -57,52 +29,47 @@ export async function editButtonMessage(
 }
 
 /**
- * Acknowledges a button without changing the original message, then chooses
- * between editing that message and following up. Only an already ephemeral
- * message can be replaced: a public one always gets an ephemeral response.
+ * Acknowledges a button without changing the message it came from, and sends
+ * `message` in a message of its own.
  */
 export async function respondToButton(
   interaction: ButtonInteraction,
-  message: ChessMessage,
-  replaceSameMessage = false
+  message: ChessMessage
 ): Promise<void> {
-  if (replaceSameMessage) {
-    await editButtonMessage(interaction, message);
-    return;
-  }
-
   await interaction.deferUpdate();
   await interaction.followUp(message);
 }
 
-/** Acknowledges the button and starts an ephemeral status next to it. */
+/**
+ * Acknowledges the button and starts an ephemeral status next to it; the
+ * list the button came from stays where it is.
+ */
 export async function deferWithEphemeralStatus(
   interaction: ButtonInteraction,
   status: ChessMessage
 ): Promise<StatusFlow> {
   await interaction.deferUpdate();
-  const message = await interaction.followUp(status);
-  return { statusId: message.id };
-}
-
-/** Finishes a status with a public result: the list stays where it is. */
-export async function finishButtonStatus(
-  flow: StatusFlow,
-  interaction: ButtonInteraction,
-  result: ChessMessage
-): Promise<void> {
-  await deleteEphemeral(interaction, flow.statusId);
-  await interaction.followUp(result);
+  const { id } = await interaction.followUp(status);
+  // Ephemeral messages exist only for their member: `Message#edit` and
+  // `Message#delete` go through the channel endpoint and Discord answers with
+  // `Unknown Message`. The interaction's own webhook is the supported way to
+  // change a message this interaction created.
+  return {
+    async complete(result) {
+      await interaction.webhook.deleteMessage(id);
+      await interaction.followUp(result);
+    },
+    async fail(error) {
+      await interaction.webhook.editMessage(id, editable(error));
+    },
+  };
 }
 
 /** Acknowledges a modal with an ephemeral status, then returns a public result. */
 export async function startDirectFlow(
   interaction: ModalSubmitInteraction,
   status: ChessMessage
-): Promise<{
-  complete(result: ChessMessage): Promise<void>;
-  fail(error: ChessMessage): Promise<void>;
-}> {
+): Promise<StatusFlow> {
   // `reply()` resolves to an InteractionResponse whose id is the
   // interaction's, not the status message's: address the original response
   // itself instead of an id Discord would answer with Unknown Message.
