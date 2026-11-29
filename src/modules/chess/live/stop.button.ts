@@ -43,6 +43,11 @@ export default declareInteractionHandler<ButtonInteraction>({
       await replyEphemeral(interaction, config.t("live.stopFailed"));
       return;
     }
+    // Logged once the row is gone, whatever happens to the redraw: who ended
+    // a public watch is what a moderator asks first.
+    logger.info(
+      `Chess watch stopped | gameId = ${game.id} | guildId = ${game.guildId} | by = ${interaction.user.id}`
+    );
     await watcher.stopShown(game, async (shown) =>
       interaction.editReply(
         editable(
