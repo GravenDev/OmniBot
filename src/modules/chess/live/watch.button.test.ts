@@ -21,7 +21,7 @@ vi.mock("#lib/logger.js", () => ({
     error: vi.fn(),
   }),
 }));
-vi.mock("./sources.js", () => ({ gameFromUrl: mocks.gameFromUrl }));
+vi.mock("../sites/index.js", () => ({ gameFromUrl: mocks.gameFromUrl }));
 vi.mock("./watch.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./watch.js")>()),
   startWatchFlow: mocks.startWatchFlow,

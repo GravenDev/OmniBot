@@ -37,7 +37,7 @@ vi.mock("../commands/chess.command.js", () => ({
   PGN_FIELD_IDS: ["chess-pgn-0", "chess-pgn-1"],
   PGN_MODAL_ID: "chess-pgn",
 }));
-vi.mock("../games/fetch.js", () => ({ summaryOfGame: mocks.gameSummary }));
+vi.mock("../games/summary.js", () => ({ summaryOfGame: mocks.gameSummary }));
 vi.mock("../games/pgn.js", () => ({ parseGame: mocks.parseGame }));
 vi.mock("../views.js", () => ({
   analysingMessage: mocks.analysingMessage,

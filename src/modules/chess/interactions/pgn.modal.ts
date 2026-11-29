@@ -5,8 +5,8 @@ import { loggerMaker } from "#lib/logger.js";
 import { replyEphemeral } from "#lib/reply.js";
 import { analysisErrorKey, runAnalysis } from "../analysis/run.js";
 import { PGN_FIELD_IDS, PGN_MODAL_ID } from "../commands/chess.command.js";
-import { summaryOfGame } from "../games/fetch.js";
 import { parseGame } from "../games/pgn.js";
+import { summaryOfGame } from "../games/summary.js";
 import type { ChessMode, ChessSide } from "../types.js";
 import {
   analysingMessage,

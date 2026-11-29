@@ -10,8 +10,7 @@ import liveStore from "../services/live-store.service.js";
 import { RateLimitedError } from "../services/site-requests.service.js";
 import watcher from "../services/watcher.service.js";
 import { editable, type ChessEditMessage } from "../views.js";
-import type { LiveSnapshot } from "./sources.js";
-import type { LiveGame } from "./types.js";
+import type { LiveGame, LiveSnapshot } from "./types.js";
 import { liveMessage } from "./views.js";
 
 const logger = loggerMaker("chess");

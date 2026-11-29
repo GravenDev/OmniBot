@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gameFromUci } from "./moves.js";
+import { gameFromUci } from "#modules/chess/live/moves.js";
 import { decodeTcn } from "./tcn.js";
 
 describe("Chess.com TCN", () => {

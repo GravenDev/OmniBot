@@ -24,3 +24,20 @@ export interface LiveGame {
   finished: boolean;
   result: GameResult;
 }
+
+/** A game as its site's feed shows it now. */
+export interface LiveSnapshot {
+  source: LiveSource;
+  gameId: string;
+  url: string;
+  white: string;
+  black: string;
+  timeControl: string;
+  /** UCI moves, in the order they were played. */
+  moves: string[];
+  /** Non-standard starting position, needed to replay those UCI moves. */
+  startFen?: string | undefined;
+  finished: boolean;
+  /** Only set once the feed reports the game over; never stored in the DB. */
+  result: GameResult;
+}
