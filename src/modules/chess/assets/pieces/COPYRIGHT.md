@@ -1,8 +1,8 @@
 # Copyright — Chess piece assets
 
-The assets in this folder are the work of **Maxime Chupin** and are licensed
-under the **GNU General Public License v3.0 or any later version**
-(`GPL-3.0-or-later`).
+The assets in this folder were designed by **RedsTom** for OmniBot and are
+licensed under the **GNU General Public License v3.0 or any later version**
+(`GPL-3.0-or-later`), like the rest of the repository.
 
 ## Terms
 
@@ -14,6 +14,6 @@ under the **GNU General Public License v3.0 or any later version**
 
 ## Credit
 
-Copyright (C) Maxime Chupin.
+Copyright (C) 2026 RedsTom.
 
 License: GPL-3.0-or-later — <https://spdx.org/licenses/GPL-3.0-or-later.html>
