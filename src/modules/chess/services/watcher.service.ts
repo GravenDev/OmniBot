@@ -7,20 +7,35 @@ import { KeyedQueue } from "#lib/keyed-queue.js";
 import { loggerMaker } from "#lib/logger.js";
 import type { Module } from "#lib/module.js";
 import { declareService, type Service } from "#lib/service.js";
-import { pollInterval } from "../live/polling.js";
+import { backoff, pollInterval } from "../live/polling.js";
 import { refreshGame } from "../live/sources.js";
 import type { LiveGame } from "../live/types.js";
 import { liveMessage } from "../live/views.js";
 import { editable } from "../views.js";
+import streams from "./lichess-streams.service.js";
 import store from "./live-store.service.js";
 import { RateLimitedError } from "./site-requests.service.js";
 
 const logger = loggerMaker("chess");
 
 const RETRY_DELAY_MS = 10_000;
-const BACKOFF_CAP_MS = 5 * 60_000;
-const MAX_BACKOFF_STEPS = 4;
+/** A failing watch waits twice as long at each failure, 4 times, 5 min at most. */
+const BACKOFF = { capMs: 5 * 60_000, steps: 4 };
 const RESUME_SPACING_MS = 1_000;
+/**
+ * A game whose stream is open is read when the stream announces a move: the
+ * poll is then only a fallback, for a stream that would stall unnoticed.
+ */
+const STREAM_FALLBACK_MS = 30_000;
+/**
+ * Reads triggered by a move are spaced this far apart in each channel, moves
+ * announced faster being read together: Discord allows about five edits every
+ * five seconds in a channel, and a bullet game goes faster, two games in one
+ * channel faster still. The timers' polls do not wait their turn, and the gap
+ * is counted from the start of a read; discord.js queues the edits Discord
+ * refuses with a 429 anyway.
+ */
+const MIN_READ_GAP_MS = 2_000;
 
 /** The public message can no longer be shown: the watch has nothing to edit. */
 const GONE = [
@@ -51,13 +66,6 @@ function longEnough(failures: { count: number; since: number }): boolean {
 type EditOutcome = "edited" | "gone" | "stopped";
 type Snapshot = NonNullable<Awaited<ReturnType<typeof refreshGame>>>;
 
-function backoff(baseMs: number, failures: number): number {
-  return Math.min(
-    BACKOFF_CAP_MS,
-    baseMs * 2 ** Math.min(failures - 1, MAX_BACKOFF_STEPS)
-  );
-}
-
 interface Failures {
   count: number;
   since: number;
@@ -65,6 +73,24 @@ interface Failures {
 
 class LiveWatcher implements Service {
   private readonly timers = new Map<string, NodeJS.Timeout>();
+  /**
+   * The game each waiting timer will poll, and when, for a stream's ring.
+   * `firm` marks a wait a ring must not shorten: a site's rate limit, the
+   * retry of a failed cleanup.
+   */
+  private readonly waiting = new Map<
+    string,
+    { game: LiveGame; due: number; firm: boolean }
+  >();
+  /**
+   * The earliest a stream's ring may read a game of each channel: the reads
+   * triggered by a move are spaced per channel, as Discord limits the edits
+   * per channel. `by` is the watch whose ring took the last turn, for
+   * `forget` to give it back.
+   */
+  private readonly nextReadIn = new Map<string, { at: number; by?: string }>();
+  /** Watches whose stream rang during a poll, whose answer may predate it. */
+  private readonly rang = new Set<string>();
   /**
    * The watches this watcher runs. A poll waiting on the feed has no timer:
    * `forget` drops the id from here, so that poll ends instead of editing the
@@ -96,7 +122,66 @@ class LiveWatcher implements Service {
   /** Called once the public message exists and the watch is in the database. */
   track(game: LiveGame): void {
     this.tracked.add(game.id);
-    this.schedule(game, pollInterval(game.timeControl, game.source));
+    this.schedule(game, this.intervalOf(game));
+  }
+
+  /** How long until the next poll of a watch nothing rings for. */
+  private intervalOf(game: LiveGame): number {
+    return game.source === "lichess" && streams.has(game.id)
+      ? STREAM_FALLBACK_MS
+      : pollInterval(game.timeControl, game.source);
+  }
+
+  /**
+   * A move was played, or the stream closed: reads the game as soon as the
+   * channel's last read is far enough behind, or right after the read in
+   * progress. A ring is never lost: the read it waits for shows every move.
+   */
+  private ring(id: string): void {
+    if (!this.tracked.has(id)) return;
+    // A failing feed or message keeps its backoff: a move does not fix it.
+    if (this.feedFailures.has(id) || this.editFailures.has(id)) return;
+    if (this.polling.has(id)) {
+      this.rang.add(id);
+      return;
+    }
+    const next = this.waiting.get(id);
+    // The next poll reads every move announced until then.
+    if (!next || next.firm) return;
+    const now = Date.now();
+    const channel = next.game.channelId;
+    const at = Math.max(now, this.nextReadIn.get(channel)?.at ?? 0);
+    if (at >= next.due) return;
+    this.schedule(next.game, at - now);
+    // Taken now: another watch of the channel ringing meanwhile reads after.
+    this.nextReadIn.set(channel, { at: at + MIN_READ_GAP_MS, by: id });
+  }
+
+  /** A read of the channel now: its next ring-driven read waits the gap. */
+  private readIn(channel: string): void {
+    const now = Date.now();
+    this.dropSpentTurns(now);
+    const at = now + MIN_READ_GAP_MS;
+    const reserved = this.nextReadIn.get(channel);
+    if (!reserved || reserved.at <= at) this.nextReadIn.set(channel, { at });
+  }
+
+  /** Spent turns are dropped, so channels with no watch left go away. */
+  private dropSpentTurns(now: number): void {
+    for (const [channel, { at }] of this.nextReadIn) {
+      if (at <= now) this.nextReadIn.delete(channel);
+    }
+  }
+
+  /** Gives back the turn a forgotten watch's ring took and did not read. */
+  private releaseTurn(id: string): void {
+    const channel = this.waiting.get(id)?.game.channelId;
+    const turn =
+      channel === undefined ? undefined : this.nextReadIn.get(channel);
+    if (channel !== undefined && turn?.by === id) {
+      this.nextReadIn.set(channel, { at: turn.at - MIN_READ_GAP_MS });
+    }
+    this.dropSpentTurns(Date.now());
   }
 
   /** Picks up stored watches after a restart or a missed timer. */
@@ -131,18 +216,28 @@ class LiveWatcher implements Service {
     }
   }
 
+  /**
+   * Forgets every watch, between tests: modules have no shutdown hook, and
+   * the streams close with the process.
+   */
   stopAll(): void {
     for (const timer of this.timers.values()) clearTimeout(timer);
     this.timers.clear();
+    this.waiting.clear();
+    this.nextReadIn.clear();
+    this.rang.clear();
+    streams.closeAll();
     this.tracked.clear();
     this.shown.clear();
     this.feedFailures.clear();
     this.editFailures.clear();
   }
 
-  private schedule(game: LiveGame, delayMs: number): void {
+  private schedule(game: LiveGame, delayMs: number, firm = false): void {
     clearTimeout(this.timers.get(game.id));
+    this.waiting.delete(game.id);
     if (!this.tracked.has(game.id)) return;
+    this.waiting.set(game.id, { game, due: Date.now() + delayMs, firm });
     this.timers.set(
       game.id,
       setTimeout(() => {
@@ -154,7 +249,10 @@ class LiveWatcher implements Service {
               `Chess live poll failed | gameId = ${game.id}`
             )
           )
-          .finally(() => this.polling.delete(game.id));
+          .finally(() => {
+            this.polling.delete(game.id);
+            if (this.rang.delete(game.id)) this.ring(game.id);
+          });
       }, delayMs)
     );
   }
@@ -169,7 +267,18 @@ class LiveWatcher implements Service {
 
   private async poll(game: LiveGame): Promise<void> {
     this.timers.delete(game.id);
-    const interval = pollInterval(game.timeControl, game.source);
+    this.waiting.delete(game.id);
+    this.readIn(game.channelId);
+    // Opened at the first poll, and again at a later one once a dropped
+    // stream's wait is over or a slot is free. A game polled no more often
+    // than the fallback gains nothing from it: a classical or correspondence
+    // game would hold one of the few slots for hours or days.
+    if (
+      game.source === "lichess" &&
+      pollInterval(game.timeControl, game.source) < STREAM_FALLBACK_MS
+    ) {
+      streams.ensure(game.id, game.gameId, () => this.ring(game.id));
+    }
     let snapshot: Snapshot | null = null;
     let failure: unknown;
     try {
@@ -180,23 +289,26 @@ class LiveWatcher implements Service {
     }
     // Stopped while the feed answered: nothing to show, nothing to re-arm.
     if (!this.tracked.has(game.id)) return;
+    // A failure is retried at the site's own pace: the stream's 30 s fallback
+    // would freeze a bullet board, as a failure keeps the rings away.
+    const cadence = pollInterval(game.timeControl, game.source);
 
     if (failure instanceof RateLimitedError) {
       // The site asked the bot to slow down: wait as long as it said.
-      this.schedule(game, Math.max(interval, failure.retryAfterMs));
+      this.schedule(game, Math.max(cadence, failure.retryAfterMs), true);
       return;
     }
     if (!snapshot) {
-      await this.feedFailed(game, interval, failure);
+      await this.feedFailed(game, cadence, failure);
       return;
     }
     this.feedFailures.delete(game.id);
-    await this.show(game, snapshot, interval);
+    await this.show(game, snapshot, cadence);
   }
 
   private async feedFailed(
     game: LiveGame,
-    interval: number,
+    cadence: number,
     failure: unknown
   ): Promise<void> {
     const failures = this.failed(this.feedFailures, game.id);
@@ -210,14 +322,14 @@ class LiveWatcher implements Service {
     }
     // Keep polling with backoff: a temporary outage must not leave the board
     // frozen until the hourly resume task happens to pick the watch up.
-    this.schedule(game, backoff(interval, failures.count));
+    this.schedule(game, backoff(cadence, failures.count, BACKOFF));
   }
 
   /** Redraws the message when the feed moved on, then polls again. */
   private async show(
     game: LiveGame,
     snapshot: Snapshot,
-    interval: number
+    cadence: number
   ): Promise<void> {
     const changed = snapshot.moves.join(" ") !== game.moves.join(" ");
     const justFinished = snapshot.finished && !game.finished;
@@ -229,26 +341,27 @@ class LiveWatcher implements Service {
     };
 
     if (changed || justFinished) {
-      if (!(await this.update(game, updated, interval, justFinished))) return;
+      if (!(await this.update(game, updated, cadence, justFinished))) return;
     }
     if (snapshot.finished) return;
     // The message shows `updated` now, saved or not: going on from it keeps a
-    // failed save from redrawing the same board at every poll.
-    this.schedule(updated, interval);
+    // failed save from redrawing the same board at every poll. After the
+    // read: a stream that opened meanwhile slows the polls down.
+    this.schedule(updated, this.intervalOf(game));
   }
 
   /** Edits the message to `updated`; false when the watch must not go on. */
   private async update(
     game: LiveGame,
     updated: LiveGame,
-    interval: number,
+    cadence: number,
     justFinished: boolean
   ): Promise<boolean> {
     let outcome: EditOutcome;
     try {
       outcome = await this.editMessage(updated);
     } catch (err) {
-      await this.editFailed(game, interval, err);
+      await this.editFailed(game, cadence, err);
       return false;
     }
     if (outcome === "stopped") return false;
@@ -270,7 +383,7 @@ class LiveWatcher implements Service {
 
   private async editFailed(
     game: LiveGame,
-    interval: number,
+    cadence: number,
     err: unknown
   ): Promise<void> {
     const failures = this.failed(this.editFailures, game.id);
@@ -285,7 +398,7 @@ class LiveWatcher implements Service {
     // Never sooner than the feed's own interval (15 s for Chess.com).
     this.schedule(
       game,
-      Math.max(interval, backoff(RETRY_DELAY_MS, failures.count))
+      Math.max(cadence, backoff(RETRY_DELAY_MS, failures.count, BACKOFF))
     );
   }
 
@@ -324,7 +437,8 @@ class LiveWatcher implements Service {
       logger.error({ err }, `Chess watch cleanup failed | gameId = ${game.id}`);
       this.schedule(
         game,
-        Math.max(RETRY_DELAY_MS, pollInterval(game.timeControl, game.source))
+        Math.max(RETRY_DELAY_MS, this.intervalOf(game)),
+        true
       );
       return;
     }
@@ -368,6 +482,11 @@ class LiveWatcher implements Service {
     if (this.resuming > 0) this.forgottenDuringResume.add(id);
     clearTimeout(this.timers.get(id));
     this.timers.delete(id);
+    this.releaseTurn(id);
+    this.waiting.delete(id);
+    this.rang.delete(id);
+    // No connection is kept open for a game nobody follows any more.
+    streams.close(id);
     this.feedFailures.delete(id);
     this.editFailures.delete(id);
     // Behind any edit in flight and the Stop button's board, which read it.

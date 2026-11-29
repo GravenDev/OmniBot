@@ -5,9 +5,15 @@ import { declareService, type Service } from "#lib/service.js";
 const REQUEST_TIMEOUT_MS = 15_000;
 const RATE_LIMIT_PAUSE_MS = 60_000;
 
-/** A site answered 429: no request goes to it before `retryAfterMs`. */
+/**
+ * No request goes to a site before `retryAfterMs`: `fromSite` when the site
+ * just answered 429, otherwise refused by the bot during an earlier pause.
+ */
 export class RateLimitedError extends Error {
-  constructor(readonly retryAfterMs: number) {
+  constructor(
+    readonly retryAfterMs: number,
+    readonly fromSite = false
+  ) {
     super(`Rate limited for ${Math.ceil(retryAfterMs / 1000)}s`);
     this.name = "RateLimitedError";
   }
@@ -48,32 +54,68 @@ class SiteRequests implements Service {
     { headers = {}, fresh = false }: RequestOptions = {}
   ): Promise<string> {
     const url = fresh ? withCacheBuster(address) : address;
-    const site = siteOf(url);
-    return this.queue.run(site, async () => {
-      const pause = (this.pausedUntil.get(site) ?? 0) - Date.now();
-      if (pause > 0) throw new RateLimitedError(pause);
-
-      const response = await fetch(url, {
+    return this.queue.run(siteOf(url), async () => {
+      const response = await this.send(url, {
+        headers,
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-        headers: { "User-Agent": USER_AGENT, ...headers },
       });
-      if (!response.ok) {
-        // Unread, a refused answer holds its connection until garbage
-        // collection, while every watch keeps polling a site that is down.
-        await response.body?.cancel().catch(() => undefined);
-      }
-      if (response.status === 429) {
-        const wait = retryAfterMs(response) ?? RATE_LIMIT_PAUSE_MS;
-        this.pausedUntil.set(site, Date.now() + wait);
-        throw new RateLimitedError(wait);
-      }
-      if (!response.ok) {
-        throw new Error(
-          `Request to ${url} failed: ${response.status} ${response.statusText}`.trim()
-        );
-      }
       return response.text();
     });
+  }
+
+  /**
+   * Opens a long-lived answer, such as Lichess's game stream: the site's turn
+   * is held only until the stream opens, so that a stream lasting a whole game
+   * does not hold back every other request. `signal` closes it; the site may
+   * take the usual time to answer, not more.
+   */
+  stream(address: string, signal: AbortSignal): Promise<Response> {
+    return this.queue.run(siteOf(address), async () => {
+      const opening = new AbortController();
+      const timer = setTimeout(() => opening.abort(), REQUEST_TIMEOUT_MS);
+      try {
+        return await this.send(address, {
+          headers: {},
+          signal: AbortSignal.any([signal, opening.signal]),
+        });
+      } finally {
+        clearTimeout(timer);
+      }
+    });
+  }
+
+  /** Sends one request in the site's turn; throws unless it succeeded. */
+  private async send(
+    url: string,
+    {
+      headers,
+      signal,
+    }: { headers: Record<string, string>; signal: AbortSignal }
+  ): Promise<Response> {
+    const site = siteOf(url);
+    const pause = (this.pausedUntil.get(site) ?? 0) - Date.now();
+    if (pause > 0) throw new RateLimitedError(pause);
+
+    const response = await fetch(url, {
+      signal,
+      headers: { "User-Agent": USER_AGENT, ...headers },
+    });
+    if (!response.ok) {
+      // Unread, a refused answer holds its connection until garbage
+      // collection, while every watch keeps polling a site that is down.
+      await response.body?.cancel().catch(() => undefined);
+    }
+    if (response.status === 429) {
+      const wait = retryAfterMs(response) ?? RATE_LIMIT_PAUSE_MS;
+      this.pausedUntil.set(site, Date.now() + wait);
+      throw new RateLimitedError(wait, true);
+    }
+    if (!response.ok) {
+      throw new Error(
+        `Request to ${url} failed: ${response.status} ${response.statusText}`.trim()
+      );
+    }
+    return response;
   }
 
   async json(
