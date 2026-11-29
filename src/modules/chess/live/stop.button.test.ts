@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   ),
   liveMessage: vi.fn(async () => ({ marker: "stopped" })),
   replyEphemeral: vi.fn(),
+  info: vi.fn(),
 }));
 
 vi.mock("../services/live-store.service.js", () => ({
@@ -21,6 +22,9 @@ vi.mock("../services/watcher.service.js", () => ({
 vi.mock("./views.js", () => ({ liveMessage: mocks.liveMessage }));
 vi.mock("../views.js", () => ({ editable: (message: unknown) => message }));
 vi.mock("#lib/reply.js", () => ({ replyEphemeral: mocks.replyEphemeral }));
+vi.mock("#lib/logger.js", () => ({
+  loggerMaker: () => ({ info: mocks.info, error: vi.fn() }),
+}));
 
 const { default: stopButton } = await import("./stop.button.js");
 
@@ -28,6 +32,7 @@ const t = ((key: string) => key) as never;
 const config = { t } as never;
 const game = {
   id: "watch-id",
+  guildId: "guild",
   ownerId: "owner",
   moves: ["e2e4", "e7e5", "g1f3", "b8c6"],
 } as LiveGame;
@@ -71,6 +76,18 @@ describe("stop watch button", () => {
     expect(mocks.unwatch).toHaveBeenCalledWith("watch-id");
   });
 
+  it("logs who stopped the watch", async () => {
+    await stopButton.execute(
+      click("moderator", true) as never,
+      ["watch-id"],
+      config
+    );
+
+    expect(mocks.info).toHaveBeenCalledWith(
+      "Chess watch stopped | gameId = watch-id | guildId = guild | by = moderator"
+    );
+  });
+
   it("refuses any other member", async () => {
     const event = click("someone");
     await stopButton.execute(event as never, ["watch-id"], config);
@@ -100,5 +117,6 @@ describe("stop watch button", () => {
     expect(mocks.stopShown).not.toHaveBeenCalled();
     expect(event.editReply).not.toHaveBeenCalled();
     expect(mocks.replyEphemeral).toHaveBeenCalledWith(event, "live.stopFailed");
+    expect(mocks.info).not.toHaveBeenCalled();
   });
 });
