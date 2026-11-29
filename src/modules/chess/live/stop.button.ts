@@ -51,7 +51,9 @@ export default declareInteractionHandler<ButtonInteraction>({
     await watcher.stopShown(game, async (shown) =>
       interaction.editReply(
         editable(
-          await liveMessage(shown, config.t, shown.moves.length, false, true)
+          await liveMessage(shown, config.t, shown.moves.length, false, {
+            stoppedBy: interaction.user.id,
+          })
         )
       )
     );

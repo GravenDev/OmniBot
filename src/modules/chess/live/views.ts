@@ -4,6 +4,7 @@ import {
   ButtonBuilder,
   ButtonStyle,
   ContainerBuilder,
+  userMention,
 } from "discord.js";
 import type { TFunction } from "#lib/i18n.js";
 import { loggerMaker } from "#lib/logger.js";
@@ -93,7 +94,8 @@ export async function liveMessage(
   t: TFunction,
   ply: number,
   ephemeral = true,
-  stopped = false
+  /** True when the watch stopped by itself; who stopped it, from the button. */
+  stopped: boolean | { stoppedBy: string } = false
 ): Promise<ChessMessage> {
   const headers = game.startFen
     ? new Map([["FEN", game.startFen]])
@@ -146,7 +148,11 @@ export async function liveMessage(
     // Only the public watch follows the game. A private copy is a snapshot the
     // member browses, so it carries no live status to go stale.
     let status = `**${t("live.started")}**`;
-    if (stopped) {
+    if (typeof stopped === "object") {
+      // A mention names the member; NO_MENTIONS keeps it from pinging them.
+      const user = userMention(stopped.stoppedBy);
+      status = `## ${t("live.stoppedBy", { user })}`;
+    } else if (stopped) {
       status = `## ${t("live.stopped")}`;
     } else if (game.finished) {
       const result = t(`live.result.${game.result}`);

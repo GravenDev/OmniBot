@@ -145,4 +145,17 @@ describe("live board view", () => {
     expect(stopped).not.toContain("chess-live-stop");
     expect(stopped).not.toContain("live.started");
   });
+
+  it("names the member who stopped a watch, without pinging them", async () => {
+    const message = await liveMessage(game, t, 3, false, {
+      stoppedBy: "moderator",
+    });
+    const text = JSON.stringify(
+      message.components.map((part) => part.toJSON())
+    );
+
+    expect(text).toContain("live.stoppedBy");
+    expect(text).toContain("<@moderator>");
+    expect(message.allowedMentions).toEqual({ parse: [] });
+  });
 });
