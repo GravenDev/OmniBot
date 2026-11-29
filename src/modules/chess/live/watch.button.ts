@@ -4,7 +4,7 @@ import { declareInteractionHandler } from "#lib/interaction.js";
 import { loggerMaker } from "#lib/logger.js";
 import { replyEphemeral } from "#lib/reply.js";
 import { ownedSession } from "../interactions/common.js";
-import { gameFromUrl } from "./sources.js";
+import { gameFromUrl } from "../sites/index.js";
 import { fetchErrorKey, reserveWatch, startWatchFlow } from "./watch.js";
 
 const logger = loggerMaker("chess");

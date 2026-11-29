@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { RateLimitedError } from "../services/site-requests.service.js";
-import { fetchChesscomGames } from "./fetch.js";
+import { RateLimitedError } from "#modules/chess/services/site-requests.service.js";
+import chesscom from "./index.js";
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -32,7 +32,7 @@ describe("Chess.com lists under a rate limit", () => {
       return new Response(JSON.stringify({ games: [] }));
     });
 
-    await expect(fetchChesscomGames("bob")).rejects.toBeInstanceOf(
+    await expect(chesscom.listGames("bob")).rejects.toBeInstanceOf(
       RateLimitedError
     );
   });
@@ -47,7 +47,7 @@ describe("Chess.com lists under a rate limit", () => {
       return new Response("", { status: 429 });
     });
 
-    await expect(fetchChesscomGames("carol")).rejects.toBeInstanceOf(
+    await expect(chesscom.listGames("carol")).rejects.toBeInstanceOf(
       RateLimitedError
     );
   });
@@ -73,7 +73,7 @@ describe("Chess.com lists under a rate limit", () => {
         return new Response("", { status: 429 });
       });
 
-      await expect(fetchChesscomGames("dan")).rejects.toBeInstanceOf(
+      await expect(chesscom.listGames("dan")).rejects.toBeInstanceOf(
         RateLimitedError
       );
       await new Promise((resolve) => setImmediate(resolve));

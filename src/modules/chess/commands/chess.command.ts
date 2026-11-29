@@ -15,14 +15,15 @@ import type { ConfigProvider } from "#lib/config.js";
 import type { TFunction } from "#lib/i18n.js";
 import { loggerMaker } from "#lib/logger.js";
 import { replyEphemeral } from "#lib/reply.js";
-import {
-  fetchChesscomGames,
-  fetchGameFromUrl,
-  fetchLichessGames,
-} from "../games/fetch.js";
-import { gameFromUrl, gameFromUsername } from "../live/sources.js";
+import type { LiveSource } from "../live/types.js";
 import { fetchErrorKey, reserveWatch, startWatchFlow } from "../live/watch.js";
 import store from "../services/session.service.js";
+import {
+  fetchGameFromUrl,
+  gameFromUrl,
+  isLiveSource,
+  siteOf,
+} from "../sites/index.js";
 import type { ChessMode, ChessSide, GameSummary } from "../types.js";
 import { editable, errorMessage, listMessage } from "../views.js";
 
@@ -198,12 +199,9 @@ async function fetchGames(
   subcommand: string,
   interaction: ChatInputCommandInteraction
 ): Promise<{ games: GameSummary[]; requestedPlayer?: string }> {
-  if (subcommand === "lichess" || subcommand === "chesscom") {
+  if (isLiveSource(subcommand)) {
     const requestedPlayer = interaction.options.getString("username", true);
-    const games =
-      subcommand === "lichess"
-        ? await fetchLichessGames(requestedPlayer)
-        : await fetchChesscomGames(requestedPlayer);
+    const games = await siteOf(subcommand).listGames(requestedPlayer);
     return { games, requestedPlayer };
   }
   return {
@@ -270,10 +268,7 @@ async function followWatch(
 ): Promise<void> {
   try {
     const snapshot = requestedPlayer
-      ? await gameFromUsername(
-          subcommand as "lichess" | "chesscom",
-          requestedPlayer
-        )
+      ? await siteOf(subcommand as LiveSource).currentGame(requestedPlayer)
       : await gameFromUrl(url);
     if (!snapshot) {
       await interaction.editReply(

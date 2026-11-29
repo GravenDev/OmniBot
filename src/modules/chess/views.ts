@@ -18,6 +18,7 @@ import { OUTCOME_EMOJI, playerSide } from "./ratings.js";
 import { renderBoard } from "./rendering/board.js";
 import { ACCENT, ERROR_COLOR } from "./rendering/theme.js";
 import ratingEmojis from "./services/rating-emojis.service.js";
+import { isLiveSource, siteOf } from "./sites/index.js";
 import { formatTimeControl, speedOf } from "./speed.js";
 import type {
   ChessSession,
@@ -118,9 +119,7 @@ export function editable(message: ChessMessage): ChessEditMessage {
 }
 
 function sourceLabel(source: GameSummary["source"]): string {
-  if (source === "chesscom") return "Chess.com";
-  if (source === "lichess") return "Lichess";
-  return source.toUpperCase();
+  return isLiveSource(source) ? siteOf(source).name : source.toUpperCase();
 }
 
 function dateLabel(playedAt: Date | null, locale: string): string {
@@ -229,7 +228,7 @@ export function listMessage(
       session.mode === "view" &&
       !!game.ongoing &&
       !!game.url &&
-      (game.source === "lichess" || game.source === "chesscom");
+      isLiveSource(game.source);
     container.addSectionComponents((section) =>
       section
         .addTextDisplayComponents((text) =>

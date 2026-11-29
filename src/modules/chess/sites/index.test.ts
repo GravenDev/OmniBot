@@ -1,12 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  fetchChesscomGames,
-  fetchGameFromUrl,
-  fetchLichessGames,
-  gameSummaryFromPgn,
-  GAME_WINDOW_DAYS,
-  MAX_GAMES,
-} from "./fetch.js";
+import chesscom from "./chesscom/index.js";
+import { fetchGameFromUrl, siteOf } from "./index.js";
+import lichess from "./lichess/index.js";
+import { GAME_WINDOW_DAYS, MAX_GAMES } from "./listing.js";
 
 const NOW = new Date("2026-11-25T12:00:00Z");
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -67,56 +63,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("gameSummaryFromPgn", () => {
-  it("reads the headers, the result, the clock and the Site link", () => {
-    const summary = gameSummaryFromPgn(samplePgn(), "lichess", "");
-
-    expect(summary).toMatchObject({
-      id: "abcd1234",
-      source: "lichess",
-      white: "Alice",
-      black: "Bob",
-      result: "white",
-      timeControl: "180+2",
-      speed: "blitz",
-      url: "https://lichess.org/abcd1234",
-    });
-    expect(summary?.playedAt?.toISOString()).toBe("2026-11-25T10:00:00.000Z");
-    expect(summary?.pgn).toContain("1. e4 e5");
-  });
-
-  it("honours an explicit id, url and API speed, and ignores non-chess sites", () => {
-    const summary = gameSummaryFromPgn(
-      samplePgn(),
-      "pgn",
-      "local-id",
-      "https://example.com/watch",
-      "bullet"
-    );
-    expect(summary).toMatchObject({
-      id: "local-id",
-      source: "pgn",
-      speed: "bullet",
-      url: "https://example.com/watch",
-    });
-
-    const elsewhere = gameSummaryFromPgn(
-      samplePgn({ site: "https://example.com/abcd1234" }),
-      "lichess",
-      ""
-    );
-    expect(elsewhere?.url).toBeNull();
-  });
-
-  it("returns null when there is no game to parse", () => {
-    expect(gameSummaryFromPgn("not a pgn", "pgn", "id")).toBeNull();
-    expect(
-      gameSummaryFromPgn('[White "Alice"]\n[Black "Bob"]\n\n*', "pgn", "id")
-    ).toMatchObject({ white: "Alice", black: "Bob", result: "unknown" });
-  });
-});
-
-describe("fetchLichessGames", () => {
+describe("lichess.listGames", () => {
   it("requests the 30-day PGN window and returns games newest first", async () => {
     const older = samplePgn({
       site: "https://lichess.org/older123",
@@ -130,7 +77,7 @@ describe("fetchLichessGames", () => {
     });
     fetchMock.mockResolvedValue(new Response(`${older}\n\n${newer}\n\n`));
 
-    const games = await fetchLichessGames("alice");
+    const games = await lichess.listGames("alice");
 
     expect(games.map((game) => game.id)).toEqual(["newest12", "older123"]);
     expect(games[0]?.white).toBe("Alice");
@@ -152,7 +99,7 @@ describe("fetchLichessGames", () => {
       )
     );
 
-    const games = await fetchLichessGames("alice");
+    const games = await lichess.listGames("alice");
 
     expect(games[0]).toMatchObject({
       id: "live1234",
@@ -176,7 +123,7 @@ describe("fetchLichessGames", () => {
         )
       );
 
-      const games = await fetchLichessGames("alice");
+      const games = await lichess.listGames("alice");
       expect(games[0]).toMatchObject({ id: "abort123", result: "unknown" });
       expect(games[0]?.ongoing).toBeUndefined();
     }
@@ -199,7 +146,7 @@ describe("fetchLichessGames", () => {
       )
     );
 
-    const games = await fetchLichessGames("alice");
+    const games = await lichess.listGames("alice");
     expect(games.map((game) => game.id)).toContain("second12");
   });
 
@@ -213,7 +160,7 @@ describe("fetchLichessGames", () => {
       )
     );
 
-    const games = await fetchLichessGames("alice");
+    const games = await lichess.listGames("alice");
     expect(games[0]).toMatchObject({
       id: "newest12",
       url: "https://lichess.org/game/newest12",
@@ -228,7 +175,7 @@ describe("fetchLichessGames", () => {
     );
     fetchMock.mockResolvedValue(new Response(blocks.join("\n")));
 
-    const games = await fetchLichessGames("alice");
+    const games = await lichess.listGames("alice");
 
     expect(games).toHaveLength(MAX_GAMES);
     expect(games[0]?.id).toBe("game0000");
@@ -239,13 +186,13 @@ describe("fetchLichessGames", () => {
     fetchMock.mockResolvedValue(
       new Response("nope", { status: 503, statusText: "Service Unavailable" })
     );
-    await expect(fetchLichessGames("alice")).rejects.toThrow(
+    await expect(lichess.listGames("alice")).rejects.toThrow(
       /503 Service Unavailable/
     );
   });
 });
 
-describe("fetchChesscomGames", () => {
+describe("chesscom.listGames", () => {
   it("fetches only the intersecting months and filters by end_time", async () => {
     const archiveUrl = (month: string) =>
       `https://api.chess.com/pub/player/alice/games/archives/${month}`;
@@ -301,7 +248,7 @@ describe("fetchChesscomGames", () => {
       throw new Error(`Unexpected URL: ${url}`);
     });
 
-    const games = await fetchChesscomGames("alice");
+    const games = await chesscom.listGames("alice");
 
     expect(games.map((game) => game.id)).toEqual(["2", "1"]);
     expect(games.map((game) => game.timeControl)).toEqual(["3+2", "10+5"]);
@@ -328,7 +275,7 @@ describe("fetchChesscomGames", () => {
       throw new Error(`Unexpected URL: ${url}`);
     });
 
-    const games = await fetchChesscomGames("alice");
+    const games = await chesscom.listGames("alice");
 
     expect(games[0]).toMatchObject({
       id: "424242",
@@ -536,5 +483,14 @@ describe("fetchGameFromUrl", () => {
       fetchGameFromUrl("https://example.com/game/12345")
     ).rejects.toThrow(/Unsupported game URL host/);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("site polling", () => {
+  it("reads Chess.com, whose live feed is its web client's, at most every 15 s", () => {
+    expect(siteOf("chesscom").pollInterval("60+0")).toBe(15_000);
+    expect(siteOf("chesscom").pollInterval("600+5")).toBe(15_000);
+    expect(siteOf("chesscom").pollInterval("1/259200")).toBe(30_000);
+    expect(siteOf("lichess").pollInterval("60+0")).toBe(5_000);
   });
 });

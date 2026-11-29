@@ -5,7 +5,8 @@ const deferReply = vi.hoisted(() => vi.fn());
 const editReply = vi.hoisted(() => vi.fn());
 const track = vi.hoisted(() => vi.fn());
 const watch = vi.hoisted(() => vi.fn());
-const gameFromUsername = vi.hoisted(() => vi.fn());
+const currentGame = vi.hoisted(() => vi.fn());
+const listGames = vi.hoisted(() => vi.fn());
 const liveMessage = vi.hoisted(() => vi.fn());
 
 const replyEphemeral = vi.hoisted(() => vi.fn());
@@ -17,14 +18,11 @@ vi.mock("#lib/reply.js", () => ({ replyEphemeral }));
 vi.mock("#lib/permissions.js", () => ({
   missingBotPermissionNames: missingNames,
 }));
-vi.mock("../games/fetch.js", () => ({
-  fetchChesscomGames: vi.fn(),
+vi.mock("../sites/index.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../sites/index.js")>()),
   fetchGameFromUrl: vi.fn(),
-  fetchLichessGames: vi.fn(),
-}));
-vi.mock("../live/sources.js", () => ({
   gameFromUrl: vi.fn(),
-  gameFromUsername,
+  siteOf: () => ({ currentGame, listGames }),
 }));
 vi.mock("../services/live-store.service.js", () => ({
   default: {
@@ -46,7 +44,6 @@ vi.mock("../services/session.service.js", () => ({
 }));
 
 const { default: chessCommand } = await import("./chess.command.js");
-const { fetchLichessGames } = await import("../games/fetch.js");
 
 const snapshot = {
   source: "lichess",
@@ -85,7 +82,7 @@ beforeEach(() => {
   deferReply.mockResolvedValue(undefined);
   missingNames.mockResolvedValue(null);
   editReply.mockResolvedValue({ id: "public-message", edit: vi.fn() });
-  gameFromUsername.mockResolvedValue(snapshot);
+  currentGame.mockResolvedValue(snapshot);
   liveMessage.mockResolvedValue({
     components: [],
     flags: MessageFlags.IsComponentsV2,
@@ -135,7 +132,7 @@ describe("/chess watch response", () => {
   it("tells the member the site is busy rather than blaming the player", async () => {
     const { RateLimitedError } =
       await import("../services/site-requests.service.js");
-    gameFromUsername.mockRejectedValueOnce(new RateLimitedError(30_000));
+    currentGame.mockRejectedValueOnce(new RateLimitedError(30_000));
 
     await chessCommand.execute(interaction() as never, config as never);
 
@@ -181,7 +178,7 @@ describe("/chess view of an account", () => {
       url: null,
       pgn: "1. e4 *",
     };
-    vi.mocked(fetchLichessGames).mockResolvedValue([game as never]);
+    listGames.mockResolvedValue([game as never]);
     createSession.mockImplementation((ownerId, mode, side, games) => ({
       id: "list-id",
       ownerId,

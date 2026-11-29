@@ -7,12 +7,11 @@ import { KeyedQueue } from "#lib/keyed-queue.js";
 import { loggerMaker } from "#lib/logger.js";
 import type { Module } from "#lib/module.js";
 import { declareService, type Service } from "#lib/service.js";
-import { backoff, pollInterval } from "../live/polling.js";
-import { refreshGame } from "../live/sources.js";
-import type { LiveGame } from "../live/types.js";
+import { backoff } from "../live/polling.js";
+import type { LiveGame, LiveSnapshot } from "../live/types.js";
 import { liveMessage } from "../live/views.js";
+import { moveStreams, siteOf } from "../sites/index.js";
 import { editable } from "../views.js";
-import streams from "./lichess-streams.service.js";
 import store from "./live-store.service.js";
 import { RateLimitedError } from "./site-requests.service.js";
 
@@ -64,7 +63,6 @@ function longEnough(failures: { count: number; since: number }): boolean {
 }
 
 type EditOutcome = "edited" | "gone" | "stopped";
-type Snapshot = NonNullable<Awaited<ReturnType<typeof refreshGame>>>;
 
 interface Failures {
   count: number;
@@ -127,9 +125,10 @@ class LiveWatcher implements Service {
 
   /** How long until the next poll of a watch nothing rings for. */
   private intervalOf(game: LiveGame): number {
-    return game.source === "lichess" && streams.has(game.id)
+    const site = siteOf(game.source);
+    return site.moveStream?.has(game.id)
       ? STREAM_FALLBACK_MS
-      : pollInterval(game.timeControl, game.source);
+      : site.pollInterval(game.timeControl);
   }
 
   /**
@@ -226,7 +225,7 @@ class LiveWatcher implements Service {
     this.waiting.clear();
     this.nextReadIn.clear();
     this.rang.clear();
-    streams.closeAll();
+    for (const stream of moveStreams) stream.closeAll();
     this.tracked.clear();
     this.shown.clear();
     this.feedFailures.clear();
@@ -269,20 +268,18 @@ class LiveWatcher implements Service {
     this.timers.delete(game.id);
     this.waiting.delete(game.id);
     this.readIn(game.channelId);
+    const site = siteOf(game.source);
     // Opened at the first poll, and again at a later one once a dropped
     // stream's wait is over or a slot is free. A game polled no more often
     // than the fallback gains nothing from it: a classical or correspondence
     // game would hold one of the few slots for hours or days.
-    if (
-      game.source === "lichess" &&
-      pollInterval(game.timeControl, game.source) < STREAM_FALLBACK_MS
-    ) {
-      streams.ensure(game.id, game.gameId, () => this.ring(game.id));
+    if (site.pollInterval(game.timeControl) < STREAM_FALLBACK_MS) {
+      site.moveStream?.ensure(game.id, game.gameId, () => this.ring(game.id));
     }
-    let snapshot: Snapshot | null = null;
+    let snapshot: LiveSnapshot | null = null;
     let failure: unknown;
     try {
-      snapshot = await refreshGame(game);
+      snapshot = await site.liveGame(game.gameId, game.url);
       if (!snapshot) failure = new Error("The feed does not show the game");
     } catch (err) {
       failure = err;
@@ -291,7 +288,7 @@ class LiveWatcher implements Service {
     if (!this.tracked.has(game.id)) return;
     // A failure is retried at the site's own pace: the stream's 30 s fallback
     // would freeze a bullet board, as a failure keeps the rings away.
-    const cadence = pollInterval(game.timeControl, game.source);
+    const cadence = site.pollInterval(game.timeControl);
 
     if (failure instanceof RateLimitedError) {
       // The site asked the bot to slow down: wait as long as it said.
@@ -328,7 +325,7 @@ class LiveWatcher implements Service {
   /** Redraws the message when the feed moved on, then polls again. */
   private async show(
     game: LiveGame,
-    snapshot: Snapshot,
+    snapshot: LiveSnapshot,
     cadence: number
   ): Promise<void> {
     const changed = snapshot.moves.join(" ") !== game.moves.join(" ");
@@ -486,7 +483,7 @@ class LiveWatcher implements Service {
     this.waiting.delete(id);
     this.rang.delete(id);
     // No connection is kept open for a game nobody follows any more.
-    streams.close(id);
+    for (const stream of moveStreams) stream.close(id);
     this.feedFailures.delete(id);
     this.editFailures.delete(id);
     // Behind any edit in flight and the Stop button's board, which read it.

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { TFunction } from "#lib/i18n.js";
 import { PUBLIC_FLAGS } from "../views.js";
-import type { LiveSnapshot } from "./sources.js";
+import type { LiveSnapshot } from "./types.js";
 import { reserveWatch, startWatchFlow, WatchNotSavedError } from "./watch.js";
 
 const watch = vi.hoisted(() => vi.fn());
