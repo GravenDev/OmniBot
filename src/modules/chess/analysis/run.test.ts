@@ -38,6 +38,21 @@ const analysis: GameAnalysis = {
 };
 
 describe("runAnalysis", () => {
+  it("keeps the analysis on a session that expired while it ran", async () => {
+    vi.mocked(analyseGame).mockResolvedValue(analysis);
+    const session = store.create("owner", "analyse", "white", [game], {
+      parsed: parseGame(game.pgn)!,
+    });
+    // Evicted or swept while Stockfish ran: the store no longer has it.
+    session.expiresAt = 0;
+    store.sweep();
+
+    await runAnalysis(session);
+
+    // The member who waited still gets the result drawn from it.
+    expect(session.analysis).toEqual(analysis);
+  });
+
   it("shares one engine run between simultaneous callers", async () => {
     let finish!: (value: GameAnalysis) => void;
     vi.mocked(analyseGame).mockReturnValue(
@@ -46,9 +61,9 @@ describe("runAnalysis", () => {
       })
     );
 
-    const session = store.create("owner", "analyse", "white", [game]);
-    const parsed = parseGame(game.pgn)!;
-    store.setParsed(session.id, parsed);
+    const session = store.create("owner", "analyse", "white", [game], {
+      parsed: parseGame(game.pgn)!,
+    });
 
     const first = runAnalysis(session);
     const second = runAnalysis(session);
@@ -63,37 +78,12 @@ describe("runAnalysis", () => {
     expect(session.pendingAnalysis).toBeUndefined();
   });
 
-  it("ignores an analysis that finishes after another game was selected", async () => {
-    const resolvers: Array<(value: GameAnalysis) => void> = [];
-    vi.mocked(analyseGame).mockImplementation(
-      () =>
-        new Promise<GameAnalysis>((resolve) => {
-          resolvers.push(resolve);
-        })
-    );
-
-    const session = store.create("owner", "analyse", "white", [game]);
-    store.setParsed(session.id, parseGame("1. e4 e5 *")!);
-    const first = runAnalysis(session);
-    store.setParsed(session.id, parseGame("1. d4 d5 *")!);
-
-    resolvers[0]!(analysis);
-    await first;
-    expect(store.get(session.id)?.analysis).toBeUndefined();
-
-    const second = runAnalysis(session);
-    await vi.waitFor(() => expect(resolvers).toHaveLength(2));
-    resolvers[1]!(analysis);
-    await second;
-    expect(store.get(session.id)?.analysis).toEqual(analysis);
-  });
-
   it("reuses a completed analysis", async () => {
     vi.mocked(analyseGame).mockReset();
     vi.mocked(analyseGame).mockResolvedValue(analysis);
-    const session = store.create("owner", "report", "white", [game]);
-    const parsed = parseGame(game.pgn)!;
-    store.setParsed(session.id, parsed);
+    const session = store.create("owner", "report", "white", [game], {
+      parsed: parseGame(game.pgn)!,
+    });
     await runAnalysis(session);
     await runAnalysis(session);
     expect(vi.mocked(analyseGame)).toHaveBeenCalledTimes(1);
@@ -114,8 +104,9 @@ describe("runAnalysis limits", () => {
   }
 
   function sessionOf(owner: string) {
-    const session = store.create(owner, "analyse", "white", [game]);
-    store.setParsed(session.id, parseGame(game.pgn)!);
+    const session = store.create(owner, "analyse", "white", [game], {
+      parsed: parseGame(game.pgn)!,
+    });
     return session;
   }
 
@@ -200,8 +191,15 @@ describe("runAnalysis of a variant", () => {
       ...game,
       pgn: '[Variant "Atomic"]\n[Result "*"]\n\n1. e4 e5 *',
     };
-    const session = store.create("variant-owner", "analyse", "white", [atomic]);
-    store.setParsed(session.id, parseGame(atomic.pgn)!);
+    const session = store.create(
+      "variant-owner",
+      "analyse",
+      "white",
+      [atomic],
+      {
+        parsed: parseGame(atomic.pgn)!,
+      }
+    );
 
     const refused = runAnalysis(session);
     await expect(refused).rejects.toBeInstanceOf(Error);

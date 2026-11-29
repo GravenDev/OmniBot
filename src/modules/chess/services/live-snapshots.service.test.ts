@@ -16,7 +16,6 @@ const game: LiveGame = {
   timeControl: "1800+0",
   flipped: false,
   moves: ["d2d4", "e7e5"],
-  ply: 2,
   finished: false,
   result: "unknown",
 };

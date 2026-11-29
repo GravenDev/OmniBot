@@ -2,7 +2,7 @@ import requests, {
   RateLimitedError,
 } from "../services/site-requests.service.js";
 import { speedOf } from "../speed.js";
-import type { ChessSource, GameSummary } from "../types.js";
+import type { ChessSource, GameSummary, ParsedGame } from "../types.js";
 import { dateFromHeaders, parseGame } from "./pgn.js";
 
 export const GAME_WINDOW_DAYS = 30;
@@ -42,13 +42,6 @@ function isChessSite(value: string): boolean {
   }
 }
 
-function headerFromPgn(pgn: string, name: string): string | null {
-  const match = new RegExp(String.raw`^\[${name}\s+"([^"]*)"\]`, "im").exec(
-    pgn
-  );
-  return match?.[1] ?? null;
-}
-
 /** Builds the summary of one game, reusing the header parsing of `pgn.ts`. */
 export function gameSummaryFromPgn(
   pgn: string,
@@ -58,8 +51,18 @@ export function gameSummaryFromPgn(
   apiSpeed?: string
 ): GameSummary | null {
   const game = parseGame(pgn);
-  if (!game) return null;
+  return game ? summaryOfGame(game, pgn, source, id, url, apiSpeed) : null;
+}
 
+/** The summary of a game already parsed from `pgn`. */
+export function summaryOfGame(
+  game: ParsedGame,
+  pgn: string,
+  source: ChessSource,
+  id: string,
+  url?: string | null,
+  apiSpeed?: string
+): GameSummary {
   const { headers } = game;
   const timeControl = headers.get("TimeControl") ?? "";
   const site = headers.get("Site");
@@ -77,6 +80,12 @@ export function gameSummaryFromPgn(
     url: link ?? null,
     pgn: pgn.trim(),
   };
+}
+
+/** A Lichess game aborted or never started: over, with no result. */
+export function neverPlayed(headers: Map<string, string>): boolean {
+  const termination = headers.get("Termination");
+  return termination === "Aborted" || termination === "No start";
 }
 
 function newestFirst<T>(items: T[], timeOf: (item: T) => number): T[] {
@@ -122,23 +131,20 @@ export async function fetchLichessGames(
   const since = until - GAME_WINDOW_DAYS * DAY_MS;
   const url = `https://lichess.org/api/games/user/${encodeURIComponent(username)}?max=${MAX_GAMES}&since=${since}&until=${until}&ongoing=true`;
   const text = await requests.text(url, {
-    Accept: "application/x-chess-pgn",
+    headers: { Accept: "application/x-chess-pgn" },
   });
 
   const games = pgnBlocks(text).flatMap((block) => {
-    const site = headerFromPgn(block, "Site");
+    const game = parseGame(block);
+    if (!game) return [];
+    const { headers } = game;
+    const site = headers.get("Site");
     const id =
-      headerFromPgn(block, "GameId") ??
-      (site ? (lastPathSegment(site) ?? "") : "");
-    const summary = gameSummaryFromPgn(block, "lichess", id, null);
-    if (!summary) return [];
-    if (headerFromPgn(block, "Result") !== "*" || !id) return [summary];
-    const termination = headerFromPgn(block, "Termination");
-    // Aborted and never-started games are over: offering to watch them would
-    // poll a feed that will never report a result.
-    if (termination === "Aborted" || termination === "No start") {
-      return [summary];
-    }
+      headers.get("GameId") ?? (site ? (lastPathSegment(site) ?? "") : "");
+    const summary = summaryOfGame(game, block, "lichess", id, null);
+    if (headers.get("Result") !== "*" || !id) return [summary];
+    // Offering to watch it would poll a feed that will never report a result.
+    if (neverPlayed(headers)) return [summary];
     // An ongoing game has no playable PGN link yet: build the page URL the
     // watch flow reads to follow it.
     return [{ ...summary, ongoing: true, url: `https://lichess.org/${id}` }];
@@ -168,11 +174,6 @@ function archivesFromIndex(index: unknown): string[] {
   return Array.isArray(index.archives)
     ? index.archives.filter((url): url is string => typeof url === "string")
     : [];
-}
-
-interface DatedSummary {
-  summary: GameSummary;
-  endedAt: number;
 }
 
 function endedWithin(
@@ -205,43 +206,37 @@ function summaryFromChesscomGame(game: ChesscomGame): GameSummary | null {
   };
 }
 
-function datedSummary(
-  game: ChesscomGame,
-  since: number,
-  until: number
-): DatedSummary | null {
-  if (!endedWithin(game, since, until)) return null;
-  const summary = summaryFromChesscomGame(game);
-  if (!summary) return null;
-  return { summary, endedAt: game.end_time };
-}
-
+/**
+ * The newest games of the month archives that ended in the window. Parsing
+ * replays every move: only the games the list keeps are parsed, in order,
+ * until it has enough of them.
+ */
 function summariesFromArchives(
   results: PromiseSettledResult<unknown>[],
   since: number,
   until: number
-): DatedSummary[] {
-  const entries: DatedSummary[] = [];
-  for (const result of results) {
-    if (result.status !== "fulfilled" || !Array.isArray(result.value)) continue;
-    for (const game of result.value as ChesscomGame[]) {
-      const entry = datedSummary(game, since, until);
-      if (entry) entries.push(entry);
-    }
+): GameSummary[] {
+  const ended = results
+    .flatMap((result) =>
+      result.status === "fulfilled" && Array.isArray(result.value)
+        ? (result.value as ChesscomGame[])
+        : []
+    )
+    .filter((game) => endedWithin(game, since, until))
+    .toSorted((a, b) => b.end_time - a.end_time);
+  const summaries: GameSummary[] = [];
+  for (const game of ended) {
+    if (summaries.length === MAX_GAMES) break;
+    const summary = summaryFromChesscomGame(game);
+    if (summary) summaries.push(summary);
   }
-  return entries;
+  return summaries;
 }
 
 function chesscomGameId(game: ChesscomGame): string {
   const explicit = game.id ?? game.game_id;
   if (explicit !== undefined) return String(explicit);
   return game.url ? (lastPathSegment(game.url) ?? "") : "";
-}
-
-function chesscomCurrentGamesUrl(username: string): string {
-  // The same endpoint feeds the list and the watch: a fresh read matters when
-  // a daily game has just moved.
-  return `https://api.chess.com/pub/player/${encodeURIComponent(username)}/games?v=${Date.now()}`;
 }
 
 /**
@@ -252,7 +247,14 @@ function chesscomCurrentGamesUrl(username: string): string {
 export async function fetchChesscomCurrentGames(
   username: string
 ): Promise<GameSummary[]> {
-  const data = asObject(await requests.json(chesscomCurrentGamesUrl(username)));
+  // The same endpoint feeds the list and the watch: a fresh read matters when
+  // a daily game has just moved.
+  const data = asObject(
+    await requests.json(
+      `https://api.chess.com/pub/player/${encodeURIComponent(username)}/games`,
+      { fresh: true }
+    )
+  );
   const games = Array.isArray(data?.["games"]) ? data["games"] : [];
   return games.flatMap((value) => {
     const game = asObject(value);
@@ -314,15 +316,10 @@ export async function fetchChesscomGames(
     await current.catch(() => undefined);
     throw limited.reason;
   }
-  const entries = summariesFromArchives(results, since, until);
+  const archived = summariesFromArchives(results, since, until);
 
   // The games still running come first: they are the ones worth watching.
-  return [
-    ...(await current),
-    ...newestFirst(entries, (entry) => entry.endedAt).map(
-      (entry) => entry.summary
-    ),
-  ].slice(0, MAX_GAMES);
+  return [...(await current), ...archived].slice(0, MAX_GAMES);
 }
 
 export interface ParsedGameUrl {
@@ -462,7 +459,7 @@ export async function fetchGameFromUrl(url: string): Promise<GameSummary> {
       ? {
           pgn: await requests.text(
             `https://lichess.org/game/export/${encodeURIComponent(game.id)}`,
-            { Accept: "application/x-chess-pgn" }
+            { headers: { Accept: "application/x-chess-pgn" } }
           ),
         }
       : await fetchChesscomPgn(game.kind!, game.id);

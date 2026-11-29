@@ -11,13 +11,13 @@ const flow = {
 const mocks = vi.hoisted(() => ({
   replyEphemeral: vi.fn(),
   runAnalysis: vi.fn(async () => undefined),
+  parseGame: vi.fn(() => ({ steps: [] })),
   gameSummary: vi.fn(() => ({ id: "pgn-game", pgn: "1. e4 *" })),
-  create: vi.fn(() => ({
+  openBoard: vi.fn(() => ({
     id: "session-id",
     view: "board",
     analysis: undefined,
   })),
-  selectGame: vi.fn(() => ({ steps: [] })),
   startDirectFlow: vi.fn(async () => ({
     complete: vi.fn(async () => undefined),
     fail: vi.fn(async () => undefined),
@@ -35,20 +35,17 @@ vi.mock("../analysis/run.js", async (importOriginal) => ({
 }));
 vi.mock("../commands/chess.command.js", () => ({
   PGN_FIELD_IDS: ["chess-pgn-0", "chess-pgn-1"],
+  PGN_MODAL_ID: "chess-pgn",
 }));
-vi.mock("../games/fetch.js", () => ({
-  gameSummaryFromPgn: mocks.gameSummary,
-}));
-vi.mock("../services/session.service.js", () => ({
-  default: { create: mocks.create },
-}));
+vi.mock("../games/fetch.js", () => ({ summaryOfGame: mocks.gameSummary }));
+vi.mock("../games/pgn.js", () => ({ parseGame: mocks.parseGame }));
 vi.mock("../views.js", () => ({
   analysingMessage: mocks.analysingMessage,
   chessView: mocks.chessView,
   errorMessage: mocks.errorMessage,
   preparingMessage: mocks.preparingMessage,
 }));
-vi.mock("./common.js", () => ({ selectGame: mocks.selectGame }));
+vi.mock("./common.js", () => ({ openBoard: mocks.openBoard }));
 vi.mock("./response.js", () => ({ startDirectFlow: mocks.startDirectFlow }));
 
 import modal from "./pgn.modal.js";
@@ -66,8 +63,8 @@ describe("chess PGN modal", () => {
     mocks.gameSummary.mockReturnValue({ id: "pgn-game", pgn: "1. e4 *" });
     mocks.runAnalysis.mockResolvedValue(undefined);
     mocks.startDirectFlow.mockResolvedValue(flow);
-    mocks.selectGame.mockReturnValue({ steps: [] });
-    mocks.create.mockReturnValue({
+    mocks.parseGame.mockReturnValue({ steps: [] });
+    mocks.openBoard.mockReturnValue({
       id: "session-id",
       view: "board",
       analysis: undefined,
@@ -85,7 +82,7 @@ describe("chess PGN modal", () => {
   });
 
   it("refuses a PGN that cannot be read", async () => {
-    mocks.gameSummary.mockReturnValue(null);
+    mocks.parseGame.mockReturnValue(null as never);
 
     await modal.execute(interaction, ["view", "white"], config);
 
@@ -105,9 +102,11 @@ describe("chess PGN modal", () => {
     await modal.execute(interaction, ["report", "black"], config);
 
     expect(mocks.analysingMessage).toHaveBeenCalled();
-    expect(mocks.create).toHaveBeenCalledWith("owner", "report", "black", [
+    expect(mocks.openBoard).toHaveBeenCalledWith(
+      { ownerId: "owner", mode: "report", side: "black" },
       expect.objectContaining({ id: "pgn-game" }),
-    ]);
+      { steps: [] }
+    );
     expect(mocks.runAnalysis).toHaveBeenCalled();
     expect(flow.complete).toHaveBeenCalledWith({ marker: "board" });
   });
@@ -115,21 +114,11 @@ describe("chess PGN modal", () => {
   it("falls back to White for an unknown side", async () => {
     await modal.execute(interaction, ["analyse", "red"], config);
 
-    expect(mocks.create).toHaveBeenCalledWith(
-      "owner",
-      "analyse",
-      "white",
-      expect.any(Array)
+    expect(mocks.openBoard).toHaveBeenCalledWith(
+      { ownerId: "owner", mode: "analyse", side: "white" },
+      expect.anything(),
+      expect.anything()
     );
-  });
-
-  it("fails the flow when the selected game cannot be parsed", async () => {
-    mocks.selectGame.mockReturnValue(null);
-
-    await modal.execute(interaction, ["analyse", "white"], config);
-
-    expect(flow.fail).toHaveBeenCalledWith({ marker: "error" });
-    expect(mocks.runAnalysis).not.toHaveBeenCalled();
   });
 
   it("fails the flow when analysis throws", async () => {
@@ -142,7 +131,7 @@ describe("chess PGN modal", () => {
   });
 
   it("fails the flow when the session cannot be created", async () => {
-    mocks.create.mockImplementationOnce(() => {
+    mocks.openBoard.mockImplementationOnce(() => {
       throw new Error("boom");
     });
 

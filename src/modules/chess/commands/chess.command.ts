@@ -15,22 +15,16 @@ import type { ConfigProvider } from "#lib/config.js";
 import type { TFunction } from "#lib/i18n.js";
 import { loggerMaker } from "#lib/logger.js";
 import { replyEphemeral } from "#lib/reply.js";
-import { startListFlow } from "../flows.js";
 import {
   fetchChesscomGames,
   fetchGameFromUrl,
   fetchLichessGames,
 } from "../games/fetch.js";
 import { gameFromUrl, gameFromUsername } from "../live/sources.js";
-import {
-  reserveWatch,
-  startWatchFlow,
-  WatchNotSavedError,
-} from "../live/watch.js";
+import { fetchErrorKey, reserveWatch, startWatchFlow } from "../live/watch.js";
 import store from "../services/session.service.js";
-import { RateLimitedError } from "../services/site-requests.service.js";
 import type { ChessMode, ChessSide, GameSummary } from "../types.js";
-import { editable, errorMessage } from "../views.js";
+import { editable, errorMessage, listMessage } from "../views.js";
 
 const logger = loggerMaker("chess");
 
@@ -200,13 +194,6 @@ function pgnModal(mode: ChessMode, side: ChessSide, t: TFunction) {
   return modal;
 }
 
-/** A busy site is not a wrong URL or an unknown player. */
-function fetchErrorKey(error: unknown, subcommand: string): string {
-  if (error instanceof RateLimitedError) return "error.rateLimited";
-  if (error instanceof WatchNotSavedError) return "live.notSaved";
-  return subcommand === "url" ? "error.url" : "error.user";
-}
-
 async function fetchGames(
   subcommand: string,
   interaction: ChatInputCommandInteraction
@@ -228,12 +215,8 @@ async function startWatch(
   interaction: ChatInputCommandInteraction,
   config: ConfigProvider<{}>
 ): Promise<void> {
+  // The watch group has no PGN subcommand: a pasted PGN has no live feed.
   const subcommand = interaction.options.getSubcommand(true);
-  // A pasted PGN has no live feed to follow.
-  if (!["lichess", "chesscom", "url"].includes(subcommand)) {
-    await replyEphemeral(interaction, config.t("error.invalid"));
-    return;
-  }
   const guildId = interaction.guildId;
   if (!guildId) {
     await replyEphemeral(interaction, config.t("error.invalid"));
@@ -359,14 +342,12 @@ export default declareCommand<{}>({
         );
         return;
       }
-      const session = store.create(
-        interaction.user.id,
-        mode,
-        side,
-        games,
-        requestedPlayer
+      const session = store.create(interaction.user.id, mode, side, games, {
+        requestedPlayer,
+      });
+      await interaction.editReply(
+        editable(listMessage(session, config.t, config.locale))
       );
-      await startListFlow(interaction, session, config);
     } catch (error) {
       logger.error({ err: error }, "Chess game fetch failed");
       await interaction.editReply(

@@ -1,5 +1,5 @@
-import { Chess, makeUci, parseUci } from "chessops";
-import { parseFen } from "chessops/fen";
+import type { Chess } from "chessops";
+import { makeUci, parseUci } from "chessops";
 import { startingPosition } from "chessops/pgn";
 import { parseSan } from "chessops/san";
 import { playStep } from "../games/pgn.js";
@@ -38,15 +38,27 @@ export function gameFromUci(
 }
 
 /**
- * Lichess's current-game endpoint and Chess.com's daily PGNs publish SAN.
- * Store UCI instead so every source feeds the same board renderer.
+ * Lichess's exports and Chess.com's daily PGNs publish SAN. Store UCI instead
+ * so every source feeds the same board renderer, which replays the moves with
+ * the standard rules.
  */
+export function uciMoves(game: ParsedGame): string[] | null {
+  if (game.variant === "chess") {
+    return game.steps.map((step) => makeUci(step.move));
+  }
+  // Another variant was replayed with its own rules: replay it again with the
+  // standard ones, as the board will, so a game they refuse is not watched.
+  return sanToUci(
+    game.steps.map((step) => step.san),
+    game.headers.get("FEN") || undefined
+  );
+}
+
 export function sanToUci(sans: string[], fen?: string): string[] | null {
   let position: Chess;
   try {
-    position = fen
-      ? Chess.fromSetup(parseFen(fen).unwrap()).unwrap()
-      : (startingPosition(new Map()).unwrap() as Chess);
+    const headers = new Map(fen ? [["FEN", fen]] : []);
+    position = startingPosition(headers).unwrap() as Chess;
   } catch {
     return null;
   }

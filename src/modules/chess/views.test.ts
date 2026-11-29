@@ -8,10 +8,9 @@ import type { ChessSession, GameAnalysis, GameSummary } from "./types.js";
 import {
   EPHEMERAL_FLAGS,
   PUBLIC_FLAGS,
-  analyseMessage,
-  boardMessage,
   chessView,
   listMessage,
+  movePly,
   reportMessage,
   withNotice,
 } from "./views.js";
@@ -120,10 +119,9 @@ describe("chess message views", () => {
 
   it("keeps the current page in a disabled middle button", () => {
     const message = listMessage(
-      session({ games: Array.from({ length: 6 }, () => game) }),
+      session({ games: Array.from({ length: 6 }, () => game), page: 2 }),
       t,
-      "fr",
-      2
+      "fr"
     );
     const actionRow = message.components[0]
       ?.toJSON()
@@ -164,7 +162,7 @@ describe("chess message views", () => {
   });
 
   it("puts the players, subtitle and separator in the message, not the image", async () => {
-    const message = await boardMessage(session(), t, false);
+    const message = await chessView(session(), t, false);
     const json = JSON.stringify(message);
     expect(message.files).toHaveLength(1);
     expect(message.components).toHaveLength(2);
@@ -176,7 +174,7 @@ describe("chess message views", () => {
   });
 
   it("keeps all three action buttons and disables the current board view", async () => {
-    const message = await boardMessage(session(), t);
+    const message = await chessView(session(), t);
     const container = message.components[0]?.toJSON() as ReturnType<
       typeof JSON.parse
     >;
@@ -207,7 +205,7 @@ describe("chess message views", () => {
 
   it("disables analyse and report for a variant, which Stockfish cannot rate", async () => {
     const base = session();
-    const message = await boardMessage(
+    const message = await chessView(
       session({ parsed: { ...base.parsed!, variant: "atomic" } }),
       t
     );
@@ -228,7 +226,7 @@ describe("chess message views", () => {
 
   it("shortens a pasted player name so Discord still takes the message", async () => {
     const long = "W".repeat(5000);
-    const message = await boardMessage(
+    const message = await chessView(
       session({ games: [{ ...game, white: long }] }),
       t
     );
@@ -238,7 +236,7 @@ describe("chess message views", () => {
   });
 
   it("adds a transient notice below the three action buttons", async () => {
-    const board = await boardMessage(session(), t);
+    const board = await chessView(session(), t);
     const message = withNotice(board, "viewer.analysing");
 
     expect(message.components).toHaveLength(3);
@@ -253,7 +251,7 @@ describe("chess message views", () => {
   });
 
   it("shows the move and its evaluation in the analyse tab", async () => {
-    const message = await analyseMessage(
+    const message = await chessView(
       session({ analysis, mode: "analyse", view: "analyse", ply: 1 }),
       t
     );
@@ -266,7 +264,7 @@ describe("chess message views", () => {
   });
 
   it("separates the board from the analysis readout", async () => {
-    const message = await analyseMessage(
+    const message = await chessView(
       session({ analysis, mode: "analyse", view: "analyse", ply: 1 }),
       t
     );
@@ -275,7 +273,7 @@ describe("chess message views", () => {
   });
 
   it("disables the analyse button while that tab is open", async () => {
-    const message = await analyseMessage(
+    const message = await chessView(
       session({ analysis, mode: "analyse", view: "analyse", ply: 1 }),
       t
     );
@@ -303,11 +301,11 @@ describe("chess message views", () => {
         { type: "cp" as const, value: -1_000 },
       ],
     };
-    const first = await analyseMessage(
+    const first = await chessView(
       session({ analysis: evaluated, view: "analyse", ply: 0 }),
       t
     );
-    const last = await analyseMessage(
+    const last = await chessView(
       session({ analysis: evaluated, view: "analyse", ply: 2 }),
       t
     );
@@ -334,7 +332,7 @@ describe("chess message views", () => {
     for (const { pgn, winner, gauge } of cases) {
       const mated = parseGame(pgn)!;
       const ply = mated.steps.length;
-      const message = await analyseMessage(
+      const message = await chessView(
         session({
           parsed: mated,
           ply,
@@ -356,6 +354,15 @@ describe("chess message views", () => {
       expect(json).toContain(winner);
       expect(json).toContain(gauge);
     }
+  });
+
+  it("moves through the game without leaving its plies", () => {
+    expect(movePly(12, 5, "first")).toBe(0);
+    expect(movePly(12, 5, "prev")).toBe(4);
+    expect(movePly(12, 5, "next")).toBe(6);
+    expect(movePly(12, 5, "last")).toBe(12);
+    expect(movePly(12, 0, "prev")).toBe(0);
+    expect(movePly(12, 12, "next")).toBe(12);
   });
 
   it("renders the tab stored on the session", async () => {
@@ -466,7 +473,7 @@ describe("chess message views", () => {
       })),
     };
     const json = JSON.stringify(
-      await analyseMessage(session({ analysis: tiny, view: "analyse" }), t)
+      await chessView(session({ analysis: tiny, view: "analyse" }), t)
     );
     expect(json).toContain("0.0");
     expect(json).not.toContain("-0.0");

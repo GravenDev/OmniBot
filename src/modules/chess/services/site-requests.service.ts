@@ -13,6 +13,22 @@ export class RateLimitedError extends Error {
   }
 }
 
+export interface RequestOptions {
+  headers?: Record<string, string>;
+  /**
+   * Adds a throwaway query parameter: the sites' caches may otherwise answer
+   * with a game as it was a while ago, while a watch needs its latest move.
+   */
+  fresh?: boolean;
+}
+
+/** The same address with a `v` parameter no cache has seen yet. */
+function withCacheBuster(address: string): string {
+  const url = new URL(address);
+  url.searchParams.set("v", String(Date.now()));
+  return url.toString();
+}
+
 /** lichess.org, chess.com: api.chess.com and www.chess.com share one limit. */
 function siteOf(url: string): string {
   return new URL(url).hostname.split(".").slice(-2).join(".");
@@ -27,7 +43,11 @@ class SiteRequests implements Service {
   private readonly queue = new KeyedQueue();
   private readonly pausedUntil = new Map<string, number>();
 
-  text(url: string, headers: Record<string, string> = {}): Promise<string> {
+  text(
+    address: string,
+    { headers = {}, fresh = false }: RequestOptions = {}
+  ): Promise<string> {
+    const url = fresh ? withCacheBuster(address) : address;
     const site = siteOf(url);
     return this.queue.run(site, async () => {
       const pause = (this.pausedUntil.get(site) ?? 0) - Date.now();
@@ -37,6 +57,11 @@ class SiteRequests implements Service {
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         headers: { "User-Agent": USER_AGENT, ...headers },
       });
+      if (!response.ok) {
+        // Unread, a refused answer holds its connection until garbage
+        // collection, while every watch keeps polling a site that is down.
+        await response.body?.cancel().catch(() => undefined);
+      }
       if (response.status === 429) {
         const wait = retryAfterMs(response) ?? RATE_LIMIT_PAUSE_MS;
         this.pausedUntil.set(site, Date.now() + wait);
@@ -51,10 +76,12 @@ class SiteRequests implements Service {
     });
   }
 
-  async json(url: string): Promise<unknown> {
-    return JSON.parse(
-      await this.text(url, { Accept: "application/json" })
-    ) as unknown;
+  async json(
+    url: string,
+    { fresh = false }: Pick<RequestOptions, "fresh"> = {}
+  ): Promise<unknown> {
+    const headers = { Accept: "application/json" };
+    return JSON.parse(await this.text(url, { headers, fresh })) as unknown;
   }
 }
 

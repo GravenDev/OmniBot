@@ -34,18 +34,15 @@ export async function runAnalysis(
     throw new VariantNotAnalysedError(parsed.variant);
   // Throws at once when the member or the queue is busy.
   const pending = engines.analyse(session.ownerId, parsed);
-  // Keep a plain marker next to the promise: comparing two promises directly
-  // is enough to tell them apart but confuses promise-aware static analysis.
-  const inFlight = { promise: pending };
-  session.pendingAnalysis = inFlight;
+  session.pendingAnalysis = { promise: pending };
   try {
     const analysis = await pending;
-    // Selecting another game clears `parsed` and `pendingAnalysis`: a result
-    // from the previous game must not be stored on the new one.
-    if (store.get(session.id)?.parsed !== parsed) return analysis;
+    // Kept on the session in hand too: one evicted or expired meanwhile is
+    // gone from the store, yet the member who waited still gets the result.
+    session.analysis = analysis;
     store.setAnalysis(session.id, analysis);
     return analysis;
   } finally {
-    if (session.pendingAnalysis === inFlight) delete session.pendingAnalysis;
+    delete session.pendingAnalysis;
   }
 }

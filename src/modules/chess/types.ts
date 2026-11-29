@@ -1,5 +1,5 @@
 import type { Rules } from "chessops";
-import type { Chess, NormalMove, Square } from "chessops";
+import type { Chess, NormalMove } from "chessops";
 import type { Classification } from "wintrchess/classify";
 import type { Evaluation } from "wintrchess/engine";
 import type { Speed } from "./speed.js";
@@ -34,11 +34,6 @@ export interface GameSummary {
 
 export interface Step {
   san: string;
-  from: Square;
-  to: Square;
-  color: ChessSide;
-  fenBefore: string;
-  fenAfter: string;
   move: NormalMove;
 }
 
@@ -73,8 +68,6 @@ export interface ChessSession {
   games: GameSummary[];
   /** Username whose account supplied the list, when there is one. */
   requestedPlayer?: string;
-  /** Index of the game currently parsed, for titles and reports. */
-  gameIndex?: number;
   page: number;
   parsed?: ParsedGame;
   ply: number;

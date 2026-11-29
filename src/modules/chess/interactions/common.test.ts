@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { parseGame } from "../games/pgn.js";
 import store from "../services/session.service.js";
 import type { GameSummary } from "../types.js";
-import { openGame, selectGame } from "./common.js";
+import { openBoard, openGame } from "./common.js";
 
 function game(id: string, white: string, black: string): GameSummary {
   return {
@@ -18,34 +19,40 @@ function game(id: string, white: string, black: string): GameSummary {
   };
 }
 
-describe("selectGame", () => {
-  it("derives the side from the requested player of the chosen game", () => {
-    const session = store.create(
-      "owner",
-      "report",
-      "white",
-      [game("g1", "Alice", "Bob"), game("g2", "Carol", "Alice")],
-      "Alice"
-    );
+describe("openBoard", () => {
+  it("derives the side from the requested player of the game", () => {
+    const owner = {
+      ownerId: "owner",
+      mode: "report",
+      side: "white",
+      requestedPlayer: "Alice",
+    } as const;
+    const asWhite = game("g1", "Alice", "Bob");
+    const asBlack = game("g2", "Carol", "Alice");
 
-    expect(selectGame(session, 0)).not.toBeNull();
-    expect(session.gameIndex).toBe(0);
-    expect(session.side).toBe("white");
-    expect(session.flipped).toBe(false);
-    expect(selectGame(session, 1)).not.toBeNull();
-    expect(session.gameIndex).toBe(1);
-    expect(session.side).toBe("black");
-    expect(session.flipped).toBe(true);
+    expect(openBoard(owner, asWhite, parseGame(asWhite.pgn)!)).toMatchObject({
+      side: "white",
+      flipped: false,
+      view: "report",
+      ply: 0,
+    });
+    expect(openBoard(owner, asBlack, parseGame(asBlack.pgn)!)).toMatchObject({
+      side: "black",
+      flipped: true,
+    });
   });
 
   it("keeps the explicit side when there is no requested player", () => {
-    const session = store.create("owner", "report", "black", [
-      game("g1", "Alice", "Bob"),
-    ]);
+    const pasted = game("g1", "Alice", "Bob");
+    const board = openBoard(
+      { ownerId: "owner", mode: "report", side: "black" },
+      pasted,
+      parseGame(pasted.pgn)!
+    );
 
-    expect(selectGame(session, 0)).not.toBeNull();
-    expect(session.side).toBe("black");
-    expect(session.flipped).toBe(false);
+    expect(board.side).toBe("black");
+    expect(board.flipped).toBe(false);
+    expect(board.parsed?.steps).toHaveLength(2);
   });
 });
 
@@ -76,7 +83,7 @@ describe("openGame", () => {
       "report",
       "white",
       [game("g1", "Carol", "Alice")],
-      "Alice"
+      { requestedPlayer: "Alice" }
     );
 
     const board = openGame(list, 0);
@@ -93,5 +100,12 @@ describe("openGame", () => {
   it("returns null for a missing game", () => {
     const list = store.create("owner", "view", "white", []);
     expect(openGame(list, 3)).toBeNull();
+  });
+
+  it("returns null for a game whose PGN does not replay", () => {
+    const list = store.create("owner", "view", "white", [
+      { ...game("g1", "Alice", "Bob"), pgn: "1. e4 e4 *" },
+    ]);
+    expect(openGame(list, 0)).toBeNull();
   });
 });

@@ -81,4 +81,30 @@ describe("requests to a chess site", () => {
       Accept: "application/json",
     });
   });
+
+  it("asks past the sites' caches for a fresh read only", async () => {
+    fetchMock.mockImplementation(async () => new Response("{}"));
+    await requests.json("https://lichess.org/api/x", { fresh: true });
+    await requests.text("https://lichess.org/api/y");
+    expect(fetchMock.mock.calls[0]![0]).toMatch(
+      /^https:\/\/lichess\.org\/api\/x\?v=\d+$/
+    );
+    expect(fetchMock.mock.calls[1]![0]).toBe("https://lichess.org/api/y");
+  });
+
+  it("releases the body of an answer it refuses", async () => {
+    const refused = new Response("down", { status: 503 });
+    fetchMock.mockResolvedValueOnce(refused);
+    await expect(requests.text("https://lichess.org/api/z")).rejects.toThrow();
+    // Unread, it would hold its connection until garbage collection.
+    expect(refused.bodyUsed).toBe(true);
+  });
+
+  it("keeps the query of an address read fresh", async () => {
+    fetchMock.mockImplementation(async () => new Response("{}"));
+    await requests.text("https://lichess.org/api/x?max=50", { fresh: true });
+    expect(fetchMock.mock.calls[0]![0]).toMatch(
+      /^https:\/\/lichess\.org\/api\/x\?max=50&v=\d+$/
+    );
+  });
 });

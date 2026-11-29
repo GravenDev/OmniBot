@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { parseGame } from "../games/pgn.js";
-import type { GameAnalysis, GameSummary } from "../types.js";
+import type { GameSummary } from "../types.js";
 import store from "./session.service.js";
 
 const game: GameSummary = {
@@ -14,19 +14,6 @@ const game: GameSummary = {
   playedAt: null,
   url: null,
   pgn: "1. e4 e5 *",
-};
-
-const analysis: GameAnalysis = {
-  accuracies: { white: 90, black: 80 },
-  ratings: ["best", "best"],
-  evaluations: [
-    { type: "cp", value: 0 },
-    { type: "cp", value: 0 },
-  ],
-  counts: {
-    white: [{ rating: "best", count: 1 }],
-    black: [{ rating: "best", count: 1 }],
-  },
 };
 
 describe("chess session store", () => {
@@ -47,16 +34,19 @@ describe("chess session store", () => {
   });
 
   it("keeps the requested player for the game list", () => {
-    const session = store.create("owner", "view", "white", [game], "Alice");
+    const session = store.create("owner", "view", "white", [game], {
+      requestedPlayer: "Alice",
+    });
     expect(session.requestedPlayer).toBe("Alice");
   });
 
-  it("forgets an analysis when a new game is parsed", () => {
-    const session = store.create("owner", "analyse", "white", [game]);
-    store.setAnalysis(session.id, analysis);
-    const parsed = parseGame(game.pgn);
-    expect(parsed).not.toBeNull();
-    expect(store.setParsed(session.id, parsed!)?.analysis).toBeUndefined();
+  it("opens a board on its parsed game, the requested player at the bottom", () => {
+    const parsed = parseGame(game.pgn)!;
+    const session = store.create("owner", "analyse", "black", [game], {
+      parsed,
+      flipped: true,
+    });
+    expect(session).toMatchObject({ parsed, flipped: true, ply: 0 });
   });
 
   it("drops expired sessions", () => {

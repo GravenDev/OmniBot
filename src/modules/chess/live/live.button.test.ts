@@ -45,7 +45,6 @@ const game: LiveGame = {
   timeControl: "1800+0",
   flipped: false,
   moves: ["d2d4", "e7e5"],
-  ply: 1,
   finished: false,
   result: "unknown",
 };
@@ -69,11 +68,9 @@ describe("live navigation buttons", () => {
     expect(mocks.storeGet).toHaveBeenCalledWith("watch-id");
     expect(mocks.snapshotsCreate).toHaveBeenCalledWith(game, "viewer");
     expect(mocks.liveMessage).toHaveBeenCalledWith(snapshot, t, 2, true);
-    expect(mocks.respondToButton).toHaveBeenCalledWith(
-      interaction,
-      { marker: "board" },
-      false
-    );
+    expect(mocks.respondToButton).toHaveBeenCalledWith(interaction, {
+      marker: "board",
+    });
   });
 
   it("browses that snapshot on later clicks without reading the database", async () => {

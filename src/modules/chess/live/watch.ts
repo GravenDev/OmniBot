@@ -7,6 +7,7 @@ import type { TFunction } from "#lib/i18n.js";
 import { loggerMaker } from "#lib/logger.js";
 import { missingBotPermissionNames } from "#lib/permissions.js";
 import liveStore from "../services/live-store.service.js";
+import { RateLimitedError } from "../services/site-requests.service.js";
 import watcher from "../services/watcher.service.js";
 import { editable, type ChessEditMessage } from "../views.js";
 import type { LiveSnapshot } from "./sources.js";
@@ -21,6 +22,19 @@ export class WatchNotSavedError extends Error {
     super("The chess watch could not be saved", { cause });
     this.name = "WatchNotSavedError";
   }
+}
+
+/**
+ * The message key of a failed fetch or watch. A busy site is not a wrong URL
+ * or an unknown player.
+ */
+export function fetchErrorKey(
+  error: unknown,
+  source: "lichess" | "chesscom" | "url" | (string & {})
+): string {
+  if (error instanceof RateLimitedError) return "error.rateLimited";
+  if (error instanceof WatchNotSavedError) return "live.notSaved";
+  return source === "url" ? "error.url" : "error.user";
 }
 
 export interface WatchContext {
@@ -59,7 +73,6 @@ function liveGameFromSnapshot(
       : false,
     moves: snapshot.moves,
     startFen: snapshot.startFen,
-    ply: snapshot.moves.length,
     finished: snapshot.finished,
     result: snapshot.result,
   };
@@ -76,7 +89,7 @@ export async function startWatchFlow(
 ): Promise<void> {
   const game = liveGameFromSnapshot(snapshot, context);
   const posted = await context.send(
-    editable(await liveMessage(game, context.t, game.ply, false))
+    editable(await liveMessage(game, context.t, game.moves.length, false))
   );
   // A finished game is shown once and never enters the database.
   if (game.finished) return;
@@ -87,7 +100,7 @@ export async function startWatchFlow(
     // Nothing will ever update this board and its Stop button would find no
     // watch: show it stopped rather than live for ever.
     const board = editable(
-      await liveMessage(game, context.t, game.ply, false, true)
+      await liveMessage(game, context.t, game.moves.length, false, true)
     );
     try {
       await posted.edit(board);

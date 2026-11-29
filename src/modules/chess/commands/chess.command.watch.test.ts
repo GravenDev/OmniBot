@@ -10,13 +10,13 @@ const liveMessage = vi.hoisted(() => vi.fn());
 
 const replyEphemeral = vi.hoisted(() => vi.fn());
 const release = vi.hoisted(() => vi.fn());
+const createSession = vi.hoisted(() => vi.fn());
 const missingNames = vi.hoisted(() => vi.fn());
 
 vi.mock("#lib/reply.js", () => ({ replyEphemeral }));
 vi.mock("#lib/permissions.js", () => ({
   missingBotPermissionNames: missingNames,
 }));
-vi.mock("../flows.js", () => ({ startListFlow: vi.fn() }));
 vi.mock("../games/fetch.js", () => ({
   fetchChesscomGames: vi.fn(),
   fetchGameFromUrl: vi.fn(),
@@ -41,9 +41,12 @@ vi.mock("../live/views.js", () => ({ liveMessage, liveNavId: vi.fn() }));
 vi.mock("../services/watcher.service.js", () => ({
   default: { track, attach: vi.fn(), resume: vi.fn() },
 }));
-vi.mock("../services/session.service.js", () => ({ default: {} }));
+vi.mock("../services/session.service.js", () => ({
+  default: { create: createSession },
+}));
 
 const { default: chessCommand } = await import("./chess.command.js");
+const { fetchLichessGames } = await import("../games/fetch.js");
 
 const snapshot = {
   source: "lichess",
@@ -161,5 +164,53 @@ describe("/chess watch response", () => {
       "live.notSaved"
     );
     expect(track).not.toHaveBeenCalled();
+  });
+});
+
+describe("/chess view of an account", () => {
+  it("lists the player's games in the deferred answer", async () => {
+    const game = {
+      id: "g1",
+      source: "lichess",
+      white: "RedsTom",
+      black: "Anonymous",
+      result: "white",
+      timeControl: "180+2",
+      speed: "blitz",
+      playedAt: null,
+      url: null,
+      pgn: "1. e4 *",
+    };
+    vi.mocked(fetchLichessGames).mockResolvedValue([game as never]);
+    createSession.mockImplementation((ownerId, mode, side, games) => ({
+      id: "list-id",
+      ownerId,
+      mode,
+      view: "board",
+      side,
+      games,
+      page: 1,
+      ply: 0,
+      flipped: false,
+      expiresAt: Date.now() + 60_000,
+    }));
+    const command = interaction();
+    command.options.getSubcommandGroup = () => "view";
+
+    await chessCommand.execute(command as never, config as never);
+
+    expect(createSession).toHaveBeenCalledWith(
+      "owner",
+      "view",
+      "white",
+      [game],
+      {
+        requestedPlayer: "RedsTom",
+      }
+    );
+    expect(deferReply).toHaveBeenCalledWith({ flags: MessageFlags.Ephemeral });
+    const listed = JSON.stringify(editReply.mock.calls[0]?.[0]);
+    expect(listed).toContain("list.title");
+    expect(listed).toContain("chess-pick:list-id:0");
   });
 });

@@ -54,7 +54,3 @@ export const OUTCOME_EMOJI = {
   draw: "🤝",
   unknown: "❔",
 } as const;
-
-export function ratingAsset(rating: Classification): string {
-  return RATING_ASSETS[rating];
-}

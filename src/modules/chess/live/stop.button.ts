@@ -1,8 +1,4 @@
-import {
-  MessageFlags,
-  PermissionFlagsBits,
-  type ButtonInteraction,
-} from "discord.js";
+import { PermissionFlagsBits, type ButtonInteraction } from "discord.js";
 import { declareInteractionHandler } from "#lib/interaction.js";
 import { loggerMaker } from "#lib/logger.js";
 import { replyEphemeral } from "#lib/reply.js";
@@ -44,15 +40,14 @@ export default declareInteractionHandler<ButtonInteraction>({
     } catch (err) {
       // The row is still there: the watch goes on, so say so.
       logger.error({ err }, `Chess watch not stopped | gameId = ${game.id}`);
-      await interaction.followUp({
-        content: config.t("live.stopFailed"),
-        flags: MessageFlags.Ephemeral,
-      });
+      await replyEphemeral(interaction, config.t("live.stopFailed"));
       return;
     }
     await watcher.stopShown(game, async (shown) =>
       interaction.editReply(
-        editable(await liveMessage(shown, config.t, shown.ply, false, true))
+        editable(
+          await liveMessage(shown, config.t, shown.moves.length, false, true)
+        )
       )
     );
   },

@@ -11,19 +11,22 @@ const mocks = vi.hoisted(() => ({
   })),
   errorMessage: vi.fn(() => ({ marker: "error" })),
   replyEphemeral: vi.fn(),
-  respondToButton: vi.fn(),
+  editButtonMessage: vi.fn(),
 }));
 
 vi.mock("#lib/reply.js", () => ({ replyEphemeral: mocks.replyEphemeral }));
 vi.mock("../services/session.service.js", () => ({
   default: { update: mocks.update },
 }));
-vi.mock("../views.js", () => ({
+vi.mock("../views.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../views.js")>()),
   chessView: mocks.chessView,
   errorMessage: mocks.errorMessage,
 }));
 vi.mock("./common.js", () => ({ ownedSession: mocks.ownedSession }));
-vi.mock("./response.js", () => ({ respondToButton: mocks.respondToButton }));
+vi.mock("./response.js", () => ({
+  editButtonMessage: mocks.editButtonMessage,
+}));
 
 import nav from "./nav.button.js";
 
@@ -75,10 +78,9 @@ describe("chess navigation button", () => {
     await nav.execute(interaction, ["session-id", action], config);
 
     expect(mocks.update).toHaveBeenCalledWith("session-id", patch);
-    expect(mocks.respondToButton).toHaveBeenCalledWith(
+    expect(mocks.editButtonMessage).toHaveBeenCalledWith(
       interaction,
-      expect.objectContaining(patch),
-      true
+      expect.objectContaining(patch)
     );
   });
 

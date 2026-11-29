@@ -4,18 +4,12 @@ import { loggerMaker } from "#lib/logger.js";
 import { replyEphemeral } from "#lib/reply.js";
 import { analysisErrorKey, runAnalysis } from "../analysis/run.js";
 import store from "../services/session.service.js";
-import type { ChessView } from "../types.js";
+import type { ChessSession, ChessView } from "../types.js";
 import { chessView, withNotice } from "../views.js";
 import { ownedSession } from "./common.js";
-import { beginButtonEdit, respondToButton } from "./response.js";
+import { beginButtonEdit, editButtonMessage } from "./response.js";
 
 const logger = loggerMaker("chess");
-
-function viewOfAction(action: string): ChessView {
-  if (action === "report") return "report";
-  if (action === "analyse") return "analyse";
-  return "board";
-}
 
 export default declareInteractionHandler<ButtonInteraction>({
   customId: "chess-action",
@@ -34,41 +28,18 @@ export default declareInteractionHandler<ButtonInteraction>({
       return;
     }
 
-    if (action === "board") {
-      store.update(session.id, { view: "board" });
-      await respondToButton(
-        interaction,
-        await chessView(session, config.t),
-        true
-      );
+    if (action === "opponent" && !session.analysis) {
+      await replyEphemeral(interaction, config.t("error.invalid"));
       return;
     }
-
-    if (action === "opponent") {
-      if (!session.analysis) {
-        await replyEphemeral(interaction, config.t("error.invalid"));
-        return;
-      }
-      store.update(session.id, {
-        side: session.side === "white" ? "black" : "white",
-        view: "report",
-      });
-      await respondToButton(
-        interaction,
-        await chessView(session, config.t),
-        true
-      );
-      return;
-    }
-
-    const view = viewOfAction(action ?? "");
-    if (session.analysis) {
-      store.update(session.id, { view });
-      await respondToButton(
-        interaction,
-        await chessView(session, config.t),
-        true
-      );
+    // The opponent's tab is the same report, from the other side.
+    const patch: Partial<ChessSession> =
+      action === "opponent"
+        ? { side: session.side === "white" ? "black" : "white", view: "report" }
+        : { view: action as ChessView };
+    if (action === "board" || session.analysis) {
+      store.update(session.id, patch);
+      await editButtonMessage(interaction, await chessView(session, config.t));
       return;
     }
 
@@ -86,7 +57,9 @@ export default declareInteractionHandler<ButtonInteraction>({
       return;
     }
 
-    store.update(session.id, { view });
+    // Evicted during the analysis, the session still answers this click; its
+    // next one says it expired.
+    if (!store.update(session.id, patch)) Object.assign(session, patch);
     const result = await chessView(session, config.t);
     try {
       await edit(result);

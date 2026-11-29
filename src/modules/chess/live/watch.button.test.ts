@@ -8,7 +8,6 @@ const mocks = vi.hoisted(() => ({
   reserveWatch: vi.fn(),
   release: vi.fn(),
   replyEphemeral: vi.fn(),
-  WatchNotSavedError: class WatchNotSavedError extends Error {},
 }));
 
 vi.mock("../interactions/common.js", () => ({
@@ -23,14 +22,15 @@ vi.mock("#lib/logger.js", () => ({
   }),
 }));
 vi.mock("./sources.js", () => ({ gameFromUrl: mocks.gameFromUrl }));
-vi.mock("./watch.js", () => ({
+vi.mock("./watch.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./watch.js")>()),
   startWatchFlow: mocks.startWatchFlow,
-  WatchNotSavedError: mocks.WatchNotSavedError,
   reserveWatch: mocks.reserveWatch,
 }));
 vi.mock("#lib/reply.js", () => ({ replyEphemeral: mocks.replyEphemeral }));
 
 import watchButton from "./watch.button.js";
+import { WatchNotSavedError } from "./watch.js";
 
 const t = ((key: string) => key) as never;
 const config = { t } as never;
@@ -161,7 +161,9 @@ describe("list watch button", () => {
 
   it("says the watch did not start when it cannot be saved", async () => {
     const event = interaction();
-    mocks.startWatchFlow.mockRejectedValueOnce(new mocks.WatchNotSavedError());
+    mocks.startWatchFlow.mockRejectedValueOnce(
+      new WatchNotSavedError(new Error("database down"))
+    );
 
     await watchButton.execute(event as never, ["session", "0"], config);
 

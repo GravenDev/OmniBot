@@ -2,22 +2,9 @@ import prisma from "#lib/database.js";
 import { declareService, type Service } from "#lib/service.js";
 import type { LiveGame, LiveSource } from "../live/types.js";
 
-export interface NewLiveGame {
-  id?: string;
-  source: LiveSource;
-  gameId: string;
-  url: string;
-  guildId: string;
-  channelId: string;
-  messageId: string;
-  ownerId: string;
-  white: string;
-  black: string;
-  timeControl: string;
-  flipped: boolean;
-  moves: string[];
-  startFen?: string | undefined;
-}
+/** A watch to store: its id is generated unless the caller brings one. */
+export type NewLiveGame = Omit<LiveGame, "id" | "finished" | "result"> &
+  Partial<Pick<LiveGame, "id">>;
 
 type Row =
   Awaited<ReturnType<typeof prisma.chessLiveGame.findUnique>> extends infer T
@@ -40,7 +27,6 @@ function fromRow(row: Row): LiveGame {
     flipped: row.flipped,
     moves: row.moves.split(" ").filter(Boolean),
     startFen: row.startFen ?? undefined,
-    ply: row.moves.split(" ").filter(Boolean).length,
     // Only ongoing watches are stored; a finished game's result is shown once
     // and its row is deleted, so no result survives a restart.
     finished: false,
@@ -52,7 +38,7 @@ class LiveGameStore implements Service {
   /** One watch per public message: an edited reply never becomes a second one. */
   async watch(input: NewLiveGame): Promise<LiveGame> {
     // Callers pass a whole LiveGame: build the columns explicitly so view-only
-    // fields such as `ply` never reach Prisma.
+    // fields such as `finished` never reach Prisma.
     const fields = {
       source: input.source,
       gameId: input.gameId,

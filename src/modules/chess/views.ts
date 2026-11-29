@@ -25,7 +25,6 @@ import type {
   ChessView,
   GameAnalysis,
   GameSummary,
-  ParsedGame,
 } from "./types.js";
 
 export const GAMES_PER_PAGE = 5;
@@ -71,7 +70,7 @@ const ACTION_EMOJIS = {
   otherSide: "🔄",
 } as const;
 
-function flagsFor(ephemeral: boolean): ChessMessageFlags {
+export function flagsFor(ephemeral: boolean): ChessMessageFlags {
   return ephemeral ? EPHEMERAL_FLAGS : PUBLIC_FLAGS;
 }
 
@@ -189,14 +188,13 @@ function resultFor(game: GameSummary, requestedPlayer?: string): string {
 export function listMessage(
   session: ChessSession,
   t: TFunction,
-  locale: string,
-  page = session.page
+  locale: string
 ) {
   const pageCount = Math.max(
     1,
     Math.ceil(session.games.length / GAMES_PER_PAGE)
   );
-  const current = Math.min(Math.max(page, 1), pageCount);
+  const current = Math.min(Math.max(session.page, 1), pageCount);
   const container = new ContainerBuilder()
     .setAccentColor(ACCENT)
     .addTextDisplayComponents((text) =>
@@ -262,6 +260,30 @@ export function listMessage(
 
 /** The five movement buttons, inside the board container. */
 export type NavigationAction = "first" | "prev" | "flip" | "next" | "last";
+
+/** The buttons that move through the game, as opposed to flipping it. */
+export type MoveAction = Exclude<NavigationAction, "flip">;
+
+export function isMoveAction(action: string | undefined): action is MoveAction {
+  return (
+    action === "first" ||
+    action === "prev" ||
+    action === "next" ||
+    action === "last"
+  );
+}
+
+/** The ply a movement button leads to, in a game of `total` plies. */
+export function movePly(
+  total: number,
+  ply: number,
+  action: MoveAction
+): number {
+  if (action === "first") return 0;
+  if (action === "last") return total;
+  if (action === "prev") return Math.max(0, ply - 1);
+  return Math.min(total, ply + 1);
+}
 
 const NAVIGATION_LABELS: Record<NavigationAction, string> = {
   first: "⏮",
@@ -376,9 +398,9 @@ function boardName(session: ChessSession): string {
   return `board-${session.id}.png`;
 }
 
-/** The selected game's summary keeps its names even without PGN tags. */
+/** The board's game summary keeps its names even without PGN tags. */
 function playerName(session: ChessSession, side: ChessSide): string {
-  const game = session.games[session.gameIndex ?? 0];
+  const game = session.games[0];
   const name = side === "white" ? game?.white : game?.black;
   return (
     name?.trim() ||
@@ -390,7 +412,7 @@ function playerName(session: ChessSession, side: ChessSide): string {
 async function renderSessionBoard(session: ChessSession) {
   if (!session.parsed) throw new Error("No parsed game in this session");
   return renderBoard(
-    session.parsed as ParsedGame,
+    session.parsed,
     session.ply,
     session.flipped,
     session.ply > 0 ? session.analysis?.ratings[session.ply - 1] : undefined
@@ -441,9 +463,9 @@ function analysisReadout(
 function boardContainer(
   session: ChessSession,
   t: TFunction,
+  name: string,
   analysis?: GameAnalysis
 ): ContainerBuilder {
-  const name = boardName(session);
   const white = playerName(session, "white");
   const black = playerName(session, "black");
   const container = boardFrame(
@@ -477,32 +499,13 @@ async function boardView(
   // The container ends with the board; the view switchers sit below it.
   return {
     components: [
-      boardContainer(session, t, analysis),
+      boardContainer(session, t, name, analysis),
       actionsRow(session, t, analysis ? "analyse" : "board"),
     ],
     files: [new AttachmentBuilder(image, { name })],
     flags: flagsFor(ephemeral),
     allowedMentions: NO_MENTIONS,
   };
-}
-
-export function boardMessage(
-  session: ChessSession,
-  t: TFunction,
-  ephemeral = true
-): Promise<ChessMessage> {
-  return boardView(session, t, ephemeral);
-}
-
-/** The analysis tab keeps the board and adds the evaluation of every ply. */
-export function analyseMessage(
-  session: ChessSession,
-  t: TFunction,
-  ephemeral = true
-): Promise<ChessMessage> {
-  const analysis = session.analysis;
-  if (!analysis) throw new Error("No analysis in this session");
-  return boardView(session, t, ephemeral, analysis);
 }
 
 export function reportMessage(
@@ -550,16 +553,20 @@ export function reportMessage(
   };
 }
 
-/** Renders the tab stored on the session, or an explicit one. */
+/**
+ * Renders the tab stored on the session. The analysis tab keeps the board and
+ * adds the evaluation of every ply.
+ */
 export async function chessView(
   session: ChessSession,
   t: TFunction,
-  view: ChessView = session.view,
   ephemeral = true
 ): Promise<ChessMessage> {
-  if (view === "analyse") return analyseMessage(session, t, ephemeral);
-  if (view === "report") return reportMessage(session, t, ephemeral);
-  return boardMessage(session, t, ephemeral);
+  if (session.view === "report") return reportMessage(session, t, ephemeral);
+  if (session.view === "board") return boardView(session, t, ephemeral);
+  const analysis = session.analysis;
+  if (!analysis) throw new Error("No analysis in this session");
+  return boardView(session, t, ephemeral, analysis);
 }
 
 export function analysingMessage(t: TFunction): ChessMessage {

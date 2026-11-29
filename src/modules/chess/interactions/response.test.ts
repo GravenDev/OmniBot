@@ -4,7 +4,7 @@ import type { ChessMessage } from "../views.js";
 import {
   beginButtonEdit,
   deferWithEphemeralStatus,
-  finishButtonStatus,
+  editButtonMessage,
   respondToButton,
   startDirectFlow,
 } from "./response.js";
@@ -56,7 +56,7 @@ describe("button responses", () => {
 
   it("replaces an ephemeral board while navigating it", async () => {
     const fake = interaction(true);
-    await respondToButton(fake as never, ephemeral, true);
+    await editButtonMessage(fake as never, ephemeral);
     expect(fake.deferred.edit).toHaveBeenCalledWith(
       expect.objectContaining({ flags: MessageFlags.IsComponentsV2 })
     );
@@ -65,7 +65,7 @@ describe("button responses", () => {
 
   it("edits the board itself when navigating a public message", async () => {
     const fake = interaction(false);
-    await respondToButton(fake as never, ephemeral, true);
+    await editButtonMessage(fake as never, ephemeral);
     expect(fake.deferred.edit).toHaveBeenCalledWith(
       expect.objectContaining({ flags: MessageFlags.IsComponentsV2 })
     );
@@ -83,9 +83,19 @@ describe("button responses", () => {
   it("deletes the status when a public result follows a list pick", async () => {
     const fake = interaction(true);
     const flow = await deferWithEphemeralStatus(fake as never, ephemeral);
-    await finishButtonStatus(flow, fake as never, publicMessage);
+    await flow.complete(publicMessage);
     expect(fake.webhook.deleteMessage).toHaveBeenCalledWith("status-id");
     expect(fake.followUp).toHaveBeenLastCalledWith(publicMessage);
+  });
+
+  it("turns the status of a list pick into the error, through the webhook", async () => {
+    const fake = interaction(true);
+    const flow = await deferWithEphemeralStatus(fake as never, ephemeral);
+    await flow.fail(ephemeral);
+    expect(fake.webhook.editMessage).toHaveBeenCalledWith(
+      "status-id",
+      expect.objectContaining({ flags: MessageFlags.IsComponentsV2 })
+    );
   });
 });
 

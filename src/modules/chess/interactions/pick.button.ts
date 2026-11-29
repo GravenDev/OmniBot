@@ -5,12 +5,7 @@ import { replyEphemeral } from "#lib/reply.js";
 import { analysisErrorKey, runAnalysis } from "../analysis/run.js";
 import { analysingMessage, chessView, errorMessage } from "../views.js";
 import { openGame, ownedSession } from "./common.js";
-import {
-  deferWithEphemeralStatus,
-  finishButtonStatus,
-  respondToButton,
-  updateEphemeralStatus,
-} from "./response.js";
+import { deferWithEphemeralStatus, respondToButton } from "./response.js";
 
 const logger = loggerMaker("chess");
 
@@ -39,7 +34,7 @@ export default declareInteractionHandler<ButtonInteraction>({
     if (session.mode === "view") {
       await respondToButton(
         interaction,
-        await chessView(session, config.t, session.view, false)
+        await chessView(session, config.t, false)
       );
       return;
     }
@@ -55,17 +50,13 @@ export default declareInteractionHandler<ButtonInteraction>({
         { err: error },
         "Chess analysis failed after game selection"
       );
-      await updateEphemeralStatus(
-        interaction,
-        flow,
-        errorMessage(config.t, analysisErrorKey(error))
-      );
+      await flow.fail(errorMessage(config.t, analysisErrorKey(error)));
       return;
     }
 
-    const result = await chessView(session, config.t, session.view, false);
+    const result = await chessView(session, config.t, false);
     try {
-      await finishButtonStatus(flow, interaction, result);
+      await flow.complete(result);
     } catch (error) {
       // The analysis is valid: a failed message edit must not discard it.
       // Creating a fresh message always works where editing may not.

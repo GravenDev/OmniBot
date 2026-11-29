@@ -11,10 +11,10 @@ const mocks = vi.hoisted(() => ({
   analysingMessage: vi.fn(() => ({ marker: "analysing" })),
   chessView: vi.fn(async () => ({ marker: "board" })),
   errorMessage: vi.fn(() => ({ marker: "error" })),
-  deferWithEphemeralStatus: vi.fn(async () => ({ statusId: "status-id" })),
-  finishButtonStatus: vi.fn(async () => undefined),
+  complete: vi.fn(async (_result: unknown) => undefined),
+  fail: vi.fn(async (_error: unknown) => undefined),
+  deferWithEphemeralStatus: vi.fn(),
   respondToButton: vi.fn(async () => undefined),
-  updateEphemeralStatus: vi.fn(async () => undefined),
   replyEphemeral: vi.fn(async () => undefined),
 }));
 
@@ -33,9 +33,7 @@ vi.mock("./common.js", () => ({
 }));
 vi.mock("./response.js", () => ({
   deferWithEphemeralStatus: mocks.deferWithEphemeralStatus,
-  finishButtonStatus: mocks.finishButtonStatus,
   respondToButton: mocks.respondToButton,
-  updateEphemeralStatus: mocks.updateEphemeralStatus,
 }));
 
 vi.mock("#lib/reply.js", () => ({ replyEphemeral: mocks.replyEphemeral }));
@@ -66,6 +64,10 @@ function session(overrides: Partial<ChessSession> = {}): ChessSession {
 describe("chess game pick button", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.deferWithEphemeralStatus.mockResolvedValue({
+      complete: mocks.complete,
+      fail: mocks.fail,
+    });
     mocks.openGame.mockImplementation((list: ChessSession) => ({
       ...list,
       id: "board-id",
@@ -126,11 +128,7 @@ describe("chess game pick button", () => {
     expect(mocks.runAnalysis).toHaveBeenCalledWith(
       expect.objectContaining({ id: "board-id" })
     );
-    expect(mocks.finishButtonStatus).toHaveBeenCalledWith(
-      { statusId: "status-id" },
-      interaction,
-      { marker: "board" }
-    );
+    expect(mocks.complete).toHaveBeenCalledWith({ marker: "board" });
   });
 
   it("replaces the status with an error when analysis fails", async () => {
@@ -139,17 +137,13 @@ describe("chess game pick button", () => {
 
     await pick.execute(interaction, ["session-id", "0"], config);
 
-    expect(mocks.updateEphemeralStatus).toHaveBeenCalledWith(
-      interaction,
-      { statusId: "status-id" },
-      { marker: "error" }
-    );
-    expect(mocks.finishButtonStatus).not.toHaveBeenCalled();
+    expect(mocks.fail).toHaveBeenCalledWith({ marker: "error" });
+    expect(mocks.complete).not.toHaveBeenCalled();
   });
 
   it("posts a fresh result when the status edit fails", async () => {
     mocks.ownedSession.mockResolvedValue(session());
-    mocks.finishButtonStatus.mockRejectedValueOnce(new Error("expired"));
+    mocks.complete.mockRejectedValueOnce(new Error("expired"));
 
     await pick.execute(interaction, ["session-id", "0"], config);
 
