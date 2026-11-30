@@ -39,16 +39,16 @@ vi.mock("./interactions/pgn.modal.js", () => ({
 vi.mock("./interactions/pick.button.js", () => ({
   default: mocks.registerHandlers("pick"),
 }));
-vi.mock("./live/live.button.js", () => ({
+vi.mock("./interactions/live.button.js", () => ({
   default: mocks.registerHandlers("live"),
 }));
-vi.mock("./live/watch.button.js", () => ({
+vi.mock("./interactions/watch.button.js", () => ({
   default: mocks.registerHandlers("watch"),
 }));
 vi.mock("./listeners/channel-delete.listener.js", () => ({
   default: mocks.registerHandlers("channel-delete"),
 }));
-vi.mock("./live/stop.button.js", () => ({
+vi.mock("./interactions/stop.button.js", () => ({
   default: mocks.registerHandlers("stop"),
 }));
 vi.mock("./services/watcher.service.js", () => ({

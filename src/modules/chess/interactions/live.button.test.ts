@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { LiveGame } from "./types.js";
+import type { LiveGame } from "#modules/chess/live/types.js";
 
 const mocks = vi.hoisted(() => ({
   replyEphemeral: vi.fn(),
@@ -14,17 +14,19 @@ const mocks = vi.hoisted(() => ({
 vi.mock("#lib/reply.js", () => ({
   replyEphemeral: mocks.replyEphemeral,
 }));
-vi.mock("../interactions/response.js", () => ({
+vi.mock("./response.js", () => ({
   respondToButton: mocks.respondToButton,
   editButtonMessage: mocks.editButtonMessage,
 }));
-vi.mock("../services/live-store.service.js", () => ({
+vi.mock("#modules/chess/services/live-store.service.js", () => ({
   default: { get: mocks.storeGet },
 }));
-vi.mock("../services/live-snapshots.service.js", () => ({
+vi.mock("#modules/chess/services/live-snapshots.service.js", () => ({
   default: { create: mocks.snapshotsCreate, get: mocks.snapshotsGet },
 }));
-vi.mock("./views.js", () => ({ liveMessage: mocks.liveMessage }));
+vi.mock("#modules/chess/live/views.js", () => ({
+  liveMessage: mocks.liveMessage,
+}));
 
 import live from "./live.button.js";
 

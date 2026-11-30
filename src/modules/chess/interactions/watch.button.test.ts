@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ChessSession } from "../types.js";
+import type { ChessSession } from "#modules/chess/types.js";
 
 const mocks = vi.hoisted(() => ({
   ownedSession: vi.fn(),
@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   replyEphemeral: vi.fn(),
 }));
 
-vi.mock("../interactions/common.js", () => ({
+vi.mock("./common.js", () => ({
   ownedSession: mocks.ownedSession,
 }));
 vi.mock("#lib/logger.js", () => ({
@@ -21,16 +21,18 @@ vi.mock("#lib/logger.js", () => ({
     error: vi.fn(),
   }),
 }));
-vi.mock("../sites/index.js", () => ({ gameFromUrl: mocks.gameFromUrl }));
-vi.mock("./watch.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./watch.js")>()),
+vi.mock("#modules/chess/sites/index.js", () => ({
+  gameFromUrl: mocks.gameFromUrl,
+}));
+vi.mock("#modules/chess/live/watch.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#modules/chess/live/watch.js")>()),
   startWatchFlow: mocks.startWatchFlow,
   reserveWatch: mocks.reserveWatch,
 }));
 vi.mock("#lib/reply.js", () => ({ replyEphemeral: mocks.replyEphemeral }));
 
+import { WatchNotSavedError } from "#modules/chess/live/watch.js";
 import watchButton from "./watch.button.js";
-import { WatchNotSavedError } from "./watch.js";
 
 const t = ((key: string) => key) as never;
 const config = { t } as never;

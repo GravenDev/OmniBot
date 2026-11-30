@@ -2,10 +2,10 @@ import { PermissionFlagsBits, type ButtonInteraction } from "discord.js";
 import { declareInteractionHandler } from "#lib/interaction.js";
 import { loggerMaker } from "#lib/logger.js";
 import { replyEphemeral } from "#lib/reply.js";
-import store from "../services/live-store.service.js";
-import watcher from "../services/watcher.service.js";
-import { editable } from "../views.js";
-import { liveMessage } from "./views.js";
+import { liveMessage } from "#modules/chess/live/views.js";
+import store from "#modules/chess/services/live-store.service.js";
+import watcher from "#modules/chess/services/watcher.service.js";
+import { editable } from "#modules/chess/views.js";
 
 const logger = loggerMaker("chess");
 

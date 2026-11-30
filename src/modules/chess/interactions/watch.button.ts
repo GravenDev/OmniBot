@@ -3,9 +3,13 @@ import type { TFunction } from "#lib/i18n.js";
 import { declareInteractionHandler } from "#lib/interaction.js";
 import { loggerMaker } from "#lib/logger.js";
 import { replyEphemeral } from "#lib/reply.js";
-import { ownedSession } from "../interactions/common.js";
-import { gameFromUrl } from "../sites/index.js";
-import { fetchErrorKey, reserveWatch, startWatchFlow } from "./watch.js";
+import {
+  fetchErrorKey,
+  reserveWatch,
+  startWatchFlow,
+} from "#modules/chess/live/watch.js";
+import { gameFromUrl } from "#modules/chess/sites/index.js";
+import { ownedSession } from "./common.js";
 
 const logger = loggerMaker("chess");
 
