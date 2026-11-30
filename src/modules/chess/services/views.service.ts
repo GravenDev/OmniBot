@@ -1,0 +1,24 @@
+import type { TFunction } from "#lib/i18n.js";
+import { declareService, type Service } from "#lib/service.js";
+import type { ChessSession } from "#modules/chess/types.js";
+import {
+  type BoardOptions,
+  type ChessMessage,
+  chessView,
+} from "#modules/chess/views.js";
+import ratingEmojis from "./rating-emojis.service.js";
+
+/** The messages of a session, drawn with the rating emojis loaded. */
+class ChessViewsService implements Service {
+  /** Renders the tab stored on the session, as `chessView` does. */
+  chessView(
+    session: ChessSession,
+    t: TFunction,
+    ephemeral = true,
+    options: BoardOptions = {}
+  ): Promise<ChessMessage> {
+    return chessView(session, t, ratingEmojis.table(), ephemeral, options);
+  }
+}
+
+export default declareService(new ChessViewsService());

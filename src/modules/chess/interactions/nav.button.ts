@@ -2,8 +2,9 @@ import type { ButtonInteraction } from "discord.js";
 import { declareInteractionHandler } from "#lib/interaction.js";
 import { replyEphemeral } from "#lib/reply.js";
 import store from "#modules/chess/services/session.service.js";
+import views from "#modules/chess/services/views.service.js";
 import type { ChessSession } from "#modules/chess/types.js";
-import { chessView, isMoveAction, movePly } from "#modules/chess/views.js";
+import { isMoveAction, movePly } from "#modules/chess/views.js";
 import { ownedSession } from "./common.js";
 import { queuedButtonEdit } from "./response.js";
 
@@ -42,7 +43,7 @@ export default declareInteractionHandler<ButtonInteraction>({
       const live = store.get(session.id);
       const patch = live && navigationPatch(action, total, live);
       if (!patch) return null;
-      return chessView(store.update(session.id, patch) ?? live, config.t);
+      return views.chessView(store.update(session.id, patch) ?? live, config.t);
     });
     if (!drawn) await replyEphemeral(interaction, config.t("error.expired"));
   },

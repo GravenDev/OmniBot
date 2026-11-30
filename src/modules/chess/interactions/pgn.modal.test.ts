@@ -43,9 +43,11 @@ vi.mock("#modules/chess/games/summary.js", () => ({
 vi.mock("#modules/chess/games/pgn.js", () => ({ parseGame: mocks.parseGame }));
 vi.mock("#modules/chess/views.js", () => ({
   analysingMessage: mocks.analysingMessage,
-  chessView: mocks.chessView,
   errorMessage: mocks.errorMessage,
   preparingMessage: mocks.preparingMessage,
+}));
+vi.mock("#modules/chess/services/views.service.js", () => ({
+  default: { chessView: mocks.chessView },
 }));
 vi.mock("./common.js", () => ({ openBoard: mocks.openBoard }));
 vi.mock("./response.js", () => ({ startDirectFlow: mocks.startDirectFlow }));

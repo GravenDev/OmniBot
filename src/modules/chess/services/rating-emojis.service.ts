@@ -108,9 +108,9 @@ export async function loadRatingEmojis(client: Client): Promise<RatingEmojis> {
 class RatingEmojisService implements Service {
   private loaded: RatingEmojis | null = null;
 
-  /** The rating's emoji, or its text badge until the emojis are loaded. */
-  get(rating: Classification): string {
-    return (this.loaded ?? TEXT_BADGES)[rating];
+  /** The ratings' emojis, or their text badges until the emojis are loaded. */
+  table(): RatingEmojis {
+    return this.loaded ?? TEXT_BADGES;
   }
 
   set(emojis: RatingEmojis): void {

@@ -5,12 +5,9 @@ import { replyEphemeral } from "#lib/reply.js";
 import { analysisErrorKey, runAnalysis } from "#modules/chess/analysis/run.js";
 import autoplay from "#modules/chess/services/autoplay.service.js";
 import store from "#modules/chess/services/session.service.js";
+import views from "#modules/chess/services/views.service.js";
 import type { ChessSession, ChessView } from "#modules/chess/types.js";
-import {
-  type ChessMessage,
-  chessView,
-  withNotice,
-} from "#modules/chess/views.js";
+import { type ChessMessage, withNotice } from "#modules/chess/views.js";
 import { ownedSession } from "./common.js";
 import { queuedButtonEdit } from "./response.js";
 
@@ -50,7 +47,7 @@ export default declareInteractionHandler<ButtonInteraction>({
         async () => {
           const live = store.get(session.id);
           if (!live) return null;
-          return chessView(
+          return views.chessView(
             store.update(live.id, patchOf(live)) ?? live,
             config.t
           );
@@ -66,7 +63,7 @@ export default declareInteractionHandler<ButtonInteraction>({
       const live = store.get(session.id);
       if (!live) return null;
       store.update(live.id, { view: "board" });
-      const current = await chessView(live, config.t);
+      const current = await views.chessView(live, config.t);
       return withNotice(current, config.t("viewer.analysing"));
     });
     if (!edit) {
@@ -81,7 +78,7 @@ export default declareInteractionHandler<ButtonInteraction>({
     } catch (error) {
       logger.error({ err: error }, "Chess analysis failed from viewer");
       await autoplay.exclusive(session.id, async () => {
-        const current = await chessView(session, config.t);
+        const current = await views.chessView(session, config.t);
         await edit(withNotice(current, config.t(analysisErrorKey(error))));
       });
       return;
@@ -93,7 +90,7 @@ export default declareInteractionHandler<ButtonInteraction>({
         // Evicted during the analysis, the session still answers this click;
         // its next one says it expired.
         if (!store.update(session.id, patch)) Object.assign(session, patch);
-        result = await chessView(session, config.t);
+        result = await views.chessView(session, config.t);
         // A refused edit fails the task: the queue then gives the play button
         // back to any autoplay it stopped.
         await edit(result);

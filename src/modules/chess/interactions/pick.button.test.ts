@@ -24,8 +24,10 @@ vi.mock("#modules/chess/analysis/run.js", async (importOriginal) => ({
 }));
 vi.mock("#modules/chess/views.js", () => ({
   analysingMessage: mocks.analysingMessage,
-  chessView: mocks.chessView,
   errorMessage: mocks.errorMessage,
+}));
+vi.mock("#modules/chess/services/views.service.js", () => ({
+  default: { chessView: mocks.chessView },
 }));
 vi.mock("./common.js", () => ({
   ownedSession: mocks.ownedSession,

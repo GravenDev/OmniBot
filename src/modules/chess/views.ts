@@ -16,7 +16,7 @@ import { pageRow } from "#lib/pagination.js";
 import { truncate } from "#lib/text.js";
 import { renderBoard } from "#modules/chess/rendering/board.js";
 import { ACCENT, ERROR_COLOR } from "#modules/chess/rendering/theme.js";
-import ratingEmojis from "#modules/chess/services/rating-emojis.service.js";
+import type { RatingEmojis } from "#modules/chess/services/rating-emojis.service.js";
 import { isLiveSource, siteOf } from "#modules/chess/sites/index.js";
 import { OUTCOME_EMOJI, playerSide } from "./ratings.js";
 import { formatTimeControl, speedOf } from "./speed.js";
@@ -450,7 +450,8 @@ async function renderSessionBoard(session: ChessSession) {
 function analysisReadout(
   session: ChessSession,
   t: TFunction,
-  analysis: GameAnalysis
+  analysis: GameAnalysis,
+  emojis: RatingEmojis
 ): string {
   const evaluation: Evaluation = analysis.evaluations[session.ply] ?? {
     type: "cp",
@@ -474,7 +475,7 @@ function analysisReadout(
   let move = t("analyse.start");
   if (san) {
     let prefix = "";
-    if (rating) prefix = `${ratingEmojis.get(rating)} `;
+    if (rating) prefix = `${emojis[rating]} `;
     move = `${prefix}${escapeMarkdown(san)}`;
   }
   return [
@@ -492,6 +493,7 @@ function boardContainer(
   session: ChessSession,
   t: TFunction,
   name: string,
+  emojis: RatingEmojis,
   analysis?: GameAnalysis
 ): ContainerBuilder {
   const white = playerName(session, "white");
@@ -508,7 +510,7 @@ function boardContainer(
   if (analysis) {
     container.addSeparatorComponents((separator) => separator.setDivider(true));
     container.addTextDisplayComponents((text) =>
-      text.setContent(analysisReadout(session, t, analysis))
+      text.setContent(analysisReadout(session, t, analysis, emojis))
     );
   }
 
@@ -519,6 +521,7 @@ function boardContainer(
 async function boardView(
   session: ChessSession,
   t: TFunction,
+  emojis: RatingEmojis,
   ephemeral: boolean,
   options: BoardOptions,
   analysis?: GameAnalysis
@@ -528,7 +531,7 @@ async function boardView(
   // The container ends with the board; the view switchers sit below it.
   return {
     components: [
-      boardContainer(session, t, name, analysis),
+      boardContainer(session, t, name, emojis, analysis),
       actionsRow(session, t, analysis ? "analyse" : "board", options),
     ],
     files: [new AttachmentBuilder(image, { name })],
@@ -540,6 +543,7 @@ async function boardView(
 export function reportMessage(
   session: ChessSession,
   t: TFunction,
+  emojis: RatingEmojis,
   ephemeral = true
 ): ChessMessage {
   const analysis = session.analysis;
@@ -550,7 +554,7 @@ export function reportMessage(
   const lines = counts.length
     ? counts.map((count) => {
         const label = t(`rating.${count.rating}`);
-        return `${ratingEmojis.get(count.rating)} ${label} · ${count.count}`;
+        return `${emojis[count.rating]} ${label} · ${count.count}`;
       })
     : [t("report.empty")];
 
@@ -589,15 +593,17 @@ export function reportMessage(
 export async function chessView(
   session: ChessSession,
   t: TFunction,
+  emojis: RatingEmojis,
   ephemeral = true,
   options: BoardOptions = {}
 ): Promise<ChessMessage> {
-  if (session.view === "report") return reportMessage(session, t, ephemeral);
+  if (session.view === "report")
+    return reportMessage(session, t, emojis, ephemeral);
   if (session.view === "board")
-    return boardView(session, t, ephemeral, options);
+    return boardView(session, t, emojis, ephemeral, options);
   const analysis = session.analysis;
   if (!analysis) throw new Error("No analysis in this session");
-  return boardView(session, t, ephemeral, options, analysis);
+  return boardView(session, t, emojis, ephemeral, options, analysis);
 }
 
 export function analysingMessage(t: TFunction): ChessMessage {

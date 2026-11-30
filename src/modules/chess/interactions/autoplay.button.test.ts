@@ -42,9 +42,8 @@ vi.mock("#modules/chess/services/session.service.js", () => ({
 vi.mock("#modules/chess/services/autoplay.service.js", () => ({
   default: { start: mocks.start },
 }));
-vi.mock("#modules/chess/views.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("#modules/chess/views.js")>()),
-  chessView: mocks.chessView,
+vi.mock("#modules/chess/services/views.service.js", () => ({
+  default: { chessView: mocks.chessView },
 }));
 vi.mock("./common.js", () => ({ ownedSession: mocks.ownedSession }));
 vi.mock("./response.js", () => ({

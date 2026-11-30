@@ -10,10 +10,10 @@ import {
 } from "#modules/chess/commands/chess.command.js";
 import { parseGame } from "#modules/chess/games/pgn.js";
 import { summaryOfGame } from "#modules/chess/games/summary.js";
+import views from "#modules/chess/services/views.service.js";
 import type { ChessMode, ChessSide } from "#modules/chess/types.js";
 import {
   analysingMessage,
-  chessView,
   errorMessage,
   preparingMessage,
 } from "#modules/chess/views.js";
@@ -62,7 +62,7 @@ export default declareInteractionHandler<ModalSubmitInteraction>({
       );
 
       if (mode === "view") {
-        await flow.complete(await chessView(session, config.t, false));
+        await flow.complete(await views.chessView(session, config.t, false));
         return;
       }
 
@@ -74,7 +74,7 @@ export default declareInteractionHandler<ModalSubmitInteraction>({
         return;
       }
 
-      await flow.complete(await chessView(session, config.t, false));
+      await flow.complete(await views.chessView(session, config.t, false));
     } catch (error) {
       logger.error({ err: error }, "Chess PGN flow failed");
       await flow.fail(errorMessage(config.t, "error.pgn"));

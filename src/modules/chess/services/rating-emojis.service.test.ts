@@ -103,9 +103,9 @@ describe("ratingEmojis.ensure", () => {
     expect(
       await ratingEmojis.ensure(client(new Error("Discord is down")))
     ).toBe(false);
-    expect(ratingEmojis.get("blunder")).toBe("??");
+    expect(ratingEmojis.table().blunder).toBe("??");
 
     expect(await ratingEmojis.ensure(client(NAMES))).toBe(true);
-    expect(ratingEmojis.get("blunder")).toBe("<:blunder:1>");
+    expect(ratingEmojis.table().blunder).toBe("<:blunder:1>");
   });
 });
