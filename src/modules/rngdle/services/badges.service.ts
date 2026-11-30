@@ -1,3 +1,4 @@
+import { USER_AGENT } from "#lib/http.js";
 import { loggerMaker } from "#lib/logger.js";
 import { declareService, type Service } from "#lib/service.js";
 import {
@@ -8,7 +9,6 @@ import {
 const logger = loggerMaker("rngdle");
 
 const BADGES_URL = "https://rng.cubityfir.st/api";
-const USER_AGENT = "OmniBot (+https://github.com/GravenDev/OmniBot)";
 const REQUEST_TIMEOUT_MS = 5_000;
 const CACHE_SIZE = 500;
 
