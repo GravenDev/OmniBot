@@ -15,12 +15,12 @@ import {
   messageText,
   silenceLogs,
 } from "#lib/testing.js";
+import en from "#modules/seniority/i18n/en.json" with { type: "json" };
+import fr from "#modules/seniority/i18n/fr.json" with { type: "json" };
 import {
   seniorityConfigSchema,
   type SeniorityConfigSchema,
 } from "#modules/seniority/seniority.config.js";
-import en from "../i18n/en.json" with { type: "json" };
-import fr from "../i18n/fr.json" with { type: "json" };
 
 const state = vi.hoisted(() => ({ lastDay: vi.fn(), claimDay: vi.fn() }));
 vi.mock("./state.service.js", () => ({ default: state }));

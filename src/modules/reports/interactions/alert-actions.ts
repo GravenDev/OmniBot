@@ -28,10 +28,10 @@ import {
   targetRankOf,
   type Sanction,
 } from "#modules/reports/moderation.js";
-import type { ReportsConfigSchema } from "../reports.config.js";
-import reportService from "../services/report.service.js";
-import sanctions from "../services/sanctions.service.js";
-import store, { type Report } from "../services/store.service.js";
+import type { ReportsConfigSchema } from "#modules/reports/reports.config.js";
+import reportService from "#modules/reports/services/report.service.js";
+import sanctions from "#modules/reports/services/sanctions.service.js";
+import store, { type Report } from "#modules/reports/services/store.service.js";
 
 const logger = loggerMaker("reports");
 

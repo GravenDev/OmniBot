@@ -1,7 +1,7 @@
 import { declareEventListener } from "#lib/listener.js";
 import { loggerMaker } from "#lib/logger.js";
-import type { BirthdayConfigSchema } from "../birthday.config.js";
-import birthdayService from "../services/birthday.service.js";
+import type { BirthdayConfigSchema } from "#modules/birthday/birthday.config.js";
+import birthdayService from "#modules/birthday/services/birthday.service.js";
 
 const logger = loggerMaker("birthday");
 

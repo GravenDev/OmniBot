@@ -1,11 +1,13 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeTestConfig, silenceLogs } from "#lib/testing.js";
-import { reportsConfigSchema } from "../reports.config.js";
+import { reportsConfigSchema } from "#modules/reports/reports.config.js";
 
 vi.mock("#lib/database.js", () => ({ default: {}, Prisma: {} }));
 
 const report = vi.hoisted(() => vi.fn(async () => "created"));
-vi.mock("../services/report.service.js", () => ({ default: { report } }));
+vi.mock("#modules/reports/services/report.service.js", () => ({
+  default: { report },
+}));
 
 const { default: listener } = await import("./reaction-add.listener.js");
 

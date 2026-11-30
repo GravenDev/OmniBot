@@ -1,7 +1,7 @@
 import { DiscordAPIError } from "discord.js";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { initTestI18n, makeTestConfig, silenceLogs } from "#lib/testing.js";
-import { reportsConfigSchema } from "../reports.config.js";
+import { reportsConfigSchema } from "#modules/reports/reports.config.js";
 import type { MessageSnapshot } from "./store.service.js";
 
 vi.mock("#lib/database.js", () => ({ default: {}, Prisma: {} }));

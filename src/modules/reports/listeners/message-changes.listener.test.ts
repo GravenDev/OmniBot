@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("#lib/database.js", () => ({ default: {}, Prisma: {} }));
 
 const messagesDeleted = vi.hoisted(() => vi.fn(async () => {}));
-vi.mock("../services/report.service.js", () => ({
+vi.mock("#modules/reports/services/report.service.js", () => ({
   default: { messagesDeleted },
 }));
 

@@ -2,12 +2,14 @@ import { DiscordAPIError, RESTJSONErrorCodes } from "discord.js";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { SearchNotReadyError } from "#lib/discord-polyfills/guild-message-search.js";
 import { initTestI18n, makeTestConfig, silenceLogs } from "#lib/testing.js";
-import en from "../i18n/en.json" with { type: "json" };
-import fr from "../i18n/fr.json" with { type: "json" };
-import { seniorityConfigSchema } from "../seniority.config.js";
+import en from "#modules/seniority/i18n/en.json" with { type: "json" };
+import fr from "#modules/seniority/i18n/fr.json" with { type: "json" };
+import { seniorityConfigSchema } from "#modules/seniority/seniority.config.js";
 
 const overrides = vi.hoisted(() => ({ recompute: vi.fn() }));
-vi.mock("../services/overrides.service.js", () => ({ default: overrides }));
+vi.mock("#modules/seniority/services/overrides.service.js", () => ({
+  default: overrides,
+}));
 
 const { default: command } = await import("./seniority-admin.command.js");
 

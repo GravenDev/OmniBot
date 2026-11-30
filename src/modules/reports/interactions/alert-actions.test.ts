@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { initTestI18n, makeTestConfig, silenceLogs } from "#lib/testing.js";
-import { reportsConfigSchema } from "../reports.config.js";
+import { reportsConfigSchema } from "#modules/reports/reports.config.js";
 
 vi.mock("#lib/database.js", () => ({ default: {}, Prisma: {} }));
 
@@ -29,8 +29,12 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock("../services/store.service.js", () => ({ default: mocks.store }));
-vi.mock("../services/report.service.js", () => ({ default: mocks.service }));
+vi.mock("#modules/reports/services/store.service.js", () => ({
+  default: mocks.store,
+}));
+vi.mock("#modules/reports/services/report.service.js", () => ({
+  default: mocks.service,
+}));
 
 const { alertButtonHandlers } = await import("./alert-actions.js");
 

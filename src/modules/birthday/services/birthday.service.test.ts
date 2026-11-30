@@ -1,8 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createT } from "#lib/i18n.js";
 import { initTestI18n } from "#lib/testing.js";
-import en from "../i18n/en.json" with { type: "json" };
-import fr from "../i18n/fr.json" with { type: "json" };
+import en from "#modules/birthday/i18n/en.json" with { type: "json" };
+import fr from "#modules/birthday/i18n/fr.json" with { type: "json" };
 
 const count = vi.hoisted(() => vi.fn());
 vi.mock("#lib/database.js", () => ({ default: { birthday: { count } } }));

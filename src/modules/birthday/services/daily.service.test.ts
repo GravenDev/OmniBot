@@ -18,8 +18,8 @@ import {
   birthdayConfigSchema,
   type BirthdayConfigSchema,
 } from "#modules/birthday/birthday.config.js";
-import en from "../i18n/en.json" with { type: "json" };
-import fr from "../i18n/fr.json" with { type: "json" };
+import en from "#modules/birthday/i18n/en.json" with { type: "json" };
+import fr from "#modules/birthday/i18n/fr.json" with { type: "json" };
 
 const service = vi.hoisted(() => ({
   claimDay: vi.fn(),
