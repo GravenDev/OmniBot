@@ -630,6 +630,29 @@ describe("trendCard", () => {
         )
     );
 
+  it("shows the best and worst rolls, dated without the year", async () => {
+    serve([daysAgo(1, 300), daysAgo(2, 100)]);
+
+    await views.trendCard(
+      context,
+      { ...account, guildId: context.guildId },
+      30,
+      now
+    );
+
+    expect(rendered().best).toEqual(
+      expect.objectContaining({
+        number: 300,
+        score: 300,
+        tier: expect.any(String),
+        dateText: expect.not.stringContaining("2026"),
+      })
+    );
+    expect(rendered().worst).toEqual(
+      expect.objectContaining({ number: 100, score: 100 })
+    );
+  });
+
   it("returns null without a roll in the period", async () => {
     serve([daysAgo(40, 100)]);
 
@@ -753,6 +776,18 @@ describe("profileCard", () => {
 
       expect(vi.mocked(renderProfile)).toHaveBeenLastCalledWith(
         expect.objectContaining({ currentStreak: 2, bestStreak: 3 }),
+        expect.anything()
+      );
+      // The profile dates its rolls with the year.
+      expect(vi.mocked(renderProfile)).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          best: expect.objectContaining({
+            number: 1,
+            score: 100,
+            tier: expect.any(String),
+            dateText: expect.stringContaining("2026"),
+          }),
+        }),
         expect.anything()
       );
     } finally {

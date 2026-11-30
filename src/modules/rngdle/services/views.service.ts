@@ -44,13 +44,18 @@ import {
   renderVersus,
   type VersusPlayer,
 } from "#modules/rngdle/rendering/versus.js";
-import { TIERS, type Tier } from "#modules/rngdle/scoring/score-table.js";
+import {
+  TIERS,
+  type ScoreTable,
+  type Tier,
+} from "#modules/rngdle/scoring/score-table.js";
 import {
   byBestRoll,
   computeRanking,
   computeRollStats,
   computeServerStats,
   computeStreaks,
+  type RollSummary,
 } from "#modules/rngdle/scoring/stats.js";
 import {
   computeVersus,
@@ -99,6 +104,20 @@ async function guildIcon(context: ViewContext): Promise<Image | null> {
     context.client.guilds.cache.get(context.guildId) ??
     (await context.client.guilds.fetch(context.guildId).catch(() => null));
   return fetchImage(guild?.iconURL({ extension: "png", size: 128 }) ?? null);
+}
+
+/** A roll as the profile and trend cards show it, dated with `formatDate`. */
+function rollView(
+  table: ScoreTable,
+  formatDate: Intl.DateTimeFormat,
+  roll: RollSummary
+) {
+  return {
+    number: roll.number,
+    score: roll.score,
+    tier: table.tierOf(roll.score),
+    dateText: formatDate.format(roll.rolledAt),
+  };
 }
 
 class RngdleViews implements Service {
@@ -333,12 +352,7 @@ class RngdleViews implements Service {
         year: "numeric",
         timeZone: "UTC",
       });
-      const toRoll = (roll: typeof stats.best) => ({
-        number: roll.number,
-        score: roll.score,
-        tier: table.tierOf(roll.score),
-        dateText: formatDate.format(roll.rolledAt),
-      });
+      const toRoll = (roll: RollSummary) => rollView(table, formatDate, roll);
 
       return renderProfile(
         {
@@ -482,7 +496,7 @@ class RngdleViews implements Service {
       });
       const pins = rolls.flatMap((roll) => {
         const tier = table.tierOf(roll.score);
-        return TIMELINE_TIERS.some((shown) => shown === tier)
+        return (TIMELINE_TIERS as readonly string[]).includes(tier)
           ? [
               {
                 at: roll.rolledAt,
@@ -547,12 +561,7 @@ class RngdleViews implements Service {
         month: "short",
         timeZone: "UTC",
       });
-      const toRoll = (roll: typeof stats.best) => ({
-        number: roll.number,
-        score: roll.score,
-        tier: table.tierOf(roll.score),
-        dateText: formatDate.format(roll.rolledAt),
-      });
+      const toRoll = (roll: RollSummary) => rollView(table, formatDate, roll);
       const trendRolls = period.map((roll) => ({
         rolledAt: roll.rolledAt,
         percent: table.percentOf(roll.score),
