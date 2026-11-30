@@ -9,9 +9,8 @@ import {
 } from "#modules/chess/commands/chess.command.js";
 import { parseGame } from "#modules/chess/games/pgn.js";
 import { summaryOfGame } from "#modules/chess/games/summary.js";
-import {
+import analyses, {
   analysisErrorKey,
-  runAnalysis,
 } from "#modules/chess/services/analyses.service.js";
 import views from "#modules/chess/services/views.service.js";
 import type { ChessMode, ChessSide } from "#modules/chess/types.js";
@@ -70,7 +69,7 @@ export default declareInteractionHandler<ModalSubmitInteraction>({
       }
 
       try {
-        await runAnalysis(session);
+        await analyses.run(session);
       } catch (error) {
         logger.error({ err: error }, "Chess analysis failed on PGN game");
         await flow.fail(errorMessage(config.t, analysisErrorKey(error)));

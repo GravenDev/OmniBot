@@ -2,9 +2,8 @@ import type { ButtonInteraction } from "discord.js";
 import { declareInteractionHandler } from "#lib/interaction.js";
 import { loggerMaker } from "#lib/logger.js";
 import { replyEphemeral } from "#lib/reply.js";
-import {
+import analyses, {
   analysisErrorKey,
-  runAnalysis,
 } from "#modules/chess/services/analyses.service.js";
 import views from "#modules/chess/services/views.service.js";
 import { analysingMessage, errorMessage } from "#modules/chess/views.js";
@@ -48,7 +47,7 @@ export default declareInteractionHandler<ButtonInteraction>({
       analysingMessage(config.t)
     );
     try {
-      await runAnalysis(session);
+      await analyses.run(session);
     } catch (error) {
       logger.error(
         { err: error },

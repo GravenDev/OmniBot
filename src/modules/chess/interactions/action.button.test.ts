@@ -22,7 +22,7 @@ const mocks = vi.hoisted(() => {
       notice: content,
     })),
     replyEphemeral: vi.fn(),
-    runAnalysis: vi.fn(async () => undefined),
+    analysesRun: vi.fn(async () => undefined),
     exclusive: vi.fn(),
     queued: false,
   };
@@ -52,7 +52,7 @@ vi.mock(
     ...(await importOriginal<
       typeof import("#modules/chess/services/analyses.service.js")
     >()),
-    runAnalysis: mocks.runAnalysis,
+    default: { run: mocks.analysesRun },
   })
 );
 
@@ -169,7 +169,7 @@ describe("chess action buttons", () => {
   it("shows a failed analysis in the board's edit queue", async () => {
     current = session({ view: "board" });
     mocks.ownedSession.mockResolvedValue(current);
-    mocks.runAnalysis.mockRejectedValueOnce(new Error("boom"));
+    mocks.analysesRun.mockRejectedValueOnce(new Error("boom"));
     const queued: boolean[] = [];
     mocks.edit.mockImplementation(async () => {
       queued.push(mocks.queued);
@@ -258,7 +258,7 @@ describe("chess action buttons", () => {
 
     await action.execute({} as never, ["session-id", "report"], config);
 
-    expect(mocks.runAnalysis).toHaveBeenCalledWith(current);
+    expect(mocks.analysesRun).toHaveBeenCalledWith(current);
     expect(mocks.beginButtonEdit).toHaveBeenCalledWith({});
     expect(mocks.replyEphemeral).not.toHaveBeenCalled();
     expect(mocks.edit.mock.calls.map(([message]) => message)).toEqual([
@@ -278,7 +278,7 @@ describe("chess action buttons", () => {
       { marker: "board" },
       "viewer.analysing"
     );
-    expect(mocks.runAnalysis).toHaveBeenCalledWith(current);
+    expect(mocks.analysesRun).toHaveBeenCalledWith(current);
     expect(mocks.edit.mock.calls.map(([message]) => message)).toEqual([
       { marker: "board", notice: "viewer.analysing" },
       { marker: "analyse" },
@@ -288,7 +288,7 @@ describe("chess action buttons", () => {
   it("edits the same message with an error when analysis fails", async () => {
     current = session({ view: "board" });
     mocks.ownedSession.mockResolvedValue(current);
-    mocks.runAnalysis.mockRejectedValueOnce(new Error("boom"));
+    mocks.analysesRun.mockRejectedValueOnce(new Error("boom"));
 
     await action.execute({} as never, ["session-id", "analyse"], config);
 
