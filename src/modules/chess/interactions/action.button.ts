@@ -2,9 +2,8 @@ import type { ButtonInteraction } from "discord.js";
 import { declareInteractionHandler } from "#lib/interaction.js";
 import { loggerMaker } from "#lib/logger.js";
 import { replyEphemeral } from "#lib/reply.js";
-import {
+import analyses, {
   analysisErrorKey,
-  runAnalysis,
 } from "#modules/chess/services/analyses.service.js";
 import autoplay from "#modules/chess/services/autoplay.service.js";
 import store from "#modules/chess/services/session.service.js";
@@ -77,7 +76,7 @@ export default declareInteractionHandler<ButtonInteraction>({
     // The game stays playable meanwhile: whatever the outcome, its redraw
     // below stops an autoplay started since, after the ply in flight.
     try {
-      await runAnalysis(session);
+      await analyses.run(session);
     } catch (error) {
       logger.error({ err: error }, "Chess analysis failed from viewer");
       await autoplay.exclusive(session.id, async () => {

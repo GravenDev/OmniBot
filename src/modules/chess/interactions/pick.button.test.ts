@@ -7,7 +7,7 @@ silenceLogs();
 const mocks = vi.hoisted(() => ({
   ownedSession: vi.fn(),
   openGame: vi.fn(),
-  runAnalysis: vi.fn(async () => undefined),
+  analysesRun: vi.fn(async () => undefined),
   analysingMessage: vi.fn(() => ({ marker: "analysing" })),
   chessView: vi.fn(async () => ({ marker: "board" })),
   errorMessage: vi.fn(() => ({ marker: "error" })),
@@ -24,7 +24,7 @@ vi.mock(
     ...(await importOriginal<
       typeof import("#modules/chess/services/analyses.service.js")
     >()),
-    runAnalysis: mocks.runAnalysis,
+    default: { run: mocks.analysesRun },
   })
 );
 vi.mock("#modules/chess/views.js", () => ({
@@ -92,7 +92,7 @@ describe("chess game pick button", () => {
     // A direct refusal is plain ephemeral text, like the other modules'.
     expect(mocks.replyEphemeral).toHaveBeenCalledWith(interaction, "error.pgn");
     expect(reply).not.toHaveBeenCalled();
-    expect(mocks.runAnalysis).not.toHaveBeenCalled();
+    expect(mocks.analysesRun).not.toHaveBeenCalled();
   });
 
   it("answers an invalid choice as such, not as a bad PGN", async () => {
@@ -116,7 +116,7 @@ describe("chess game pick button", () => {
     expect(mocks.respondToButton).toHaveBeenCalledWith(interaction, {
       marker: "board",
     });
-    expect(mocks.runAnalysis).not.toHaveBeenCalled();
+    expect(mocks.analysesRun).not.toHaveBeenCalled();
   });
 
   it("runs the analysis and finishes the status", async () => {
@@ -132,7 +132,7 @@ describe("chess game pick button", () => {
       marker: "analysing",
     });
     // The analysis runs on the board's own session, never on the list's.
-    expect(mocks.runAnalysis).toHaveBeenCalledWith(
+    expect(mocks.analysesRun).toHaveBeenCalledWith(
       expect.objectContaining({ id: "board-id" })
     );
     expect(mocks.complete).toHaveBeenCalledWith({ marker: "board" });
@@ -140,7 +140,7 @@ describe("chess game pick button", () => {
 
   it("replaces the status with an error when analysis fails", async () => {
     mocks.ownedSession.mockResolvedValue(session());
-    mocks.runAnalysis.mockRejectedValueOnce(new Error("boom"));
+    mocks.analysesRun.mockRejectedValueOnce(new Error("boom"));
 
     await pick.execute(interaction, ["session-id", "0"], config);
 
@@ -169,7 +169,7 @@ describe("chess game pick button", () => {
     const { AnalysisBusyError } =
       await import("#modules/chess/services/engines.service.js");
     mocks.ownedSession.mockResolvedValue(session());
-    mocks.runAnalysis.mockRejectedValueOnce(new AnalysisBusyError());
+    mocks.analysesRun.mockRejectedValueOnce(new AnalysisBusyError());
 
     await pick.execute(interaction, ["session-id", "0"], config);
 

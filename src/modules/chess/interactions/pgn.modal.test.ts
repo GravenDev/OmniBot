@@ -10,7 +10,7 @@ const flow = {
 
 const mocks = vi.hoisted(() => ({
   replyEphemeral: vi.fn(),
-  runAnalysis: vi.fn(async () => undefined),
+  analysesRun: vi.fn(async () => undefined),
   parseGame: vi.fn(() => ({ steps: [] })),
   gameSummary: vi.fn(() => ({ id: "pgn-game", pgn: "1. e4 *" })),
   openBoard: vi.fn(() => ({
@@ -35,7 +35,7 @@ vi.mock(
     ...(await importOriginal<
       typeof import("#modules/chess/services/analyses.service.js")
     >()),
-    runAnalysis: mocks.runAnalysis,
+    default: { run: mocks.analysesRun },
   })
 );
 vi.mock("#modules/chess/commands/chess.command.js", () => ({
@@ -70,7 +70,7 @@ describe("chess PGN modal", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.gameSummary.mockReturnValue({ id: "pgn-game", pgn: "1. e4 *" });
-    mocks.runAnalysis.mockResolvedValue(undefined);
+    mocks.analysesRun.mockResolvedValue(undefined);
     mocks.startDirectFlow.mockResolvedValue(flow);
     mocks.parseGame.mockReturnValue({ steps: [] });
     mocks.openBoard.mockReturnValue({
@@ -103,7 +103,7 @@ describe("chess PGN modal", () => {
     await modal.execute(interaction, ["view", "white"], config);
 
     expect(mocks.preparingMessage).toHaveBeenCalled();
-    expect(mocks.runAnalysis).not.toHaveBeenCalled();
+    expect(mocks.analysesRun).not.toHaveBeenCalled();
     expect(flow.complete).toHaveBeenCalledWith({ marker: "board" });
   });
 
@@ -116,7 +116,7 @@ describe("chess PGN modal", () => {
       expect.objectContaining({ id: "pgn-game" }),
       { steps: [] }
     );
-    expect(mocks.runAnalysis).toHaveBeenCalled();
+    expect(mocks.analysesRun).toHaveBeenCalled();
     expect(flow.complete).toHaveBeenCalledWith({ marker: "board" });
   });
 
@@ -131,7 +131,7 @@ describe("chess PGN modal", () => {
   });
 
   it("fails the flow when analysis throws", async () => {
-    mocks.runAnalysis.mockRejectedValueOnce(new Error("boom"));
+    mocks.analysesRun.mockRejectedValueOnce(new Error("boom"));
 
     await modal.execute(interaction, ["analyse", "white"], config);
 
