@@ -38,7 +38,11 @@ vi.mock("./sync.service.js", () => ({
   default: { refreshAccount: mocks.refreshAccount },
 }));
 
-import { answerShare, computeHighlights, pruneCards } from "./share-cards.js";
+import {
+  answerShare,
+  computeHighlights,
+  pruneCards,
+} from "./share-cards.service.js";
 
 const ACCOUNT = { guildId: "g1", userId: "u1", username: "Alice" };
 const NOW = new Date("2026-10-22T12:00:00Z");
