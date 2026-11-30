@@ -30,8 +30,6 @@ export interface MoveStream {
 /** What the module asks of a chess site: the rest never names one. */
 export interface ChessSite {
   readonly id: LiveSource;
-  /** The site's name, as the game list shows it. */
-  readonly name: string;
   /**
    * The game a page URL names, null for another site's page; throws for a
    * page of this site that is no game.
