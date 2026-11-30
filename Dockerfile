@@ -65,12 +65,14 @@ RUN --network=none pnpm build
 # The generated Prisma client is TypeScript under src/, so tsc already emitted
 # it. Type declarations are dropped (useless at runtime); .js.map files are kept
 # so that production stack traces stay readable.
-RUN set -eux; \
-    find dist \( -name '*.d.ts' -o -name '*.d.ts.map' \) -delete; \
-    cd src; \
-    find . -type f \( -name '*.json' -o -path '*/assets/*' \) \
-      -not -path './prisma/*' -not -path './generated/*' \
-      -exec sh -c 'mkdir -p "/app/dist/$(dirname "$1")" && cp "$1" "/app/dist/$1"' _ {} \;
+RUN <<SCRIPT
+set -eux
+find dist \( -name '*.d.ts' -o -name '*.d.ts.map' \) -delete
+cd src
+find . -type f \( -name '*.json' -o -path '*/assets/*' \) \
+  -not -path './prisma/*' -not -path './generated/*' \
+  -exec sh -c 'mkdir -p "/app/dist/$(dirname "$1")" && cp "$1" "/app/dist/$1"' _ {} \;
+SCRIPT
 
 # --- prod-deps: runtime dependency tree only ------------------------------
 FROM base AS prod-deps
