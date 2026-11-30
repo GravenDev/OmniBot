@@ -99,9 +99,9 @@ RUN rm -r /usr/local/lib/node_modules \
  && rm /usr/local/bin/npm /usr/local/bin/npx
 
 WORKDIR /app
-COPY --from=migrator-deps /migrator ./
-COPY prisma.config.ts ./
-COPY src/prisma ./src/prisma
+COPY --link --from=migrator-deps /migrator ./
+COPY --link prisma.config.ts ./
+COPY --link src/prisma ./src/prisma
 
 USER node
 
@@ -129,10 +129,12 @@ WORKDIR /app
 
 # `#*` subpath imports resolve through package.json; the `development`
 # condition is deliberately NOT enabled, so they map to ./dist/*.
-COPY --chown=root:root package.json ./
-COPY --chown=root:root bootstrap ./bootstrap
-COPY --from=prod-deps --chown=root:root /app/node_modules ./node_modules
-COPY --from=build --chown=root:root /app/dist ./dist
+# --link, here and in the migrator: these layers do not sit on the base
+# image's, so a new Node image rebuilds and pushes the base layers alone.
+COPY --link --chown=root:root package.json ./
+COPY --link --chown=root:root bootstrap ./bootstrap
+COPY --link --from=prod-deps --chown=root:root /app/node_modules ./node_modules
+COPY --link --from=build --chown=root:root /app/dist ./dist
 
 # Everything is owned by root and read-only for the unprivileged runtime user.
 USER omnibot
