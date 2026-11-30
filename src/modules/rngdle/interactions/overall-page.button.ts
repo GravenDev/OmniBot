@@ -12,7 +12,7 @@ import {
   periodText,
   type Period,
   type ViewContext,
-} from "#modules/rngdle/services/views.js";
+} from "#modules/rngdle/services/views.service.js";
 
 const CUSTOM_ID = "rngdle-overall";
 

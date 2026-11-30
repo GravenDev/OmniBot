@@ -42,7 +42,7 @@ vi.mock("#lib/logger.js", () => {
   };
   return { loggerMaker: () => logger };
 });
-vi.mock("./services/views.js", () => ({
+vi.mock("./services/views.service.js", () => ({
   dailyLeaderboard: async () => ({
     image: Buffer.from("png"),
     winnerIds: ["winner"],

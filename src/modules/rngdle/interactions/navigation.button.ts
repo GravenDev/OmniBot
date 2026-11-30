@@ -19,7 +19,7 @@ import {
   TREND_DEFAULT_DAYS,
   trendCard,
   type ViewContext,
-} from "#modules/rngdle/services/views.js";
+} from "#modules/rngdle/services/views.service.js";
 import { overallPageMessage, type Visibility } from "./overall-page.button.js";
 
 const CUSTOM_ID = "rngdle-nav";
