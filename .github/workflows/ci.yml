@@ -267,10 +267,36 @@ jobs:
 
   docker:
     runs-on: blacksmith-2vcpu-ubuntu-2604
-    permissions: *read-only
+    permissions:
+      contents: read
+      pull-requests: read # the files a pull request changes (workflow-pins)
 
     steps:
       - *checkout
+      # Whether the pull request changes the workflows that pin the release's
+      # actions and Trivy (ci.yml, trivy.yml): only then does trying them
+      # tell anything, the other pull requests running the same versions as
+      # master. A step rather than a `paths` filter, which would leave a
+      # required check pending on every other pull request; the steps it
+      # gates are skipped, and the job passes. When the list cannot be read,
+      # the checks run.
+      - &workflow-pins
+        name: Look for a change to the pinned workflows
+        id: pins
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if ! files=$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename'); then
+            echo "::warning::Could not list the changed files: running the checks"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          elif grep -qxE '\.github/workflows/(ci|trivy)\.yml' <<< "$files"; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
       - &setup-buildx
         name: Setup Blacksmith Builder
         uses: useblacksmith/setup-docker-builder@9657a6e02ca6445e6d6ce5ffaf370f4828dea50d # v2.4.0
@@ -314,6 +340,21 @@ jobs:
           set -e
           echo "$out"
           echo "$out" | grep -q TokenInvalid
+      # The trivy-action and the Trivy version of trivy.yml, run on the image
+      # just built when a pull request changes them: an update to either runs
+      # here before it reaches the weekly scan. The report is written to a
+      # file and left there. A public repository's logs and artifacts are
+      # readable by anyone (see trivy.yml), and this job holds no
+      # security-events permission to upload it.
+      - name: Exercise the Trivy scan
+        if: steps.pins.outputs.changed == 'true'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.76.2
+          image-ref: omnibot:ci
+          ignore-unfixed: true
+          format: sarif
+          output: trivy.sarif
 
   # Publishing lives in this workflow rather than its own so it can depend on the
   # checks: a separate workflow triggered by the same tag would run *beside*
