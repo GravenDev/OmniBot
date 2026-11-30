@@ -156,7 +156,7 @@ import { defineModule } from "#lib/module.js";
 import { declareService } from "#lib/service.js";
 ```
 
-Same-directory imports stay relative:
+Imports into the module's own folder and below stay relative; anything else goes through `#…`, never `../`:
 
 ```typescript
 import myCommand from "./commands/my-command.command.js";

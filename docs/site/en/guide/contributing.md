@@ -89,8 +89,9 @@ fix(core): resolve permission check race condition
 
 ### Imports
 
-- Cross-directory: use `#` subpath imports (`#lib/config.js`, `#core/...`)
-- Same-directory: use relative imports (`./file.js`)
+- Cross-directory: use `#` subpath imports (`#lib/config.js`, `#core/...`, `#modules/<module>/...`)
+- Same directory or below: use relative imports (`./file.js`, `./commands/x.command.js`)
+- Never `../`: the lint refuses it in `src/`, in `vi.mock` paths too
 - Always include the `.js` extension (NodeNext)
 
 ### Naming

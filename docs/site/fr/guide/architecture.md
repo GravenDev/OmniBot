@@ -143,7 +143,7 @@ Le système de configuration comporte plusieurs couches :
 Contrairement aux modules, **les services ne sont pas auto-découverts**. Un service est une classe dont l'instance est déclarée avec `declareService()` et exportée par défaut (voir [Services](./services)). Vous importez cette instance directement là où vous en avez besoin :
 
 ```typescript
-import threadCreatorService from "../services/thread-creator.service.js";
+import threadCreatorService from "#modules/thread-creator/services/thread-creator.service.js";
 ```
 
 Cela garde la couche service simple : ni conteneur, ni injection de dépendances.

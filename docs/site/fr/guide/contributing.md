@@ -89,8 +89,9 @@ fix(core): résoudre la condition de course dans la vérification des permission
 
 ### Imports
 
-- Entre répertoires : utilisez les subpath imports `#` (`#lib/config.js`, `#core/...`)
-- Même répertoire : utilisez les imports relatifs (`./fichier.js`)
+- Entre répertoires : utilisez les subpath imports `#` (`#lib/config.js`, `#core/...`, `#modules/<module>/...`)
+- Même répertoire ou en dessous : utilisez les imports relatifs (`./fichier.js`, `./commands/x.command.js`)
+- Jamais `../` : le lint le refuse dans `src/`, chemins de `vi.mock` compris
 - Incluez toujours l'extension `.js` (NodeNext)
 
 ### Nommage

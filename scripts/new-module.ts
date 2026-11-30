@@ -54,7 +54,7 @@ export type __PASCAL__ConfigSchema = typeof __CAMEL__ConfigSchema;
 
 const COMMAND_TS = `import { MessageFlags, SlashCommandBuilder } from "discord.js";
 import { declareCommand } from "#lib/command.js";
-import type { __PASCAL__ConfigSchema } from "../__ID__.config.js";
+import type { __PASCAL__ConfigSchema } from "#modules/__ID__/__ID__.config.js";
 
 // Command names are matched first-come-first-served across ALL modules:
 // always prefix with your module id.
@@ -74,7 +74,7 @@ export default declareCommand<__PASCAL__ConfigSchema>({
 const LISTENER_TS = `import { ChannelType } from "discord.js";
 import { declareEventListener } from "#lib/listener.js";
 import logger from "#lib/logger.js";
-import type { __PASCAL__ConfigSchema } from "../__ID__.config.js";
+import type { __PASCAL__ConfigSchema } from "#modules/__ID__/__ID__.config.js";
 
 export default declareEventListener<"messageCreate", __PASCAL__ConfigSchema>({
   eventType: "messageCreate",

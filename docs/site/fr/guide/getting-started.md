@@ -156,7 +156,7 @@ import { defineModule } from "#lib/module.js";
 import { declareService } from "#lib/service.js";
 ```
 
-Les imports dans le même répertoire restent relatifs :
+Les imports vers le dossier du module et ses sous-dossiers restent relatifs ; tout le reste passe par `#…`, jamais par `../` :
 
 ```typescript
 import maCommande from "./commands/ma-commande.command.js";
