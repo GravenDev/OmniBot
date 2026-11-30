@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { RateLimitedError } from "#modules/chess/services/site-requests.service.js";
-import chesscom from "./index.js";
+import chesscom from "./chesscom.service.js";
+import { RateLimitedError } from "./site-requests.service.js";
 
 const fetchMock = vi.fn<typeof fetch>();
 

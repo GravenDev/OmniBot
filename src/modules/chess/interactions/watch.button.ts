@@ -3,10 +3,10 @@ import type { TFunction } from "#lib/i18n.js";
 import { declareInteractionHandler } from "#lib/interaction.js";
 import { loggerMaker } from "#lib/logger.js";
 import { replyEphemeral } from "#lib/reply.js";
+import { gameFromUrl } from "#modules/chess/services/sites.service.js";
 import watches, {
   fetchErrorKey,
 } from "#modules/chess/services/watches.service.js";
-import { gameFromUrl } from "#modules/chess/sites/index.js";
 import { ownedSession } from "./common.js";
 
 const logger = loggerMaker("chess");

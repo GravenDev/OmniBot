@@ -1,10 +1,14 @@
 import { gameSummaryFromPgn } from "#modules/chess/games/summary.js";
 import type { LiveSnapshot, LiveSource } from "#modules/chess/live/types.js";
-import chesscom from "#modules/chess/sites/chesscom/index.js";
-import lichess from "#modules/chess/sites/lichess/index.js";
+import type {
+  ChessSite,
+  MoveStream,
+  ParsedGameUrl,
+} from "#modules/chess/sites/types.js";
+import { gameUrl } from "#modules/chess/sites/url.js";
 import type { GameSummary } from "#modules/chess/types.js";
-import type { ChessSite, MoveStream, ParsedGameUrl } from "./types.js";
-import { gameUrl } from "./url.js";
+import chesscom from "./chesscom.service.js";
+import lichess from "./lichess.service.js";
 
 const SITES = { lichess, chesscom } satisfies Record<LiveSource, ChessSite>;
 

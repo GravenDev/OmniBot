@@ -17,15 +17,15 @@ import { loggerMaker } from "#lib/logger.js";
 import { replyEphemeral } from "#lib/reply.js";
 import type { LiveSource } from "#modules/chess/live/types.js";
 import store from "#modules/chess/services/session.service.js";
-import watches, {
-  fetchErrorKey,
-} from "#modules/chess/services/watches.service.js";
 import {
   fetchGameFromUrl,
   gameFromUrl,
   isLiveSource,
   siteOf,
-} from "#modules/chess/sites/index.js";
+} from "#modules/chess/services/sites.service.js";
+import watches, {
+  fetchErrorKey,
+} from "#modules/chess/services/watches.service.js";
 import type {
   ChessMode,
   ChessSide,

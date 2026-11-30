@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import chesscom from "#modules/chess/sites/chesscom/index.js";
-import lichess from "#modules/chess/sites/lichess/index.js";
-import { fetchGameFromUrl, siteOf } from "./index.js";
-import { GAME_WINDOW_DAYS, MAX_GAMES } from "./listing.js";
+import { GAME_WINDOW_DAYS, MAX_GAMES } from "#modules/chess/sites/listing.js";
+import chesscom from "./chesscom.service.js";
+import lichess from "./lichess.service.js";
+import { fetchGameFromUrl, siteOf } from "./sites.service.js";
 
 const NOW = new Date("2026-11-25T12:00:00Z");
 const DAY_MS = 24 * 60 * 60 * 1000;

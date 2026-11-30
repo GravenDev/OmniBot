@@ -7,9 +7,7 @@ import {
 import { uciMoves } from "#modules/chess/live/moves.js";
 import { pollInterval } from "#modules/chess/live/polling.js";
 import type { LiveSnapshot } from "#modules/chess/live/types.js";
-import requests, {
-  RateLimitedError,
-} from "#modules/chess/services/site-requests.service.js";
+import { decodeTcn } from "#modules/chess/sites/chesscom/tcn.js";
 import {
   asObject,
   asString,
@@ -25,7 +23,7 @@ import type {
 import { gameUrl, pathSegments } from "#modules/chess/sites/url.js";
 import { speedOf } from "#modules/chess/speed.js";
 import type { GameSummary } from "#modules/chess/types.js";
-import { decodeTcn } from "./tcn.js";
+import requests, { RateLimitedError } from "./site-requests.service.js";
 
 /**
  * Chess.com's live feed is the callback its own web client reads, not its

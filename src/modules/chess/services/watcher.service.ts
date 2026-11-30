@@ -10,10 +10,10 @@ import { declareService, type Service } from "#lib/service.js";
 import { backoff } from "#modules/chess/live/polling.js";
 import type { LiveGame, LiveSnapshot } from "#modules/chess/live/types.js";
 import { liveMessage } from "#modules/chess/live/views.js";
-import { moveStreams, siteOf } from "#modules/chess/sites/index.js";
 import { editable } from "#modules/chess/views.js";
 import store from "./live-store.service.js";
 import { RateLimitedError } from "./site-requests.service.js";
+import { moveStreams, siteOf } from "./sites.service.js";
 
 const logger = loggerMaker("chess");
 
