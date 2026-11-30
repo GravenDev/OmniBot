@@ -18,8 +18,10 @@ vi.mock("#lib/reply.js", () => ({ replyEphemeral }));
 vi.mock("#lib/permissions.js", () => ({
   missingBotPermissionNames: missingNames,
 }));
-vi.mock("#modules/chess/sites/index.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("#modules/chess/sites/index.js")>()),
+vi.mock("#modules/chess/services/sites.service.js", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("#modules/chess/services/sites.service.js")
+  >()),
   fetchGameFromUrl: vi.fn(),
   gameFromUrl: vi.fn(),
   siteOf: () => ({ currentGame, listGames }),

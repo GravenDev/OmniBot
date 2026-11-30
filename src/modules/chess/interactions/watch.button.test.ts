@@ -21,7 +21,7 @@ vi.mock("#lib/logger.js", () => ({
     error: vi.fn(),
   }),
 }));
-vi.mock("#modules/chess/sites/index.js", () => ({
+vi.mock("#modules/chess/services/sites.service.js", () => ({
   gameFromUrl: mocks.gameFromUrl,
 }));
 vi.mock(

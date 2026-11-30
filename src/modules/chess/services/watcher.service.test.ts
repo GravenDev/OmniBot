@@ -40,9 +40,8 @@ vi.mock("#lib/logger.js", () => ({
 vi.mock("#modules/chess/views.js", () => ({
   editable: (message: unknown) => message,
 }));
-vi.mock("#modules/chess/sites/index.js", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("#modules/chess/sites/index.js")>();
+vi.mock("./sites.service.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./sites.service.js")>();
   return {
     ...actual,
     // Each site keeps its cadence and its stream; only the feed is faked.

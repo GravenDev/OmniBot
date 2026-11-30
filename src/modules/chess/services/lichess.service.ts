@@ -6,13 +6,13 @@ import {
 import { uciMoves } from "#modules/chess/live/moves.js";
 import { pollInterval } from "#modules/chess/live/polling.js";
 import type { LiveSnapshot } from "#modules/chess/live/types.js";
-import streams from "#modules/chess/services/lichess-streams.service.js";
-import requests from "#modules/chess/services/site-requests.service.js";
 import { asObject, asString } from "#modules/chess/sites/json.js";
 import { listWindow, MAX_GAMES } from "#modules/chess/sites/listing.js";
 import type { ChessSite, ParsedGameUrl } from "#modules/chess/sites/types.js";
 import { pathSegments } from "#modules/chess/sites/url.js";
 import type { GameSummary } from "#modules/chess/types.js";
+import streams from "./lichess-streams.service.js";
+import requests from "./site-requests.service.js";
 
 /** A Lichess game aborted or never started: over, with no result. */
 function neverPlayed(headers: Map<string, string>): boolean {

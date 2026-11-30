@@ -17,7 +17,7 @@ import { truncate } from "#lib/text.js";
 import { renderBoard } from "#modules/chess/rendering/board.js";
 import { ACCENT, ERROR_COLOR } from "#modules/chess/rendering/theme.js";
 import type { RatingEmojis } from "#modules/chess/services/rating-emojis.service.js";
-import { isLiveSource, siteOf } from "#modules/chess/sites/index.js";
+import { isLiveSource, siteOf } from "#modules/chess/services/sites.service.js";
 import { OUTCOME_EMOJI, playerSide } from "./ratings.js";
 import { formatTimeControl, speedOf } from "./speed.js";
 import type {
