@@ -7,7 +7,7 @@ import {
   fetchErrorKey,
   reserveWatch,
   startWatchFlow,
-} from "#modules/chess/live/watch.js";
+} from "#modules/chess/services/watches.service.js";
 import { gameFromUrl } from "#modules/chess/sites/index.js";
 import { ownedSession } from "./common.js";
 

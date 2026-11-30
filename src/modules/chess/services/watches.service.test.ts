@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { TFunction } from "#lib/i18n.js";
+import type { LiveSnapshot } from "#modules/chess/live/types.js";
 import { PUBLIC_FLAGS } from "#modules/chess/views.js";
-import type { LiveSnapshot } from "./types.js";
-import { reserveWatch, startWatchFlow, WatchNotSavedError } from "./watch.js";
+import {
+  reserveWatch,
+  startWatchFlow,
+  WatchNotSavedError,
+} from "./watches.service.js";
 
 const watch = vi.hoisted(() => vi.fn());
 const track = vi.hoisted(() => vi.fn());
@@ -35,13 +39,13 @@ const starting = vi.hoisted(() => {
   };
 });
 
-vi.mock("#modules/chess/services/live-store.service.js", () => ({
+vi.mock("./live-store.service.js", () => ({
   default: { watch, countActive, ...starting },
 }));
-vi.mock("#modules/chess/services/watcher.service.js", () => ({
+vi.mock("./watcher.service.js", () => ({
   default: { track },
 }));
-vi.mock("./views.js", () => ({ liveMessage }));
+vi.mock("#modules/chess/live/views.js", () => ({ liveMessage }));
 
 const t = ((key: string) => key) as TFunction;
 

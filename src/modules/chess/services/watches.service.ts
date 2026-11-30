@@ -6,12 +6,12 @@ import type {
 import type { TFunction } from "#lib/i18n.js";
 import { loggerMaker } from "#lib/logger.js";
 import { missingBotPermissionNames } from "#lib/permissions.js";
-import liveStore from "#modules/chess/services/live-store.service.js";
-import { RateLimitedError } from "#modules/chess/services/site-requests.service.js";
-import watcher from "#modules/chess/services/watcher.service.js";
+import type { LiveGame, LiveSnapshot } from "#modules/chess/live/types.js";
+import { liveMessage } from "#modules/chess/live/views.js";
 import { editable, type ChessEditMessage } from "#modules/chess/views.js";
-import type { LiveGame, LiveSnapshot } from "./types.js";
-import { liveMessage } from "./views.js";
+import liveStore from "./live-store.service.js";
+import { RateLimitedError } from "./site-requests.service.js";
+import watcher from "./watcher.service.js";
 
 const logger = loggerMaker("chess");
 
