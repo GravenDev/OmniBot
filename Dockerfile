@@ -54,7 +54,9 @@ COPY src ./src
 # `pnpm build` = prisma generate → src/generated/prisma (from every *.prisma
 #                                  under src/),
 #               tsc             → dist/
-RUN pnpm build
+# No network: dependency code the build runs can neither fetch nor send
+# anything. Prisma 7 already fetched its schema engine at install, in `deps`.
+RUN --network=none pnpm build
 
 # tsc only emits the .ts files it compiles, so the runtime assets have to be
 # placed next to the JavaScript by hand:
