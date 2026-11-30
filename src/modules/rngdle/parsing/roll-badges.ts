@@ -34,7 +34,7 @@ function parseBadge(value: unknown): RollBadge | null {
     emoji: value["emoji"],
     ep: value["ep"],
     rarity: value["rarity"],
-    probability: typeof value["prob"] === "number" ? value["prob"] : NaN,
+    probability: typeof value["prob"] === "number" ? value["prob"] : Number.NaN,
   };
 }
 
@@ -51,7 +51,7 @@ export function parseRollBadges(
     return null;
   }
   const badges = body["badges"].map(parseBadge);
-  if (badges.some((badge) => badge === null)) {
+  if (badges.includes(null)) {
     return null;
   }
   return {
