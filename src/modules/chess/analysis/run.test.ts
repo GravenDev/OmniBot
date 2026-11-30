@@ -5,11 +5,13 @@ import {
   AnalysisQueueFullError,
 } from "#modules/chess/services/engines.service.js";
 import store from "#modules/chess/services/session.service.js";
+import stockfish from "#modules/chess/services/stockfish.service.js";
 import type { GameAnalysis, GameSummary } from "#modules/chess/types.js";
-import { analyseGame } from "./analyse.js";
 import { analysisErrorKey, runAnalysis } from "./run.js";
 
-vi.mock("./analyse.js", () => ({ analyseGame: vi.fn() }));
+vi.mock("#modules/chess/services/stockfish.service.js", () => ({
+  default: { analyse: vi.fn() },
+}));
 
 const game: GameSummary = {
   id: "g1",
@@ -39,7 +41,7 @@ const analysis: GameAnalysis = {
 
 describe("runAnalysis", () => {
   it("keeps the analysis on a session that expired while it ran", async () => {
-    vi.mocked(analyseGame).mockResolvedValue(analysis);
+    vi.mocked(stockfish.analyse).mockResolvedValue(analysis);
     const session = store.create("owner", "analyse", "white", [game], {
       parsed: parseGame(game.pgn)!,
     });
@@ -55,7 +57,7 @@ describe("runAnalysis", () => {
 
   it("shares one engine run between simultaneous callers", async () => {
     let finish!: (value: GameAnalysis) => void;
-    vi.mocked(analyseGame).mockReturnValue(
+    vi.mocked(stockfish.analyse).mockReturnValue(
       new Promise<GameAnalysis>((resolve) => {
         finish = resolve;
       })
@@ -67,7 +69,7 @@ describe("runAnalysis", () => {
 
     const first = runAnalysis(session);
     const second = runAnalysis(session);
-    expect(vi.mocked(analyseGame)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(stockfish.analyse)).toHaveBeenCalledTimes(1);
 
     finish(analysis);
     await expect(Promise.all([first, second])).resolves.toEqual([
@@ -79,22 +81,22 @@ describe("runAnalysis", () => {
   });
 
   it("reuses a completed analysis", async () => {
-    vi.mocked(analyseGame).mockReset();
-    vi.mocked(analyseGame).mockResolvedValue(analysis);
+    vi.mocked(stockfish.analyse).mockReset();
+    vi.mocked(stockfish.analyse).mockResolvedValue(analysis);
     const session = store.create("owner", "report", "white", [game], {
       parsed: parseGame(game.pgn)!,
     });
     await runAnalysis(session);
     await runAnalysis(session);
-    expect(vi.mocked(analyseGame)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(stockfish.analyse)).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("runAnalysis limits", () => {
   function pending() {
     const resolvers: Array<(value: GameAnalysis) => void> = [];
-    vi.mocked(analyseGame).mockReset();
-    vi.mocked(analyseGame).mockImplementation(
+    vi.mocked(stockfish.analyse).mockReset();
+    vi.mocked(stockfish.analyse).mockImplementation(
       () =>
         new Promise<GameAnalysis>((resolve) => {
           resolvers.push(resolve);
@@ -137,7 +139,7 @@ describe("runAnalysis limits", () => {
     await vi.waitFor(() => expect(resolvers).toHaveLength(2));
     // The third member waits for a free engine instead of starting a third.
     await new Promise((resolve) => setTimeout(resolve, 10));
-    expect(vi.mocked(analyseGame)).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(stockfish.analyse)).toHaveBeenCalledTimes(2);
 
     resolvers[0]!(analysis);
     await vi.waitFor(() => expect(resolvers).toHaveLength(3));
@@ -147,13 +149,15 @@ describe("runAnalysis limits", () => {
   });
 
   it("frees the engine and the member when an analysis fails", async () => {
-    vi.mocked(analyseGame).mockReset();
-    vi.mocked(analyseGame).mockRejectedValueOnce(new Error("engine died"));
+    vi.mocked(stockfish.analyse).mockReset();
+    vi.mocked(stockfish.analyse).mockRejectedValueOnce(
+      new Error("engine died")
+    );
     await expect(runAnalysis(sessionOf("failing-owner"))).rejects.toThrow(
       "engine died"
     );
 
-    vi.mocked(analyseGame).mockResolvedValueOnce(analysis);
+    vi.mocked(stockfish.analyse).mockResolvedValueOnce(analysis);
     await expect(runAnalysis(sessionOf("failing-owner"))).resolves.toEqual(
       analysis
     );
@@ -179,14 +183,14 @@ describe("runAnalysis limits", () => {
     }
     await expect(Promise.all(runs)).resolves.toHaveLength(6);
     // The refused member may try again once the queue has room.
-    vi.mocked(analyseGame).mockResolvedValueOnce(analysis);
+    vi.mocked(stockfish.analyse).mockResolvedValueOnce(analysis);
     await expect(runAnalysis(sessionOf("q7"))).resolves.toEqual(analysis);
   });
 });
 
 describe("runAnalysis of a variant", () => {
   it("refuses it before starting an engine: Stockfish only knows standard chess", async () => {
-    vi.mocked(analyseGame).mockReset();
+    vi.mocked(stockfish.analyse).mockReset();
     const atomic: GameSummary = {
       ...game,
       pgn: '[Variant "Atomic"]\n[Result "*"]\n\n1. e4 e5 *',
@@ -206,6 +210,6 @@ describe("runAnalysis of a variant", () => {
     expect(analysisErrorKey(await refused.catch((e: unknown) => e))).toBe(
       "error.variant"
     );
-    expect(vi.mocked(analyseGame)).not.toHaveBeenCalled();
+    expect(vi.mocked(stockfish.analyse)).not.toHaveBeenCalled();
   });
 });

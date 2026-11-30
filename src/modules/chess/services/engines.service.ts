@@ -1,6 +1,6 @@
 import { declareService, type Service } from "#lib/service.js";
-import { analyseGame } from "#modules/chess/analysis/analyse.js";
 import type { GameAnalysis, ParsedGame } from "#modules/chess/types.js";
+import stockfish from "./stockfish.service.js";
 
 /**
  * Each analysis is a Stockfish process using a whole core for up to three
@@ -51,7 +51,7 @@ class AnalysisEngines implements Service {
 
     const run = async () => {
       try {
-        return await analyseGame(parsed);
+        return await stockfish.analyse(parsed);
       } finally {
         this.releaseEngine();
       }
