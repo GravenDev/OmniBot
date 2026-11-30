@@ -79,6 +79,19 @@
       "pinDigests": false
     },
     {
+      "description": "Automerge action updates (minor, patch): the pull request's CI runs the new version first, the release's actions and Trivy included (publish-check and docker jobs, on a pull request that changes their versions), which catches a broken update. It does not catch a compromised one: once merged, the same version runs on a tag with the release's rights (image push, deploy webhook, AI_API_KEY next to osv-scanner, security-events for Trivy), and reading a digest bump by hand would not spot it either. The 7-day release age is the guard there, and it holds for a new release only: it counts from the action's GitHub Release, dated by GitHub, or for a tag without one from the date its publisher wrote in the tag or commit. Digest updates stay manual: a new digest under the same tag means the tag was moved, which Renovate ages against the tag's original date and which is the sign a human should read. Trivy, trivy-action and zizmor-action are still 0.x: their minors are taken as minors. GitHub's automerge waits for the required checks only (build, lint, docker, SonarCloud, malware, publish-check): an action behind an optional job, like zizmor-action, merges even if that job fails, which then shows on the next pull request. Majors stay manual",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "automerge": true
+    },
+    {
+      "description": "Automerge osv-scanner (minor + patch): pinned in .mise.toml for the CI, where the pull request's malware job, a required check, runs the new version; on a tag it runs in release-notes, next to AI_API_KEY, guarded by the same 7-day age as the actions. release-notes reads more of its report (--all-packages, groups, severities): a change there can drop the security section with a warning, or quietly lose advisories or severities from it. git-cliff stays manual: only the optional changelog-preview job tries it before the release-notes job of a tag needs it",
+      "matchManagers": ["mise"],
+      "matchDepNames": ["osv-scanner"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "automerge": true
+    },
+    {
       "description": "Our own images follow releases through the latest tag and the deploy webhook: never pinned",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["ghcr.io/gravendev/**"],
