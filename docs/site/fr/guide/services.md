@@ -45,7 +45,7 @@ Les services sont importés et utilisés dans les commandes, écouteurs ou autre
 
 ```typescript
 // Dans une commande
-import utilisateurService from "../services/utilisateur.service.js";
+import utilisateurService from "#modules/mon-module/services/utilisateur.service.js";
 
 async execute(interaction) {
   const utilisateur = await utilisateurService.getUtilisateur(interaction.user.id);

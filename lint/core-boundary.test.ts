@@ -7,15 +7,17 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 // The no-restricted-imports overrides of .oxlintrc.json that keep modules to
 // #core/services/ and src/lib/ off the core and the modules, run on probe
-// files laid out like the repository. When
-// several patterns match an import, oxlint reports it once, with the message
-// of the last one: the runtime.js entry comes last for that reason.
+// files laid out like the repository, with the rule refusing any ../ import
+// in src/. When several patterns match an import, oxlint reports it once,
+// with the message of the last one: the ../ entry comes first, so that a more
+// precise one wins, and the runtime.js entry comes last.
 
 const root = path.resolve(fileURLToPath(import.meta.url), "..", "..");
 
 const RUNTIME = "gets the client from what calls it";
 const CORE = "reaches the core through #core/services/ only";
 const LIB = "src/lib/ is what the core and the modules share";
+const PARENT = "Import across directories with a #… subpath import";
 
 // [file, import, the message expected, or null when allowed]
 const CASES: [string, string, string | null][] = [
@@ -24,19 +26,23 @@ const CASES: [string, string, string | null][] = [
   ["src/modules/probe/sub/a.ts", "#core/loaders/module-loader.js", CORE],
   ["src/modules/probe/sub/a.ts", "#core/utils/core-config.js", CORE],
   ["src/modules/probe/sub/a.ts", "#core/i18n/en.json", CORE],
-  ["src/modules/probe/sub/a.ts", "../../../core/loaders/x.js", CORE],
+  ["src/modules/probe/sub/a.ts", "../../../core/loaders/x.js", PARENT],
   ["src/modules/probe/sub/a.ts", "#core/services/config.service.js", null],
-  ["src/modules/probe/sub/a.ts", "../../../core/services/x.js", null],
+  ["src/modules/probe/sub/a.ts", "../../../core/services/x.js", PARENT],
+  ["src/modules/probe/sub/a.ts", "../b.js", PARENT],
   ["src/modules/probe/sub/a.ts", "#lib/permissions.js", null],
   ["src/modules/probe/sub/a.ts", "@discordjs/core/http-only", null],
   ["src/modules/probe/sub/a.ts", "./core/engine.js", null],
   ["src/modules/probe/sub/a.ts", "#modules/probe/core/engine.js", null],
-  ["src/modules/probe/b.ts", "../../core/loaders/x.js", CORE],
-  ["src/modules/probe/b.ts", "../../core/services/x.js", null],
+  ["src/modules/probe/b.ts", "../../core/loaders/x.js", PARENT],
+  ["src/modules/probe/b.ts", "../../core/services/x.js", PARENT],
   ["src/modules/probe/c.test.ts", "#core/i18n/en.json", null],
   ["src/modules/probe/c.test.ts", "#core/loaders/module-loader.js", CORE],
   ["src/modules/probe/c.test.ts", "#core/runtime.js", RUNTIME],
+  ["src/modules/probe/sub/h.test.ts", "../b.js", PARENT],
   ["src/core/probe/d.ts", "#core/runtime.js", null],
+  ["src/core/probe/d.ts", "../runtime.js", PARENT],
+  ["src/core/probe/d.ts", "./x.js", null],
   ["src/lib/e.ts", "#core/services/config.service.js", LIB],
   ["src/lib/e.ts", "#core/runtime.js", LIB],
   ["src/lib/e.ts", "../core/runtime.js", LIB],
@@ -46,10 +52,18 @@ const CASES: [string, string, string | null][] = [
   ["src/lib/e.ts", "./text.js", null],
   ["src/lib/e.ts", "#lib/text.js", null],
   ["src/lib/sub/f.ts", "../../core/runtime.js", LIB],
-  ["src/lib/sub/f.ts", "../text.js", null],
+  ["src/lib/sub/f.ts", "../text.js", PARENT],
   ["src/lib/g.test.ts", "#core/i18n/en.json", null],
   ["src/lib/g.test.ts", "#core/runtime.js", LIB],
   ["src/lib/g.test.ts", "#modules/sticky/x.js", LIB],
+  ["src/lib/sub/j.ts", "./../text.js", PARENT],
+  ["src/lib/sub/j.ts", "./x/../../text.js", PARENT],
+  ["src/modules/probe/sub/k.ts", "./../b.js", PARENT],
+  ["src/utils/probe.ts", "../x.js", PARENT],
+  ["src/prisma/probe.ts", "../x.js", PARENT],
+  ["src/probe.ts", "../x.js", PARENT],
+  ["src/probe.ts", "./lib/text.js", null],
+  ["src/lib/sub/i.test.ts", "../text.js", PARENT],
 ];
 
 type Override = { files: string[]; rules: Record<string, unknown> };
@@ -124,7 +138,7 @@ it("gives module tests the same rule, #core/i18n/ aside", () => {
   ]);
   const allowI18n = JSON.stringify(
     tests!.rules["no-restricted-imports"]
-  ).replace(',"!#core/i18n/**","!../**/core/i18n/**"', "");
+  ).replace(',"!#core/i18n/**"', "");
   expect(allowI18n).toBe(
     JSON.stringify(source!.rules["no-restricted-imports"])
   );
@@ -138,7 +152,7 @@ it("gives src/lib/ tests the same rule, #core/i18n/ aside", () => {
   ]);
   const allowI18n = JSON.stringify(
     tests!.rules["no-restricted-imports"]
-  ).replace(',"!#core/i18n/**","!../**/core/i18n/**"', "");
+  ).replace(',"!#core/i18n/**"', "");
   expect(allowI18n).toBe(
     JSON.stringify(source!.rules["no-restricted-imports"])
   );

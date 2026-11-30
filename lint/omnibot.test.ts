@@ -167,6 +167,21 @@ const CROSS_MODULE_ALLOWED = [
   "const n = await import(`#modules/${name}/index.js`);",
 ];
 
+const PARENT_MOCK_REPORTED = [
+  'vi.mock("../x.js");',
+  'vi.doMock("../../lib/text.js", () => ({}));',
+  'await vi.importActual("./sub/../../x.js");',
+  'vi.unmock("./../x.js");',
+];
+
+const PARENT_MOCK_ALLOWED = [
+  'vi.mock("./x.js");',
+  'vi.mock("#modules/probe/x.js");',
+  'await vi.importActual("#lib/text.js");',
+  'vi.fn("../not-a-path");',
+  'other.mock("../x.js");',
+];
+
 const DECLARATIONS =
   "declare const guild: any, client: any, interaction: any, rest: any, store: any, config: any, cache: any, thread: any, Routes: any, RouteBases: any, format: any, REST: any, token: string, GatewayOpcodes: any, id: string, api: string, query: string, name: string, options: any, user: string, route: string, err: any, code: number, count: number, res: any, DiscordAPIError: any, RESTJSONErrorCodes: any, isApiError: any, apiErrorCode: any, Discord: any, errors: any, send: any, NO_MENTIONS: any, vi: any;";
 
@@ -222,6 +237,7 @@ describe.each([
   ["discord-error-codes", ERROR_CODE_REPORTED, ERROR_CODE_ALLOWED],
   ["shared-no-mentions", MENTIONS_REPORTED, MENTIONS_ALLOWED],
   ["no-cross-module-import", CROSS_MODULE_REPORTED, CROSS_MODULE_ALLOWED],
+  ["no-parent-mock-path", PARENT_MOCK_REPORTED, PARENT_MOCK_ALLOWED],
 ] as const)("omnibot/%s", (rule, reported, allowed) => {
   let lines: Map<number, number>;
   beforeAll(() => {

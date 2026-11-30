@@ -651,6 +651,46 @@ const noCrossModuleImport = {
   },
 };
 
+const noParentMockPath = {
+  meta: {
+    type: "problem",
+    docs: {
+      description:
+        "A vi.mock, vi.importActual or kin names its file like an import: #… across directories, never ../, which no-restricted-imports cannot see in a call.",
+    },
+    messages: {
+      parentPath:
+        "Name {{specifier}} with a #… subpath import (#lib/…, #modules/<module>/…), as the import it mocks: no-restricted-imports refuses ../ in src/ but does not read vi.* calls.",
+    },
+    schema: [],
+  },
+  create(context) {
+    return {
+      CallExpression(node) {
+        const callee = node.callee;
+        if (
+          callee.type !== "MemberExpression" ||
+          objectName(callee) !== "vi" ||
+          !VI_IMPORTS.has(propertyName(callee))
+        ) {
+          return;
+        }
+        const specifier = staticString(node.arguments[0]);
+        if (
+          specifier !== null &&
+          (specifier.startsWith("../") || specifier.includes("/../"))
+        ) {
+          context.report({
+            node: node.arguments[0],
+            messageId: "parentPath",
+            data: { specifier },
+          });
+        }
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "omnibot" },
   rules: {
@@ -659,5 +699,6 @@ export default {
     "discord-error-codes": discordErrorCodes,
     "shared-no-mentions": sharedNoMentions,
     "no-cross-module-import": noCrossModuleImport,
+    "no-parent-mock-path": noParentMockPath,
   },
 };

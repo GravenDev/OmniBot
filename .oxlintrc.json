@@ -145,7 +145,8 @@
         "omnibot/discord-rest-in-polyfills": "error",
         "omnibot/discord-error-codes": "error",
         "omnibot/shared-no-mentions": "error",
-        "omnibot/no-cross-module-import": "error"
+        "omnibot/no-cross-module-import": "error",
+        "omnibot/no-parent-mock-path": "error"
       }
     },
     {
@@ -176,6 +177,22 @@
       }
     },
     {
+      "files": ["src/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["../**", "./**/../**"],
+                "message": "Import across directories with a #… subpath import (#lib/…, #core/…, #modules/<module>/…), not ../: same-directory imports stay ./x.js."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["src/modules/**"],
       "rules": {
         "no-restricted-imports": [
@@ -183,12 +200,11 @@
           {
             "patterns": [
               {
-                "group": [
-                  "#core/**",
-                  "../**/core/**",
-                  "!#core/services/**",
-                  "!../**/core/services/**"
-                ],
+                "group": ["../**", "./**/../**"],
+                "message": "Import across directories with a #… subpath import (#lib/…, #core/…, #modules/<module>/…), not ../: same-directory imports stay ./x.js."
+              },
+              {
+                "group": ["#core/**", "!#core/services/**"],
                 "message": "A module reaches the core through #core/services/ only: the loaders, listeners, utils and the rest are the core's own; shared helpers live in #lib/."
               },
               {
@@ -208,14 +224,11 @@
           {
             "patterns": [
               {
-                "group": [
-                  "#core/**",
-                  "../**/core/**",
-                  "!#core/services/**",
-                  "!../**/core/services/**",
-                  "!#core/i18n/**",
-                  "!../**/core/i18n/**"
-                ],
+                "group": ["../**", "./**/../**"],
+                "message": "Import across directories with a #… subpath import (#lib/…, #core/…, #modules/<module>/…), not ../: same-directory imports stay ./x.js."
+              },
+              {
+                "group": ["#core/**", "!#core/services/**", "!#core/i18n/**"],
                 "message": "A module reaches the core through #core/services/ only: the loaders, listeners, utils and the rest are the core's own; shared helpers live in #lib/."
               },
               {
@@ -234,6 +247,10 @@
           "error",
           {
             "patterns": [
+              {
+                "group": ["../**", "./**/../**"],
+                "message": "Import across directories with a #… subpath import (#lib/…, #core/…, #modules/<module>/…), not ../: same-directory imports stay ./x.js."
+              },
               {
                 "group": [
                   "#core/**",
@@ -256,13 +273,16 @@
           {
             "patterns": [
               {
+                "group": ["../**", "./**/../**"],
+                "message": "Import across directories with a #… subpath import (#lib/…, #core/…, #modules/<module>/…), not ../: same-directory imports stay ./x.js."
+              },
+              {
                 "group": [
                   "#core/**",
                   "../**/core/**",
                   "#modules/**",
                   "../**/modules/**",
-                  "!#core/i18n/**",
-                  "!../**/core/i18n/**"
+                  "!#core/i18n/**"
                 ],
                 "message": "src/lib/ is what the core and the modules share: it imports neither, or a module would pull in the core, and the core a module."
               }
