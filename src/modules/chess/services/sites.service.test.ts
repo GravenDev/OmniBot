@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GAME_WINDOW_DAYS, MAX_GAMES } from "#modules/chess/sites/listing.js";
 import chesscom from "./chesscom.service.js";
 import lichess from "./lichess.service.js";
-import { fetchGameFromUrl, siteOf } from "./sites.service.js";
+import sites from "./sites.service.js";
 
 const NOW = new Date("2026-11-25T12:00:00Z");
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -291,7 +291,7 @@ describe("fetchGameFromUrl", () => {
   it("exports a Lichess game by id, ignoring the color suffix", async () => {
     fetchMock.mockResolvedValue(new Response(samplePgn()));
 
-    const summary = await fetchGameFromUrl(
+    const summary = await sites.fetchGameFromUrl(
       "https://lichess.org/abcd1234/black"
     );
 
@@ -307,7 +307,7 @@ describe("fetchGameFromUrl", () => {
   it("reads the current /game/{id} Lichess URL", async () => {
     fetchMock.mockResolvedValue(new Response(samplePgn()));
 
-    const summary = await fetchGameFromUrl(
+    const summary = await sites.fetchGameFromUrl(
       "https://lichess.org/game/abcd1234/black"
     );
 
@@ -318,7 +318,7 @@ describe("fetchGameFromUrl", () => {
   it("reads a Lichess export URL", async () => {
     fetchMock.mockResolvedValue(new Response(samplePgn()));
 
-    const summary = await fetchGameFromUrl(
+    const summary = await sites.fetchGameFromUrl(
       "https://lichess.org/game/export/abcd1234"
     );
 
@@ -329,7 +329,9 @@ describe("fetchGameFromUrl", () => {
   it("sends a short Lichess id straight to the API instead of prechecking it", async () => {
     fetchMock.mockResolvedValue(new Response(samplePgn()));
 
-    const summary = await fetchGameFromUrl("https://lichess.org/8fuPHGyu");
+    const summary = await sites.fetchGameFromUrl(
+      "https://lichess.org/8fuPHGyu"
+    );
 
     expect(summary?.id).toBe("8fuPHGyu");
     expect(requestAt(0).url).toBe("https://lichess.org/game/export/8fuPHGyu");
@@ -339,7 +341,7 @@ describe("fetchGameFromUrl", () => {
     fetchMock.mockResolvedValue(new Response(samplePgn()));
     const url = "https://lichess.org/game/f7hLkfTQ1uLb";
 
-    const summary = await fetchGameFromUrl(url);
+    const summary = await sites.fetchGameFromUrl(url);
 
     expect(summary).toMatchObject({ id: "f7hLkfTQ", url });
     expect(requestAt(0).url).toBe("https://lichess.org/game/export/f7hLkfTQ");
@@ -384,7 +386,7 @@ describe("fetchGameFromUrl", () => {
       throw new Error(`Unexpected URL: ${requested}`);
     });
 
-    const summary = await fetchGameFromUrl(url);
+    const summary = await sites.fetchGameFromUrl(url);
 
     expect(summary).toMatchObject({
       id: "12345",
@@ -432,7 +434,7 @@ describe("fetchGameFromUrl", () => {
       throw new Error(`Unexpected URL: ${requested}`);
     });
 
-    const summary = await fetchGameFromUrl(url);
+    const summary = await sites.fetchGameFromUrl(url);
 
     expect(summary?.id).toBe("947761777");
     expect(requestAt(0).url).toBe(
@@ -453,34 +455,34 @@ describe("fetchGameFromUrl", () => {
       return new Response(JSON.stringify({ games: [] }));
     });
     await expect(
-      fetchGameFromUrl("https://www.chess.com/game/live/12345")
+      sites.fetchGameFromUrl("https://www.chess.com/game/live/12345")
     ).rejects.toThrow(/No PGN found/);
   });
 
   it("rejects malformed URLs and unsupported hosts before fetching", async () => {
-    await expect(fetchGameFromUrl("not a url")).rejects.toThrow(
+    await expect(sites.fetchGameFromUrl("not a url")).rejects.toThrow(
       /Invalid game URL/
     );
     await expect(
-      fetchGameFromUrl("http://lichess.org/abcd1234")
+      sites.fetchGameFromUrl("http://lichess.org/abcd1234")
     ).rejects.toThrow(/Unsupported game URL/);
     await expect(
-      fetchGameFromUrl("ftp://lichess.org/abcd1234")
+      sites.fetchGameFromUrl("ftp://lichess.org/abcd1234")
     ).rejects.toThrow(/Unsupported game URL/);
-    await expect(fetchGameFromUrl("https://lichess.org/")).rejects.toThrow(
-      /Unsupported Lichess game URL/
-    );
     await expect(
-      fetchGameFromUrl("https://lichess.org/tournament/abc12345")
+      sites.fetchGameFromUrl("https://lichess.org/")
     ).rejects.toThrow(/Unsupported Lichess game URL/);
     await expect(
-      fetchGameFromUrl("https://lichess.org/@/alice")
+      sites.fetchGameFromUrl("https://lichess.org/tournament/abc12345")
     ).rejects.toThrow(/Unsupported Lichess game URL/);
     await expect(
-      fetchGameFromUrl("https://www.chess.com/game/blitz/12345")
+      sites.fetchGameFromUrl("https://lichess.org/@/alice")
+    ).rejects.toThrow(/Unsupported Lichess game URL/);
+    await expect(
+      sites.fetchGameFromUrl("https://www.chess.com/game/blitz/12345")
     ).rejects.toThrow(/Unsupported Chess.com game URL/);
     await expect(
-      fetchGameFromUrl("https://example.com/game/12345")
+      sites.fetchGameFromUrl("https://example.com/game/12345")
     ).rejects.toThrow(/Unsupported game URL host/);
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -488,9 +490,9 @@ describe("fetchGameFromUrl", () => {
 
 describe("site polling", () => {
   it("reads Chess.com, whose live feed is its web client's, at most every 15 s", () => {
-    expect(siteOf("chesscom").pollInterval("60+0")).toBe(15_000);
-    expect(siteOf("chesscom").pollInterval("600+5")).toBe(15_000);
-    expect(siteOf("chesscom").pollInterval("1/259200")).toBe(30_000);
-    expect(siteOf("lichess").pollInterval("60+0")).toBe(5_000);
+    expect(sites.siteOf("chesscom").pollInterval("60+0")).toBe(15_000);
+    expect(sites.siteOf("chesscom").pollInterval("600+5")).toBe(15_000);
+    expect(sites.siteOf("chesscom").pollInterval("1/259200")).toBe(30_000);
+    expect(sites.siteOf("lichess").pollInterval("60+0")).toBe(5_000);
   });
 });

@@ -17,11 +17,7 @@ import { loggerMaker } from "#lib/logger.js";
 import { replyEphemeral } from "#lib/reply.js";
 import type { LiveSource } from "#modules/chess/live/types.js";
 import store from "#modules/chess/services/session.service.js";
-import {
-  fetchGameFromUrl,
-  gameFromUrl,
-  siteOf,
-} from "#modules/chess/services/sites.service.js";
+import sites from "#modules/chess/services/sites.service.js";
 import watches, {
   fetchErrorKey,
 } from "#modules/chess/services/watches.service.js";
@@ -205,11 +201,13 @@ async function fetchGames(
 ): Promise<{ games: GameSummary[]; requestedPlayer?: string }> {
   if (isLiveSource(subcommand)) {
     const requestedPlayer = interaction.options.getString("username", true);
-    const games = await siteOf(subcommand).listGames(requestedPlayer);
+    const games = await sites.siteOf(subcommand).listGames(requestedPlayer);
     return { games, requestedPlayer };
   }
   return {
-    games: [await fetchGameFromUrl(interaction.options.getString("url", true))],
+    games: [
+      await sites.fetchGameFromUrl(interaction.options.getString("url", true)),
+    ],
   };
 }
 
@@ -272,8 +270,10 @@ async function followWatch(
 ): Promise<void> {
   try {
     const snapshot = requestedPlayer
-      ? await siteOf(subcommand as LiveSource).currentGame(requestedPlayer)
-      : await gameFromUrl(url);
+      ? await sites
+          .siteOf(subcommand as LiveSource)
+          .currentGame(requestedPlayer)
+      : await sites.gameFromUrl(url);
     if (!snapshot) {
       await interaction.editReply(
         editable(errorMessage(config.t, "live.noGame"))

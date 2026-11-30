@@ -22,7 +22,7 @@ vi.mock("#lib/logger.js", () => ({
   }),
 }));
 vi.mock("#modules/chess/services/sites.service.js", () => ({
-  gameFromUrl: mocks.gameFromUrl,
+  default: { gameFromUrl: mocks.gameFromUrl },
 }));
 vi.mock(
   "#modules/chess/services/watches.service.js",
