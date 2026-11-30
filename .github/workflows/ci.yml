@@ -362,6 +362,66 @@ jobs:
         if: steps.pins.outputs.changed == 'true'
         run: test -s trivy.sarif && jq -e '.runs | type == "array"' trivy.sarif > /dev/null
 
+  # The publish job's actions, run on a pull request that changes their
+  # versions (workflow-pins, in the docker job): an update to one of them
+  # otherwise ran for the first time on a release tag. Some of the release's
+  # path still first runs there: the push, the semver tags of the metadata
+  # (here a pull request tag) and the migrator image. This job logs in and
+  # builds the bot image, nothing leaves the runner, and the token can read
+  # packages, not write them. On any other pull request only the check and
+  # the checkout run, and the job passes, so it can be a required check.
+  publish-check:
+    if: github.event_name == 'pull_request'
+    runs-on: blacksmith-2vcpu-ubuntu-2604
+    permissions:
+      contents: read
+      packages: read
+      pull-requests: read # the files a pull request changes (workflow-pins)
+
+    env:
+      REGISTRY: ghcr.io
+      IMAGE_NAME: ${{ github.repository }}
+
+    steps:
+      - *workflow-pins
+
+      - *checkout
+
+      - name: Extract metadata
+        id: meta
+        if: steps.pins.outputs.changed == 'true'
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: type=ref,event=pr
+
+      # The docker job's builder, written out: an alias cannot take the `if`,
+      # and a skipped run should not mount the builder's cache for nothing.
+      - name: Setup Blacksmith Builder
+        if: steps.pins.outputs.changed == 'true'
+        uses: useblacksmith/setup-docker-builder@9657a6e02ca6445e6d6ce5ffaf370f4828dea50d # v2.4.0
+        with:
+          cache-key: omnibot/images
+
+      - name: Log in to GHCR
+        if: steps.pins.outputs.changed == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build the bot image without pushing it
+        if: steps.pins.outputs.changed == 'true'
+        uses: useblacksmith/build-push-action@9b0579bbec7a6cad2f171596c57e7ac1e7658850 # v2
+        with:
+          context: .
+          target: runtime
+          platforms: linux/amd64
+          push: false
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
   # Publishing lives in this workflow rather than its own so it can depend on the
   # checks: a separate workflow triggered by the same tag would run *beside*
   # them, and could push an image whose lint or tests had just failed.
