@@ -45,10 +45,8 @@ vi.mock("./sites.service.js", async (importOriginal) => {
   return {
     ...actual,
     // Each site keeps its cadence and its stream; only the feed is faked.
-    siteOf: (source: LiveSource) => ({
-      ...actual.siteOf(source),
-      liveGame,
-    }),
+    siteOf: (source: LiveSource) =>
+      Object.assign(Object.create(actual.siteOf(source)), { liveGame }),
   };
 });
 vi.mock("./live-store.service.js", () => ({
