@@ -2,11 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { TFunction } from "#lib/i18n.js";
 import type { LiveSnapshot } from "#modules/chess/live/types.js";
 import { PUBLIC_FLAGS } from "#modules/chess/views.js";
-import {
-  reserveWatch,
-  startWatchFlow,
-  WatchNotSavedError,
-} from "./watches.service.js";
+import watches, { WatchNotSavedError } from "./watches.service.js";
 
 const watch = vi.hoisted(() => vi.fn());
 const track = vi.hoisted(() => vi.fn());
@@ -88,7 +84,7 @@ describe("shared watch flow", () => {
   it("publishes the board and remembers the message for an ongoing game", async () => {
     const send = vi.fn(async () => ({ id: "public-message" }));
 
-    await startWatchFlow(snapshot, context(send));
+    await watches.start(snapshot, context(send));
 
     expect(send).toHaveBeenCalledWith(
       expect.objectContaining({ flags: PUBLIC_FLAGS })
@@ -105,7 +101,7 @@ describe("shared watch flow", () => {
 
   it("carries a custom starting position into the stored watch", async () => {
     const fen = "4k3/8/8/8/8/4P3/8/4K3 w - - 0 1";
-    await startWatchFlow(
+    await watches.start(
       { ...snapshot, startFen: fen, moves: ["e3e4"] },
       context()
     );
@@ -116,7 +112,7 @@ describe("shared watch flow", () => {
   });
 
   it("keeps the requested player at the bottom and leaves finished games out of the DB", async () => {
-    await startWatchFlow(
+    await watches.start(
       { ...snapshot, finished: true, result: "black" },
       { ...context(), requestedPlayer: "RedsTom" }
     );
@@ -124,7 +120,7 @@ describe("shared watch flow", () => {
     expect(watch).not.toHaveBeenCalled();
     expect(track).not.toHaveBeenCalled();
 
-    await startWatchFlow(snapshot, {
+    await watches.start(snapshot, {
       ...context(),
       requestedPlayer: "RedsTom",
     });
@@ -138,9 +134,9 @@ describe("shared watch flow", () => {
     const send = vi.fn(async () => ({ id: "public-message", edit }));
     watch.mockRejectedValueOnce(new Error("database down"));
 
-    await expect(
-      startWatchFlow(snapshot, context(send))
-    ).rejects.toBeInstanceOf(WatchNotSavedError);
+    await expect(watches.start(snapshot, context(send))).rejects.toBeInstanceOf(
+      WatchNotSavedError
+    );
 
     // Its buttons would act on a watch that does not exist: no live board left.
     expect(liveMessage).toHaveBeenLastCalledWith(
@@ -158,15 +154,15 @@ describe("shared watch flow", () => {
 });
 
 async function refusalOf(
-  ...args: Parameters<typeof reserveWatch>
+  ...args: Parameters<typeof watches.reserve>
 ): Promise<string | null> {
-  const start = await reserveWatch(...args);
+  const start = await watches.reserve(...args);
   if ("refusal" in start) return start.refusal;
   start.release();
   return null;
 }
 
-describe("reserveWatch", () => {
+describe("reserve", () => {
   const channel = { isDMBased: () => false };
   const guild = { id: "guild" };
 
@@ -227,8 +223,8 @@ describe("reserveWatch", () => {
       where.ownerId ? 2 : 2
     );
     const [first, second] = await Promise.all([
-      reserveWatch(asked, t),
-      reserveWatch(asked, t),
+      watches.reserve(asked, t),
+      watches.reserve(asked, t),
     ]);
 
     // Two quick clicks of one member: only one place was left.
@@ -245,7 +241,7 @@ describe("reserveWatch", () => {
       () => new Promise<number>((resolve) => queries.push(resolve))
     );
     const other = starting.reserve("guild", "owner");
-    const pending = reserveWatch(asked, t);
+    const pending = watches.reserve(asked, t);
     await vi.waitFor(() => expect(queries).toHaveLength(2));
     // That start wrote its row after these queries began, then freed its place.
     other();

@@ -4,8 +4,8 @@ import type { ChessSession } from "#modules/chess/types.js";
 const mocks = vi.hoisted(() => ({
   ownedSession: vi.fn(),
   gameFromUrl: vi.fn(),
-  startWatchFlow: vi.fn(),
-  reserveWatch: vi.fn(),
+  watchesStart: vi.fn(),
+  watchesReserve: vi.fn(),
   release: vi.fn(),
   replyEphemeral: vi.fn(),
 }));
@@ -30,8 +30,7 @@ vi.mock(
     ...(await importOriginal<
       typeof import("#modules/chess/services/watches.service.js")
     >()),
-    startWatchFlow: mocks.startWatchFlow,
-    reserveWatch: mocks.reserveWatch,
+    default: { start: mocks.watchesStart, reserve: mocks.watchesReserve },
   })
 );
 vi.mock("#lib/reply.js", () => ({ replyEphemeral: mocks.replyEphemeral }));
@@ -92,8 +91,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.ownedSession.mockResolvedValue(session);
   mocks.gameFromUrl.mockResolvedValue(snapshot);
-  mocks.startWatchFlow.mockResolvedValue(undefined);
-  mocks.reserveWatch.mockResolvedValue({ release: mocks.release });
+  mocks.watchesStart.mockResolvedValue(undefined);
+  mocks.watchesReserve.mockResolvedValue({ release: mocks.release });
 });
 
 describe("list watch button", () => {
@@ -126,7 +125,7 @@ describe("list watch button", () => {
 
     expect(event.deferUpdate).toHaveBeenCalledTimes(1);
     expect(mocks.gameFromUrl).toHaveBeenCalledWith(url);
-    expect(mocks.startWatchFlow).toHaveBeenCalledWith(
+    expect(mocks.watchesStart).toHaveBeenCalledWith(
       snapshot,
       expect.objectContaining({
         guildId: "guild",
@@ -145,7 +144,7 @@ describe("list watch button", () => {
 
     await watchButton.execute(event as never, ["session", "0"], config);
 
-    expect(mocks.startWatchFlow).not.toHaveBeenCalled();
+    expect(mocks.watchesStart).not.toHaveBeenCalled();
     expect(mocks.replyEphemeral).toHaveBeenCalledWith(event, "live.noGame");
     expect(event.followUp).not.toHaveBeenCalled();
   });
@@ -168,7 +167,7 @@ describe("list watch button", () => {
 
   it("says the watch did not start when it cannot be saved", async () => {
     const event = interaction();
-    mocks.startWatchFlow.mockRejectedValueOnce(
+    mocks.watchesStart.mockRejectedValueOnce(
       new WatchNotSavedError(new Error("database down"))
     );
 
@@ -189,7 +188,7 @@ describe("list watch button", () => {
 
   it("refuses before publishing where the watcher could not edit the board", async () => {
     const event = interaction();
-    mocks.reserveWatch.mockResolvedValue({
+    mocks.watchesReserve.mockResolvedValue({
       refusal: "live.missingPermissions",
     });
 
@@ -200,6 +199,6 @@ describe("list watch button", () => {
       "live.missingPermissions"
     );
     expect(event.deferUpdate).not.toHaveBeenCalled();
-    expect(mocks.startWatchFlow).not.toHaveBeenCalled();
+    expect(mocks.watchesStart).not.toHaveBeenCalled();
   });
 });

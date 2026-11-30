@@ -3,10 +3,8 @@ import type { TFunction } from "#lib/i18n.js";
 import { declareInteractionHandler } from "#lib/interaction.js";
 import { loggerMaker } from "#lib/logger.js";
 import { replyEphemeral } from "#lib/reply.js";
-import {
+import watches, {
   fetchErrorKey,
-  reserveWatch,
-  startWatchFlow,
 } from "#modules/chess/services/watches.service.js";
 import { gameFromUrl } from "#modules/chess/sites/index.js";
 import { ownedSession } from "./common.js";
@@ -34,7 +32,7 @@ export default declareInteractionHandler<ButtonInteraction>({
       return;
     }
 
-    const start = await reserveWatch(interaction, config.t);
+    const start = await watches.reserve(interaction, config.t);
     if ("refusal" in start) {
       await replyEphemeral(interaction, start.refusal);
       return;
@@ -76,7 +74,7 @@ async function followWatch(
       await replyEphemeral(interaction, t("live.noGame"));
       return;
     }
-    await startWatchFlow(snapshot, {
+    await watches.start(snapshot, {
       guildId,
       channelId: interaction.channelId,
       ownerId: interaction.user.id,
