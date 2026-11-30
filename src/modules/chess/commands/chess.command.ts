@@ -17,10 +17,8 @@ import { loggerMaker } from "#lib/logger.js";
 import { replyEphemeral } from "#lib/reply.js";
 import type { LiveSource } from "#modules/chess/live/types.js";
 import store from "#modules/chess/services/session.service.js";
-import {
+import watches, {
   fetchErrorKey,
-  reserveWatch,
-  startWatchFlow,
 } from "#modules/chess/services/watches.service.js";
 import {
   fetchGameFromUrl,
@@ -237,7 +235,7 @@ async function startWatch(
   const url =
     subcommand === "url" ? interaction.options.getString("url", true) : "";
 
-  const start = await reserveWatch(interaction, config.t);
+  const start = await watches.reserve(interaction, config.t);
   if ("refusal" in start) {
     await replyEphemeral(interaction, start.refusal);
     return;
@@ -285,7 +283,7 @@ async function followWatch(
       return;
     }
 
-    await startWatchFlow(snapshot, {
+    await watches.start(snapshot, {
       guildId,
       channelId: interaction.channelId,
       ownerId: interaction.user.id,
