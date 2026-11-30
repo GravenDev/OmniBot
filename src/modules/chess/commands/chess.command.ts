@@ -16,12 +16,12 @@ import type { TFunction } from "#lib/i18n.js";
 import { loggerMaker } from "#lib/logger.js";
 import { replyEphemeral } from "#lib/reply.js";
 import type { LiveSource } from "#modules/chess/live/types.js";
+import store from "#modules/chess/services/session.service.js";
 import {
   fetchErrorKey,
   reserveWatch,
   startWatchFlow,
-} from "#modules/chess/live/watch.js";
-import store from "#modules/chess/services/session.service.js";
+} from "#modules/chess/services/watches.service.js";
 import {
   fetchGameFromUrl,
   gameFromUrl,

@@ -24,14 +24,19 @@ vi.mock("#lib/logger.js", () => ({
 vi.mock("#modules/chess/sites/index.js", () => ({
   gameFromUrl: mocks.gameFromUrl,
 }));
-vi.mock("#modules/chess/live/watch.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("#modules/chess/live/watch.js")>()),
-  startWatchFlow: mocks.startWatchFlow,
-  reserveWatch: mocks.reserveWatch,
-}));
+vi.mock(
+  "#modules/chess/services/watches.service.js",
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import("#modules/chess/services/watches.service.js")
+    >()),
+    startWatchFlow: mocks.startWatchFlow,
+    reserveWatch: mocks.reserveWatch,
+  })
+);
 vi.mock("#lib/reply.js", () => ({ replyEphemeral: mocks.replyEphemeral }));
 
-import { WatchNotSavedError } from "#modules/chess/live/watch.js";
+import { WatchNotSavedError } from "#modules/chess/services/watches.service.js";
 import watchButton from "./watch.button.js";
 
 const t = ((key: string) => key) as never;
