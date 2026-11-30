@@ -37,7 +37,7 @@ import {
   TREND_DEFAULT_DAYS,
   versusCard,
   type ViewContext,
-} from "#modules/rngdle/services/views.js";
+} from "#modules/rngdle/services/views.service.js";
 
 const AUTOCOMPLETE_LIMIT = 25;
 const USERNAME_MAX_LENGTH = 64;

@@ -15,7 +15,7 @@ import api from "./services/api.service.js";
 import shareCards from "./services/share-cards.service.js";
 import store from "./services/store.service.js";
 import sync from "./services/sync.service.js";
-import { dailyLeaderboard, dailyRecap } from "./services/views.js";
+import { dailyLeaderboard, dailyRecap } from "./services/views.service.js";
 
 const logger = loggerMaker("rngdle");
 

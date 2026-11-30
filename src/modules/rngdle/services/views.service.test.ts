@@ -67,7 +67,7 @@ import {
   utcDayRange,
   versusCard,
   type ViewContext,
-} from "./views.js";
+} from "./views.service.js";
 
 const MEMBERS = new Set(["a"]);
 const KNOWN = new Set([
