@@ -12,7 +12,7 @@ import {
 import { declareCommand } from "#lib/command.js";
 import { loggerMaker } from "#lib/logger.js";
 import { ineligibility } from "#modules/reports/eligibility.js";
-import type { ReportsConfigSchema } from "../reports.config.js";
+import type { ReportsConfigSchema } from "#modules/reports/reports.config.js";
 
 const logger = loggerMaker("reports");
 

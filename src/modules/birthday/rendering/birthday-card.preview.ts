@@ -3,7 +3,7 @@ import { renderCelebrationImage } from "#lib/celebration-card.js";
 import type { Previews } from "#lib/preview.js";
 import { firstFrame, previewT } from "#lib/preview.js";
 import { birthdayCard } from "#modules/birthday/announcements.js";
-import fr from "../i18n/fr.json" with { type: "json" };
+import fr from "#modules/birthday/i18n/fr.json" with { type: "json" };
 
 interface Celebrant {
   name: string;

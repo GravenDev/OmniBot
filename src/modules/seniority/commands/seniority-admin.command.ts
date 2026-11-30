@@ -13,8 +13,8 @@ import {
 import { loggerMaker } from "#lib/logger.js";
 import { NO_MENTIONS } from "#lib/mentions.js";
 import { fetchMember } from "#lib/moderation.js";
-import type { SeniorityConfigSchema } from "../seniority.config.js";
-import overrides from "../services/overrides.service.js";
+import type { SeniorityConfigSchema } from "#modules/seniority/seniority.config.js";
+import overrides from "#modules/seniority/services/overrides.service.js";
 
 const logger = loggerMaker("seniority");
 

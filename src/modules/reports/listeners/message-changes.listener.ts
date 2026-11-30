@@ -1,6 +1,6 @@
 import { declareEventListener } from "#lib/listener.js";
-import type { ReportsConfigSchema } from "../reports.config.js";
-import reportService from "../services/report.service.js";
+import type { ReportsConfigSchema } from "#modules/reports/reports.config.js";
+import reportService from "#modules/reports/services/report.service.js";
 
 export const messageUpdateListener = declareEventListener<
   "messageUpdate",
