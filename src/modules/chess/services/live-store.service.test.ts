@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { LiveGame } from "../live/types.js";
+import type { LiveGame } from "#modules/chess/live/types.js";
 
 const upsert = vi.hoisted(() => vi.fn());
 const update = vi.hoisted(() => vi.fn());

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ParsedGame } from "../types.js";
+import type { ParsedGame } from "#modules/chess/types.js";
 
 const mocks = vi.hoisted(() => {
   const toBuffer = vi.fn(async () => Buffer.from("png"));
@@ -48,7 +48,7 @@ vi.mock("sharp", () => ({
   }),
 }));
 
-import { parseGame } from "../games/pgn.js";
+import { parseGame } from "#modules/chess/games/pgn.js";
 import { BADGE, COORD, renderBoard, SQUARE } from "./board.js";
 
 const game = parseGame(`[Event "Test"]

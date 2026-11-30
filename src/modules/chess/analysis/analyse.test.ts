@@ -3,9 +3,9 @@ import { EventEmitter } from "node:events";
 import { describe, expect, it, vi } from "vitest";
 import type { EngineLine, Evaluation } from "wintrchess/engine";
 import { contextualizeMove } from "wintrchess/types";
-import { parseGame } from "../games/pgn.js";
-import { RATING_ORDER } from "../ratings.js";
-import type { ParsedGame } from "../types.js";
+import { parseGame } from "#modules/chess/games/pgn.js";
+import { RATING_ORDER } from "#modules/chess/ratings.js";
+import type { ParsedGame } from "#modules/chess/types.js";
 import { moveAccuracy } from "./accuracy.js";
 import { buildAnalysis, NodeEngine, rejectionError } from "./analyse.js";
 

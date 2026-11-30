@@ -1,5 +1,5 @@
-import type { LiveSnapshot, LiveSource } from "../live/types.js";
-import type { GameSummary } from "../types.js";
+import type { LiveSnapshot, LiveSource } from "#modules/chess/live/types.js";
+import type { GameSummary } from "#modules/chess/types.js";
 
 export interface ParsedGameUrl {
   source: LiveSource;

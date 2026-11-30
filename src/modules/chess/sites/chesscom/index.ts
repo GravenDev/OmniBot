@@ -10,12 +10,21 @@ import type { LiveSnapshot } from "#modules/chess/live/types.js";
 import requests, {
   RateLimitedError,
 } from "#modules/chess/services/site-requests.service.js";
+import {
+  asObject,
+  asString,
+  stringAt,
+  type JsonObject,
+} from "#modules/chess/sites/json.js";
+import { listWindow, MAX_GAMES } from "#modules/chess/sites/listing.js";
+import type {
+  ChessSite,
+  ImportedPgn,
+  ParsedGameUrl,
+} from "#modules/chess/sites/types.js";
+import { gameUrl, pathSegments } from "#modules/chess/sites/url.js";
 import { speedOf } from "#modules/chess/speed.js";
 import type { GameSummary } from "#modules/chess/types.js";
-import { asObject, asString, stringAt, type JsonObject } from "../json.js";
-import { listWindow, MAX_GAMES } from "../listing.js";
-import type { ChessSite, ImportedPgn, ParsedGameUrl } from "../types.js";
-import { gameUrl, pathSegments } from "../url.js";
 import { decodeTcn } from "./tcn.js";
 
 /**

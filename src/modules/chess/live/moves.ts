@@ -2,8 +2,8 @@ import type { Chess } from "chessops";
 import { makeUci, parseUci } from "chessops";
 import { startingPosition } from "chessops/pgn";
 import { parseSan } from "chessops/san";
-import { playStep } from "../games/pgn.js";
-import type { ParsedGame, Step } from "../types.js";
+import { playStep } from "#modules/chess/games/pgn.js";
+import type { ParsedGame, Step } from "#modules/chess/types.js";
 
 /**
  * Live feeds publish UCI moves, not SAN. Rebuild the very same `ParsedGame`

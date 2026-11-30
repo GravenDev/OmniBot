@@ -1,4 +1,4 @@
-import { speedOf } from "../speed.js";
+import { speedOf } from "#modules/chess/speed.js";
 
 /** The faster the clock, the more often the feed is checked. */
 export function pollInterval(timeControl: string): number {

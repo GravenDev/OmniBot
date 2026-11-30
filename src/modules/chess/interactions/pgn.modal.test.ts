@@ -29,17 +29,19 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("#lib/reply.js", () => ({ replyEphemeral: mocks.replyEphemeral }));
-vi.mock("../analysis/run.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../analysis/run.js")>()),
+vi.mock("#modules/chess/analysis/run.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#modules/chess/analysis/run.js")>()),
   runAnalysis: mocks.runAnalysis,
 }));
-vi.mock("../commands/chess.command.js", () => ({
+vi.mock("#modules/chess/commands/chess.command.js", () => ({
   PGN_FIELD_IDS: ["chess-pgn-0", "chess-pgn-1"],
   PGN_MODAL_ID: "chess-pgn",
 }));
-vi.mock("../games/summary.js", () => ({ summaryOfGame: mocks.gameSummary }));
-vi.mock("../games/pgn.js", () => ({ parseGame: mocks.parseGame }));
-vi.mock("../views.js", () => ({
+vi.mock("#modules/chess/games/summary.js", () => ({
+  summaryOfGame: mocks.gameSummary,
+}));
+vi.mock("#modules/chess/games/pgn.js", () => ({ parseGame: mocks.parseGame }));
+vi.mock("#modules/chess/views.js", () => ({
   analysingMessage: mocks.analysingMessage,
   chessView: mocks.chessView,
   errorMessage: mocks.errorMessage,

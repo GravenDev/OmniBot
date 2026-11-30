@@ -1,6 +1,6 @@
 import { declareService, type Service } from "#lib/service.js";
-import { analyseGame } from "../analysis/analyse.js";
-import type { GameAnalysis, ParsedGame } from "../types.js";
+import { analyseGame } from "#modules/chess/analysis/analyse.js";
+import type { GameAnalysis, ParsedGame } from "#modules/chess/types.js";
 
 /**
  * Each analysis is a Stockfish process using a whole core for up to three

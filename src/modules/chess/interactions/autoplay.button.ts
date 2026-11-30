@@ -2,10 +2,10 @@ import type { ButtonInteraction } from "discord.js";
 import type { TFunction } from "#lib/i18n.js";
 import { declareInteractionHandler } from "#lib/interaction.js";
 import { replyEphemeral } from "#lib/reply.js";
-import autoplay from "../services/autoplay.service.js";
-import store from "../services/session.service.js";
-import type { ChessView } from "../types.js";
-import { type ChessMessage, chessView, movePly } from "../views.js";
+import autoplay from "#modules/chess/services/autoplay.service.js";
+import store from "#modules/chess/services/session.service.js";
+import type { ChessView } from "#modules/chess/types.js";
+import { type ChessMessage, chessView, movePly } from "#modules/chess/views.js";
 import { ownedSession } from "./common.js";
 import { earlyButtonEdit, queuedButtonEdit } from "./response.js";
 

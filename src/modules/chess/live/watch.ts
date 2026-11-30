@@ -6,10 +6,10 @@ import type {
 import type { TFunction } from "#lib/i18n.js";
 import { loggerMaker } from "#lib/logger.js";
 import { missingBotPermissionNames } from "#lib/permissions.js";
-import liveStore from "../services/live-store.service.js";
-import { RateLimitedError } from "../services/site-requests.service.js";
-import watcher from "../services/watcher.service.js";
-import { editable, type ChessEditMessage } from "../views.js";
+import liveStore from "#modules/chess/services/live-store.service.js";
+import { RateLimitedError } from "#modules/chess/services/site-requests.service.js";
+import watcher from "#modules/chess/services/watcher.service.js";
+import { editable, type ChessEditMessage } from "#modules/chess/views.js";
 import type { LiveGame, LiveSnapshot } from "./types.js";
 import { liveMessage } from "./views.js";
 

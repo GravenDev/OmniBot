@@ -1,6 +1,6 @@
 import type { ButtonInteraction, ModalSubmitInteraction } from "discord.js";
-import autoplay from "../services/autoplay.service.js";
-import { editable, type ChessMessage } from "../views.js";
+import autoplay from "#modules/chess/services/autoplay.service.js";
+import { editable, type ChessMessage } from "#modules/chess/views.js";
 
 /** A status shown while the work runs, then replaced by its outcome. */
 export interface StatusFlow {

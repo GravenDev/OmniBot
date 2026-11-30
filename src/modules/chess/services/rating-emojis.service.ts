@@ -4,7 +4,7 @@ import sharp from "sharp";
 import type { Classification } from "wintrchess/classify";
 import { loggerMaker } from "#lib/logger.js";
 import { declareService, type Service } from "#lib/service.js";
-import { RATING_ASSETS, RATING_ORDER } from "../ratings.js";
+import { RATING_ASSETS, RATING_ORDER } from "#modules/chess/ratings.js";
 
 const logger = loggerMaker("chess");
 

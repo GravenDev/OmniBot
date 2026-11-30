@@ -12,49 +12,49 @@ const mocks = vi.hoisted(() => ({
   tasks: vi.fn(() => [{ id: "sweep" }, { id: "resume" }]),
 }));
 
-vi.mock("./commands/chess.command.js", () => ({
+vi.mock("#modules/chess/commands/chess.command.js", () => ({
   default: mocks.registerHandlers("command"),
 }));
-vi.mock("./services/rating-emojis.service.js", () => ({
+vi.mock("#modules/chess/services/rating-emojis.service.js", () => ({
   default: { ensure: mocks.ensureRatingEmojis },
 }));
-vi.mock("./interactions/action.button.js", () => ({
+vi.mock("#modules/chess/interactions/action.button.js", () => ({
   default: mocks.registerHandlers("action"),
 }));
-vi.mock("./interactions/autoplay.button.js", () => ({
+vi.mock("#modules/chess/interactions/autoplay.button.js", () => ({
   default: { id: "autoplay-button" },
 }));
-vi.mock("./services/autoplay.service.js", () => ({
+vi.mock("#modules/chess/services/autoplay.service.js", () => ({
   default: { stopGuild: mocks.stopGuild },
 }));
-vi.mock("./interactions/list.button.js", () => ({
+vi.mock("#modules/chess/interactions/list.button.js", () => ({
   default: mocks.registerHandlers("list"),
 }));
-vi.mock("./interactions/nav.button.js", () => ({
+vi.mock("#modules/chess/interactions/nav.button.js", () => ({
   default: mocks.registerHandlers("nav"),
 }));
-vi.mock("./interactions/pgn.modal.js", () => ({
+vi.mock("#modules/chess/interactions/pgn.modal.js", () => ({
   default: mocks.registerHandlers("modal"),
 }));
-vi.mock("./interactions/pick.button.js", () => ({
+vi.mock("#modules/chess/interactions/pick.button.js", () => ({
   default: mocks.registerHandlers("pick"),
 }));
-vi.mock("./interactions/live.button.js", () => ({
+vi.mock("#modules/chess/interactions/live.button.js", () => ({
   default: mocks.registerHandlers("live"),
 }));
-vi.mock("./interactions/watch.button.js", () => ({
+vi.mock("#modules/chess/interactions/watch.button.js", () => ({
   default: mocks.registerHandlers("watch"),
 }));
-vi.mock("./listeners/channel-delete.listener.js", () => ({
+vi.mock("#modules/chess/listeners/channel-delete.listener.js", () => ({
   default: mocks.registerHandlers("channel-delete"),
 }));
-vi.mock("./interactions/stop.button.js", () => ({
+vi.mock("#modules/chess/interactions/stop.button.js", () => ({
   default: mocks.registerHandlers("stop"),
 }));
-vi.mock("./services/watcher.service.js", () => ({
+vi.mock("#modules/chess/services/watcher.service.js", () => ({
   default: { attach: mocks.attach, forget: mocks.forget },
 }));
-vi.mock("./services/live-store.service.js", () => ({
+vi.mock("#modules/chess/services/live-store.service.js", () => ({
   default: {
     removeMember: mocks.removeMember,
     removeGuild: mocks.removeGuild,

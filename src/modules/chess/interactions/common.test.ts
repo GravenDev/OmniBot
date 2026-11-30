@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { parseGame } from "../games/pgn.js";
-import store from "../services/session.service.js";
-import type { GameSummary } from "../types.js";
+import { parseGame } from "#modules/chess/games/pgn.js";
+import store from "#modules/chess/services/session.service.js";
+import type { GameSummary } from "#modules/chess/types.js";
 import { openBoard, openGame } from "./common.js";
 
 function game(id: string, white: string, black: string): GameSummary {

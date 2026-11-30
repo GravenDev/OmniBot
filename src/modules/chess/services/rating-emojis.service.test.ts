@@ -1,7 +1,7 @@
 import type { Client } from "discord.js";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { silenceLogs } from "#lib/testing.js";
-import { RATING_ASSETS, RATING_ORDER } from "../ratings.js";
+import { RATING_ASSETS, RATING_ORDER } from "#modules/chess/ratings.js";
 import ratingEmojis, { loadRatingEmojis } from "./rating-emojis.service.js";
 
 const NAMES = RATING_ORDER.map((rating) => RATING_ASSETS[rating]);

@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import type { TFunction } from "#lib/i18n.js";
-import { PUBLIC_FLAGS } from "../views.js";
+import { PUBLIC_FLAGS } from "#modules/chess/views.js";
 import type { LiveGame } from "./types.js";
 import { liveMessage } from "./views.js";
 
 const renderBoard = vi.hoisted(() => vi.fn(async () => Buffer.from("image")));
-vi.mock("../rendering/board.js", () => ({ renderBoard }));
+vi.mock("#modules/chess/rendering/board.js", () => ({ renderBoard }));
 
 const t: TFunction = (key, options) =>
   `${key}${options ? ` ${JSON.stringify(options)}` : ""}`;

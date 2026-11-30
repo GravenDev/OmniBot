@@ -1,7 +1,7 @@
 import { loggerMaker } from "#lib/logger.js";
 import { declareService, type Service } from "#lib/service.js";
-import { backoff } from "../live/polling.js";
-import { ndjsonLines } from "../sites/lichess/ndjson.js";
+import { backoff } from "#modules/chess/live/polling.js";
+import { ndjsonLines } from "#modules/chess/sites/lichess/ndjson.js";
 import requests, { RateLimitedError } from "./site-requests.service.js";
 
 const logger = loggerMaker("chess");

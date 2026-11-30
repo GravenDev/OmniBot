@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { parseGame } from "../games/pgn.js";
+import { parseGame } from "#modules/chess/games/pgn.js";
 import {
   AnalysisBusyError,
   AnalysisQueueFullError,
-} from "../services/engines.service.js";
-import store from "../services/session.service.js";
-import type { GameAnalysis, GameSummary } from "../types.js";
+} from "#modules/chess/services/engines.service.js";
+import store from "#modules/chess/services/session.service.js";
+import type { GameAnalysis, GameSummary } from "#modules/chess/types.js";
 import { analyseGame } from "./analyse.js";
 import { analysisErrorKey, runAnalysis } from "./run.js";
 

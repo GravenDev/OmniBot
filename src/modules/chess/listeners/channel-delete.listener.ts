@@ -1,6 +1,6 @@
 import { removeOnChannelDelete } from "#lib/listener.js";
-import store from "../services/live-store.service.js";
-import watcher from "../services/watcher.service.js";
+import store from "#modules/chess/services/live-store.service.js";
+import watcher from "#modules/chess/services/watcher.service.js";
 
 export default removeOnChannelDelete(
   "chess",

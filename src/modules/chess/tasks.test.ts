@@ -11,13 +11,13 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("#lib/task.js", () => ({ declareTask: mocks.declareTask }));
-vi.mock("./services/rating-emojis.service.js", () => ({
+vi.mock("#modules/chess/services/rating-emojis.service.js", () => ({
   default: { ensure: mocks.ensureRatingEmojis },
 }));
-vi.mock("./services/session.service.js", () => ({
+vi.mock("#modules/chess/services/session.service.js", () => ({
   default: { sweep: mocks.sweep },
 }));
-vi.mock("./services/watcher.service.js", () => ({
+vi.mock("#modules/chess/services/watcher.service.js", () => ({
   default: { resume: mocks.resume },
 }));
 

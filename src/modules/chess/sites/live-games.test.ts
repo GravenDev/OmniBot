@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import chesscom from "./chesscom/index.js";
-import lichess from "./lichess/index.js";
+import chesscom from "#modules/chess/sites/chesscom/index.js";
+import lichess from "#modules/chess/sites/lichess/index.js";
 
 const json = vi.hoisted(() => vi.fn());
 const text = vi.hoisted(() => vi.fn());
-vi.mock("../services/site-requests.service.js", () => ({
+vi.mock("#modules/chess/services/site-requests.service.js", () => ({
   default: { json, text },
 }));
 

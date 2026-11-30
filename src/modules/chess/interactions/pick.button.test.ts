@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { silenceLogs } from "#lib/testing.js";
-import type { ChessSession } from "../types.js";
+import type { ChessSession } from "#modules/chess/types.js";
 
 silenceLogs();
 
@@ -18,11 +18,11 @@ const mocks = vi.hoisted(() => ({
   replyEphemeral: vi.fn(async () => undefined),
 }));
 
-vi.mock("../analysis/run.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../analysis/run.js")>()),
+vi.mock("#modules/chess/analysis/run.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#modules/chess/analysis/run.js")>()),
   runAnalysis: mocks.runAnalysis,
 }));
-vi.mock("../views.js", () => ({
+vi.mock("#modules/chess/views.js", () => ({
   analysingMessage: mocks.analysingMessage,
   chessView: mocks.chessView,
   errorMessage: mocks.errorMessage,
@@ -160,7 +160,7 @@ describe("chess game pick button", () => {
 
   it("tells a member whose other analysis still runs to wait", async () => {
     const { AnalysisBusyError } =
-      await import("../services/engines.service.js");
+      await import("#modules/chess/services/engines.service.js");
     mocks.ownedSession.mockResolvedValue(session());
     mocks.runAnalysis.mockRejectedValueOnce(new AnalysisBusyError());
 

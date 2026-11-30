@@ -2,11 +2,15 @@ import type { ButtonInteraction } from "discord.js";
 import { declareInteractionHandler } from "#lib/interaction.js";
 import { loggerMaker } from "#lib/logger.js";
 import { replyEphemeral } from "#lib/reply.js";
-import { analysisErrorKey, runAnalysis } from "../analysis/run.js";
-import autoplay from "../services/autoplay.service.js";
-import store from "../services/session.service.js";
-import type { ChessSession, ChessView } from "../types.js";
-import { type ChessMessage, chessView, withNotice } from "../views.js";
+import { analysisErrorKey, runAnalysis } from "#modules/chess/analysis/run.js";
+import autoplay from "#modules/chess/services/autoplay.service.js";
+import store from "#modules/chess/services/session.service.js";
+import type { ChessSession, ChessView } from "#modules/chess/types.js";
+import {
+  type ChessMessage,
+  chessView,
+  withNotice,
+} from "#modules/chess/views.js";
 import { ownedSession } from "./common.js";
 import { queuedButtonEdit } from "./response.js";
 
