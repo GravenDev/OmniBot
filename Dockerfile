@@ -147,9 +147,10 @@ USER omnibot
 # when its gateway connection is ready and the database answers, and removes it
 # otherwise (src/core/monitoring/). Healthy means touched less than 2 minutes
 # ago, so a stuck process turns unhealthy too. The start period covers the
-# connection to Discord, before the first heartbeat. /tmp is a tmpfs in
+# connection to Discord, before the first heartbeat, probed every 2 s
+# meanwhile (Docker Engine 25+; older ones ignore it). /tmp is a tmpfs in
 # compose.prod.yaml, the only writable path of the read-only root filesystem.
-HEALTHCHECK --interval=30s --timeout=5s --start-period=2m --retries=3 \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=2m --start-interval=2s --retries=3 \
   CMD test -n "$(find /tmp/omnibot-health -mmin -2 2>/dev/null)"
 
 ENTRYPOINT ["/sbin/tini", "--"]
