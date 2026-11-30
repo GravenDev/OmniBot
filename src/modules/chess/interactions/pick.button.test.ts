@@ -18,10 +18,15 @@ const mocks = vi.hoisted(() => ({
   replyEphemeral: vi.fn(async () => undefined),
 }));
 
-vi.mock("#modules/chess/analysis/run.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("#modules/chess/analysis/run.js")>()),
-  runAnalysis: mocks.runAnalysis,
-}));
+vi.mock(
+  "#modules/chess/services/analyses.service.js",
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import("#modules/chess/services/analyses.service.js")
+    >()),
+    runAnalysis: mocks.runAnalysis,
+  })
+);
 vi.mock("#modules/chess/views.js", () => ({
   analysingMessage: mocks.analysingMessage,
   errorMessage: mocks.errorMessage,

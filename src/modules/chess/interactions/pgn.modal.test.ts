@@ -29,10 +29,15 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("#lib/reply.js", () => ({ replyEphemeral: mocks.replyEphemeral }));
-vi.mock("#modules/chess/analysis/run.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("#modules/chess/analysis/run.js")>()),
-  runAnalysis: mocks.runAnalysis,
-}));
+vi.mock(
+  "#modules/chess/services/analyses.service.js",
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import("#modules/chess/services/analyses.service.js")
+    >()),
+    runAnalysis: mocks.runAnalysis,
+  })
+);
 vi.mock("#modules/chess/commands/chess.command.js", () => ({
   PGN_FIELD_IDS: ["chess-pgn-0", "chess-pgn-1"],
   PGN_MODAL_ID: "chess-pgn",
