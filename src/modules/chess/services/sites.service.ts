@@ -16,11 +16,6 @@ export function siteOf(source: LiveSource): ChessSite {
   return SITES[source];
 }
 
-/** True for a game source that is a chess site, not a URL or a pasted PGN. */
-export function isLiveSource(source: string): source is LiveSource {
-  return Object.hasOwn(SITES, source);
-}
-
 /** The streams of the sites that push moves, to close a watch's. */
 export const moveStreams: MoveStream[] = Object.values(SITES).flatMap(
   (site: ChessSite) => (site.moveStream ? [site.moveStream] : [])

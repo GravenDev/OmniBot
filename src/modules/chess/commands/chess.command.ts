@@ -20,12 +20,12 @@ import store from "#modules/chess/services/session.service.js";
 import {
   fetchGameFromUrl,
   gameFromUrl,
-  isLiveSource,
   siteOf,
 } from "#modules/chess/services/sites.service.js";
 import watches, {
   fetchErrorKey,
 } from "#modules/chess/services/watches.service.js";
+import { isLiveSource, SITE_NAMES } from "#modules/chess/sites/sources.js";
 import type {
   ChessMode,
   ChessSide,
@@ -91,8 +91,6 @@ function addSideOption(command: SlashCommandSubcommandBuilder) {
       )
   );
 }
-
-const SITE_NAMES = { lichess: "Lichess", chesscom: "Chess.com" } as const;
 
 /** One way to name a game: a player of a site, or a game URL. */
 function sourceSubcommand(
