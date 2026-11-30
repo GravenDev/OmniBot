@@ -41,12 +41,15 @@ vi.mock("#modules/chess/views.js", () => ({
   editable: (message: unknown) => message,
 }));
 vi.mock("./sites.service.js", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./sites.service.js")>();
+  const { default: actual } =
+    await importOriginal<typeof import("./sites.service.js")>();
   return {
-    ...actual,
-    // Each site keeps its cadence and its stream; only the feed is faked.
-    siteOf: (source: LiveSource) =>
-      Object.assign(Object.create(actual.siteOf(source)), { liveGame }),
+    default: {
+      moveStreams: actual.moveStreams,
+      // Each site keeps its cadence and its stream; only the feed is faked.
+      siteOf: (source: LiveSource) =>
+        Object.assign(Object.create(actual.siteOf(source)), { liveGame }),
+    },
   };
 });
 vi.mock("./live-store.service.js", () => ({

@@ -13,7 +13,7 @@ import { liveMessage } from "#modules/chess/live/views.js";
 import { editable } from "#modules/chess/views.js";
 import store from "./live-store.service.js";
 import { RateLimitedError } from "./site-requests.service.js";
-import { moveStreams, siteOf } from "./sites.service.js";
+import sites from "./sites.service.js";
 
 const logger = loggerMaker("chess");
 
@@ -125,7 +125,7 @@ class LiveWatcher implements Service {
 
   /** How long until the next poll of a watch nothing rings for. */
   private intervalOf(game: LiveGame): number {
-    const site = siteOf(game.source);
+    const site = sites.siteOf(game.source);
     return site.moveStream?.has(game.id)
       ? STREAM_FALLBACK_MS
       : site.pollInterval(game.timeControl);
@@ -225,7 +225,7 @@ class LiveWatcher implements Service {
     this.waiting.clear();
     this.nextReadIn.clear();
     this.rang.clear();
-    for (const stream of moveStreams) stream.closeAll();
+    for (const stream of sites.moveStreams) stream.closeAll();
     this.tracked.clear();
     this.shown.clear();
     this.feedFailures.clear();
@@ -268,7 +268,7 @@ class LiveWatcher implements Service {
     this.timers.delete(game.id);
     this.waiting.delete(game.id);
     this.readIn(game.channelId);
-    const site = siteOf(game.source);
+    const site = sites.siteOf(game.source);
     // Opened at the first poll, and again at a later one once a dropped
     // stream's wait is over or a slot is free. A game polled no more often
     // than the fallback gains nothing from it: a classical or correspondence
@@ -483,7 +483,7 @@ class LiveWatcher implements Service {
     this.waiting.delete(id);
     this.rang.delete(id);
     // No connection is kept open for a game nobody follows any more.
-    for (const stream of moveStreams) stream.close(id);
+    for (const stream of sites.moveStreams) stream.close(id);
     this.feedFailures.delete(id);
     this.editFailures.delete(id);
     // Behind any edit in flight and the Stop button's board, which read it.

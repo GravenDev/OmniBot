@@ -3,7 +3,7 @@ import type { TFunction } from "#lib/i18n.js";
 import { declareInteractionHandler } from "#lib/interaction.js";
 import { loggerMaker } from "#lib/logger.js";
 import { replyEphemeral } from "#lib/reply.js";
-import { gameFromUrl } from "#modules/chess/services/sites.service.js";
+import sites from "#modules/chess/services/sites.service.js";
 import watches, {
   fetchErrorKey,
 } from "#modules/chess/services/watches.service.js";
@@ -69,7 +69,7 @@ async function followWatch(
   }
 ): Promise<void> {
   try {
-    const snapshot = await gameFromUrl(url);
+    const snapshot = await sites.gameFromUrl(url);
     if (!snapshot || snapshot.finished) {
       await replyEphemeral(interaction, t("live.noGame"));
       return;

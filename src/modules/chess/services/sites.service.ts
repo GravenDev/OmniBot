@@ -1,3 +1,4 @@
+import { declareService, type Service } from "#lib/service.js";
 import { gameSummaryFromPgn } from "#modules/chess/games/summary.js";
 import type { LiveSnapshot, LiveSource } from "#modules/chess/live/types.js";
 import type {
@@ -12,43 +13,48 @@ import lichess from "./lichess.service.js";
 
 const SITES = { lichess, chesscom } satisfies Record<LiveSource, ChessSite>;
 
-export function siteOf(source: LiveSource): ChessSite {
-  return SITES[source];
-}
-
-/** The streams of the sites that push moves, to close a watch's. */
-export const moveStreams: MoveStream[] = Object.values(SITES).flatMap(
-  (site: ChessSite) => (site.moveStream ? [site.moveStream] : [])
-);
-
-export function parseGameUrl(raw: string): ParsedGameUrl {
-  const url = gameUrl(raw);
-  for (const site of Object.values(SITES)) {
-    const game = site.parseUrl(url, raw);
-    if (game) return game;
+/** The chess sites, found by source or by game URL. */
+class SitesService implements Service {
+  siteOf(source: LiveSource): ChessSite {
+    return SITES[source];
   }
-  throw new Error(`Unsupported game URL host: ${url.hostname}`);
-}
 
-/** The game a page URL names, for `/chess view url`. */
-export async function fetchGameFromUrl(url: string): Promise<GameSummary> {
-  const game = parseGameUrl(url);
-  const imported = await siteOf(game.source).importGame(game);
-  const summary = gameSummaryFromPgn(
-    imported.pgn,
-    "url",
-    game.id,
-    url,
-    imported.timeClass
+  /** The streams of the sites that push moves, to close a watch's. */
+  readonly moveStreams: MoveStream[] = Object.values(SITES).flatMap(
+    (site: ChessSite) => (site.moveStream ? [site.moveStream] : [])
   );
-  if (!summary) {
-    throw new Error(`Could not parse the PGN of the game: ${url}`);
+
+  parseGameUrl(raw: string): ParsedGameUrl {
+    const url = gameUrl(raw);
+    for (const site of Object.values(SITES)) {
+      const game = site.parseUrl(url, raw);
+      if (game) return game;
+    }
+    throw new Error(`Unsupported game URL host: ${url.hostname}`);
   }
-  return summary;
+
+  /** The game a page URL names, for `/chess view url`. */
+  async fetchGameFromUrl(url: string): Promise<GameSummary> {
+    const game = this.parseGameUrl(url);
+    const imported = await this.siteOf(game.source).importGame(game);
+    const summary = gameSummaryFromPgn(
+      imported.pgn,
+      "url",
+      game.id,
+      url,
+      imported.timeClass
+    );
+    if (!summary) {
+      throw new Error(`Could not parse the PGN of the game: ${url}`);
+    }
+    return summary;
+  }
+
+  /** The game a page URL names, to watch it. */
+  async gameFromUrl(url: string): Promise<LiveSnapshot | null> {
+    const parsed = this.parseGameUrl(url);
+    return this.siteOf(parsed.source).liveGame(parsed.id, url);
+  }
 }
 
-/** The game a page URL names, to watch it. */
-export async function gameFromUrl(url: string): Promise<LiveSnapshot | null> {
-  const parsed = parseGameUrl(url);
-  return siteOf(parsed.source).liveGame(parsed.id, url);
-}
+export default declareService(new SitesService());
