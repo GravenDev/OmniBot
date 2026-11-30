@@ -36,6 +36,15 @@ describe("parseRollBadges", () => {
     expect(parseRollBadges(111884, body(111883))).toBeNull();
   });
 
+  it("keeps a badge without probability, its probability unknown", () => {
+    const { prob: _prob, ...badge } = BADGE;
+    const parsed = parseRollBadges(111883, {
+      ...body(111883),
+      badges: [badge],
+    });
+    expect(parsed?.badges[0]?.probability).toBeNaN();
+  });
+
   it("refuses a malformed badge", () => {
     expect(
       parseRollBadges(111883, { ...body(111883), badges: [{ id: "X" }] })
