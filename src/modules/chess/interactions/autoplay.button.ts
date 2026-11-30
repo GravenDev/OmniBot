@@ -4,8 +4,9 @@ import { declareInteractionHandler } from "#lib/interaction.js";
 import { replyEphemeral } from "#lib/reply.js";
 import autoplay from "#modules/chess/services/autoplay.service.js";
 import store from "#modules/chess/services/session.service.js";
+import views from "#modules/chess/services/views.service.js";
 import type { ChessView } from "#modules/chess/types.js";
-import { type ChessMessage, chessView, movePly } from "#modules/chess/views.js";
+import { type ChessMessage, movePly } from "#modules/chess/views.js";
 import { ownedSession } from "./common.js";
 import { earlyButtonEdit, queuedButtonEdit } from "./response.js";
 
@@ -31,7 +32,7 @@ async function advance(
   const total = session.parsed.steps.length;
   const ply = movePly(total, session.ply, "next");
   const more = ply < total;
-  const message = await chessView({ ...session, ply }, t, true, {
+  const message = await views.chessView({ ...session, ply }, t, true, {
     playing: more,
   });
   // Stopped while drawing: the button that stopped it shows its own view.
@@ -67,7 +68,7 @@ export default declareInteractionHandler<ButtonInteraction>({
     const total = session.parsed.steps.length;
     if (action === "pause" || total === 0) {
       await queuedButtonEdit(interaction, session.id, () =>
-        chessView(session, config.t)
+        views.chessView(session, config.t)
       );
       return;
     }
@@ -89,7 +90,9 @@ export default declareInteractionHandler<ButtonInteraction>({
         async settle() {
           const latest = store.get(session.id);
           if (latest) {
-            await edit(await chessView({ ...latest, view: tab }, config.t));
+            await edit(
+              await views.chessView({ ...latest, view: tab }, config.t)
+            );
           }
         },
       },
@@ -108,7 +111,9 @@ export default declareInteractionHandler<ButtonInteraction>({
         tab = live.view;
         // Played to the end, the game plays again from the start.
         if (live.ply >= plies) store.update(live.id, { ply: 0 });
-        await edit(await chessView(live, config.t, true, { playing: true }));
+        await edit(
+          await views.chessView(live, config.t, true, { playing: true })
+        );
         return true;
       }
     );

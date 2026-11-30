@@ -33,9 +33,11 @@ vi.mock("#modules/chess/services/session.service.js", () => ({
   default: { get: mocks.get, update: mocks.update },
 }));
 vi.mock("#modules/chess/views.js", () => ({
-  chessView: mocks.chessView,
   errorMessage: mocks.errorMessage,
   withNotice: mocks.withNotice,
+}));
+vi.mock("#modules/chess/services/views.service.js", () => ({
+  default: { chessView: mocks.chessView },
 }));
 vi.mock("#modules/chess/services/autoplay.service.js", () => ({
   default: { exclusive: mocks.exclusive },

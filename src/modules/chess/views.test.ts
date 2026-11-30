@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import type { TFunction } from "#lib/i18n.js";
 import { parseGame } from "#modules/chess/games/pgn.js";
-import ratingEmojis from "#modules/chess/services/rating-emojis.service.js";
+import type { RatingEmojis } from "#modules/chess/services/rating-emojis.service.js";
 import { RATING_ORDER, playerSide } from "./ratings.js";
 import type { ChessSession, GameAnalysis, GameSummary } from "./types.js";
 import {
@@ -22,11 +22,9 @@ vi.mock("#modules/chess/rendering/board.js", () => ({
 const t: TFunction = (key, options) =>
   `${key}${options ? ` ${JSON.stringify(options)}` : ""}`;
 
-ratingEmojis.set(
-  Object.fromEntries(
-    RATING_ORDER.map((rating) => [rating, `:${rating}:`])
-  ) as never
-);
+const EMOJIS = Object.fromEntries(
+  RATING_ORDER.map((rating) => [rating, `:${rating}:`])
+) as RatingEmojis;
 
 const game: GameSummary = {
   id: "g1",
@@ -162,7 +160,7 @@ describe("chess message views", () => {
   });
 
   it("puts the players, subtitle and separator in the message, not the image", async () => {
-    const message = await chessView(session(), t, false);
+    const message = await chessView(session(), t, EMOJIS, false);
     const json = JSON.stringify(message);
     expect(message.files).toHaveLength(1);
     expect(message.components).toHaveLength(2);
@@ -174,7 +172,7 @@ describe("chess message views", () => {
   });
 
   it("keeps all three action buttons and disables the current board view", async () => {
-    const message = await chessView(session(), t);
+    const message = await chessView(session(), t, EMOJIS);
     const container = message.components[0]?.toJSON() as ReturnType<
       typeof JSON.parse
     >;
@@ -205,7 +203,7 @@ describe("chess message views", () => {
   });
 
   it("offers to pause a board playing on its own", async () => {
-    const message = await chessView(session({ ply: 1 }), t, true, {
+    const message = await chessView(session({ ply: 1 }), t, EMOJIS, true, {
       playing: true,
     });
     const actions = message.components[1]?.toJSON() as ReturnType<
@@ -221,7 +219,8 @@ describe("chess message views", () => {
   it("disables play on a game without moves", async () => {
     const message = await chessView(
       session({ parsed: { ...parsed, steps: [] }, ply: 0 }),
-      t
+      t,
+      EMOJIS
     );
     const actions = message.components[1]?.toJSON() as ReturnType<
       typeof JSON.parse
@@ -235,7 +234,8 @@ describe("chess message views", () => {
   it("keeps play out of the report, which has no board to move", () => {
     const message = reportMessage(
       session({ analysis, mode: "report", view: "report" }),
-      t
+      t,
+      EMOJIS
     );
     expect(JSON.stringify(message)).not.toContain("chess-autoplay");
   });
@@ -244,7 +244,8 @@ describe("chess message views", () => {
     const base = session();
     const message = await chessView(
       session({ parsed: { ...base.parsed!, variant: "atomic" } }),
-      t
+      t,
+      EMOJIS
     );
     const actions = message.components[1]?.toJSON() as ReturnType<
       typeof JSON.parse
@@ -266,7 +267,8 @@ describe("chess message views", () => {
     const long = "W".repeat(5000);
     const message = await chessView(
       session({ games: [{ ...game, white: long }] }),
-      t
+      t,
+      EMOJIS
     );
     const json = JSON.stringify(message);
     expect(json).not.toContain("W".repeat(200));
@@ -274,7 +276,7 @@ describe("chess message views", () => {
   });
 
   it("adds a transient notice below the three action buttons", async () => {
-    const board = await chessView(session(), t);
+    const board = await chessView(session(), t, EMOJIS);
     const message = withNotice(board, "viewer.analysing");
 
     expect(message.components).toHaveLength(3);
@@ -291,7 +293,8 @@ describe("chess message views", () => {
   it("shows the move and its evaluation in the analyse tab", async () => {
     const message = await chessView(
       session({ analysis, mode: "analyse", view: "analyse", ply: 1 }),
-      t
+      t,
+      EMOJIS
     );
     const json = JSON.stringify(message);
     expect(message.files).toHaveLength(1);
@@ -304,7 +307,8 @@ describe("chess message views", () => {
   it("separates the board from the analysis readout", async () => {
     const message = await chessView(
       session({ analysis, mode: "analyse", view: "analyse", ply: 1 }),
-      t
+      t,
+      EMOJIS
     );
     const container = JSON.stringify(message.components[0]?.toJSON());
     expect(container.match(/"type":14,"divider":true/g)).toHaveLength(2);
@@ -313,7 +317,8 @@ describe("chess message views", () => {
   it("disables the analyse button while that tab is open", async () => {
     const message = await chessView(
       session({ analysis, mode: "analyse", view: "analyse", ply: 1 }),
-      t
+      t,
+      EMOJIS
     );
     const actions = message.components[1]?.toJSON() as ReturnType<
       typeof JSON.parse
@@ -342,11 +347,13 @@ describe("chess message views", () => {
     };
     const first = await chessView(
       session({ analysis: evaluated, view: "analyse", ply: 0 }),
-      t
+      t,
+      EMOJIS
     );
     const last = await chessView(
       session({ analysis: evaluated, view: "analyse", ply: 2 }),
-      t
+      t,
+      EMOJIS
     );
 
     expect(JSON.stringify(first)).toContain(
@@ -387,7 +394,8 @@ describe("chess message views", () => {
           },
           view: "analyse",
         }),
-        t
+        t,
+        EMOJIS
       );
       const json = JSON.stringify(message);
       expect(json).toContain(winner);
@@ -407,7 +415,8 @@ describe("chess message views", () => {
   it("renders the tab stored on the session", async () => {
     const message = await chessView(
       session({ analysis, mode: "analyse", view: "analyse", ply: 1 }),
-      t
+      t,
+      EMOJIS
     );
     expect(JSON.stringify(message)).toContain("analyse.title");
   });
@@ -420,7 +429,11 @@ describe("chess message views", () => {
   });
 
   it("reports without a board attachment", () => {
-    const message = reportMessage(session({ analysis, mode: "report" }), t);
+    const message = reportMessage(
+      session({ analysis, mode: "report" }),
+      t,
+      EMOJIS
+    );
     const json = JSON.stringify(message);
     expect(message.files).toBeUndefined();
     expect(json).toContain(":best:");
@@ -429,7 +442,11 @@ describe("chess message views", () => {
   });
 
   it("puts the other-side switch inside the report container", () => {
-    const message = reportMessage(session({ analysis, mode: "report" }), t);
+    const message = reportMessage(
+      session({ analysis, mode: "report" }),
+      t,
+      EMOJIS
+    );
     expect(message.components).toHaveLength(2);
     const container = message.components[0]?.toJSON() as ReturnType<
       typeof JSON.parse
@@ -462,7 +479,8 @@ describe("chess message views", () => {
   it("titles the report with the player and side stored on the session", () => {
     const message = reportMessage(
       session({ analysis, mode: "report", side: "black" }),
-      t
+      t,
+      EMOJIS
     );
     const json = JSON.stringify(message);
     expect(json).toContain("report.title");
@@ -471,7 +489,8 @@ describe("chess message views", () => {
 
     const flipped = reportMessage(
       session({ analysis, mode: "report", side: "white" }),
-      t
+      t,
+      EMOJIS
     );
     expect(JSON.stringify(flipped)).toContain("Alice");
     expect(JSON.stringify(flipped)).toContain("report.side.white");
@@ -479,7 +498,8 @@ describe("chess message views", () => {
 
   it("marks public reports differently from ephemeral responses", () => {
     expect(
-      reportMessage(session({ analysis, mode: "report" }), t, false).flags
+      reportMessage(session({ analysis, mode: "report" }), t, EMOJIS, false)
+        .flags
     ).toBe(PUBLIC_FLAGS);
   });
 
@@ -512,7 +532,7 @@ describe("chess message views", () => {
       })),
     };
     const json = JSON.stringify(
-      await chessView(session({ analysis: tiny, view: "analyse" }), t)
+      await chessView(session({ analysis: tiny, view: "analyse" }), t, EMOJIS)
     );
     expect(json).toContain("0.0");
     expect(json).not.toContain("-0.0");
@@ -524,10 +544,10 @@ describe("chess message views", () => {
       accuracies: { white: -42, black: 173 },
     };
     const white = JSON.stringify(
-      reportMessage(session({ analysis: unbounded, side: "white" }), t)
+      reportMessage(session({ analysis: unbounded, side: "white" }), t, EMOJIS)
     );
     const black = JSON.stringify(
-      reportMessage(session({ analysis: unbounded, side: "black" }), t)
+      reportMessage(session({ analysis: unbounded, side: "black" }), t, EMOJIS)
     );
 
     // The translation formats the number: the view hands it bounded.

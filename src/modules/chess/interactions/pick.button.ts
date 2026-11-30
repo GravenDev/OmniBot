@@ -3,11 +3,8 @@ import { declareInteractionHandler } from "#lib/interaction.js";
 import { loggerMaker } from "#lib/logger.js";
 import { replyEphemeral } from "#lib/reply.js";
 import { analysisErrorKey, runAnalysis } from "#modules/chess/analysis/run.js";
-import {
-  analysingMessage,
-  chessView,
-  errorMessage,
-} from "#modules/chess/views.js";
+import views from "#modules/chess/services/views.service.js";
+import { analysingMessage, errorMessage } from "#modules/chess/views.js";
 import { openGame, ownedSession } from "./common.js";
 import { deferWithEphemeralStatus, respondToButton } from "./response.js";
 
@@ -38,7 +35,7 @@ export default declareInteractionHandler<ButtonInteraction>({
     if (session.mode === "view") {
       await respondToButton(
         interaction,
-        await chessView(session, config.t, false)
+        await views.chessView(session, config.t, false)
       );
       return;
     }
@@ -58,7 +55,7 @@ export default declareInteractionHandler<ButtonInteraction>({
       return;
     }
 
-    const result = await chessView(session, config.t, false);
+    const result = await views.chessView(session, config.t, false);
     try {
       await flow.complete(result);
     } catch (error) {
