@@ -98,6 +98,13 @@
       "pinDigests": false
     },
     {
+      "description": "Automerge the Dockerfile frontend (docker/dockerfile, minor + patch): the pull request's docker job builds both images with the new one and smoke-tests them, which catches a broken update. The frontend turns the Dockerfile into the build steps of the image a tag pushes and deploys, so a compromised one is guarded by the 7-day release age only, as for the actions. Majors stay manual",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["docker/dockerfile"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "automerge": true
+    },
+    {
       "description": "Automerge Docker image digest refreshes (same tag, rebuilt base). The docker CI job builds the image.",
       "matchDatasources": ["docker"],
       "matchUpdateTypes": ["digest"],
