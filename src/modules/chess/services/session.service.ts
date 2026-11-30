@@ -7,8 +7,8 @@ import type {
   GameAnalysis,
   GameSummary,
   ParsedGame,
-} from "../types.js";
-import { viewForMode } from "../types.js";
+} from "#modules/chess/types.js";
+import { viewForMode } from "#modules/chess/types.js";
 
 const SESSION_TTL_MS = 60 * 60 * 1000;
 /** A member's older boards make room for new ones; their buttons say expired. */

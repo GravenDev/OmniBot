@@ -1,9 +1,9 @@
 import engines, {
   AnalysisBusyError,
   AnalysisQueueFullError,
-} from "../services/engines.service.js";
-import store from "../services/session.service.js";
-import type { ChessSession, GameAnalysis } from "../types.js";
+} from "#modules/chess/services/engines.service.js";
+import store from "#modules/chess/services/session.service.js";
+import type { ChessSession, GameAnalysis } from "#modules/chess/types.js";
 
 /** Stockfish and the rating rules only know standard chess. */
 export class VariantNotAnalysedError extends Error {

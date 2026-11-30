@@ -1,7 +1,7 @@
 import type { Chess, NormalMove } from "chessops";
 import { parsePgn, parseVariant, startingPosition } from "chessops/pgn";
 import { makeSanAndPlay, parseSan } from "chessops/san";
-import type { GameResult, ParsedGame, Step } from "../types.js";
+import type { GameResult, ParsedGame, Step } from "#modules/chess/types.js";
 
 export function resultFromTag(result: string | undefined): GameResult {
   if (result === "1-0") return "white";

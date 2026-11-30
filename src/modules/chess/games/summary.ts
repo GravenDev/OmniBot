@@ -1,5 +1,9 @@
-import { speedOf } from "../speed.js";
-import type { ChessSource, GameSummary, ParsedGame } from "../types.js";
+import { speedOf } from "#modules/chess/speed.js";
+import type {
+  ChessSource,
+  GameSummary,
+  ParsedGame,
+} from "#modules/chess/types.js";
 import { dateFromHeaders, parseGame } from "./pgn.js";
 
 export function lastPathSegment(value: string): string | null {

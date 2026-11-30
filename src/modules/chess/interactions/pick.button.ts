@@ -2,8 +2,12 @@ import type { ButtonInteraction } from "discord.js";
 import { declareInteractionHandler } from "#lib/interaction.js";
 import { loggerMaker } from "#lib/logger.js";
 import { replyEphemeral } from "#lib/reply.js";
-import { analysisErrorKey, runAnalysis } from "../analysis/run.js";
-import { analysingMessage, chessView, errorMessage } from "../views.js";
+import { analysisErrorKey, runAnalysis } from "#modules/chess/analysis/run.js";
+import {
+  analysingMessage,
+  chessView,
+  errorMessage,
+} from "#modules/chess/views.js";
 import { openGame, ownedSession } from "./common.js";
 import { deferWithEphemeralStatus, respondToButton } from "./response.js";
 

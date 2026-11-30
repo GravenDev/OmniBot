@@ -15,13 +15,13 @@ import {
   getWinPercentLoss,
 } from "wintrchess/engine";
 import { loggerMaker } from "#lib/logger.js";
-import { RATING_ORDER } from "../ratings.js";
+import { RATING_ORDER } from "#modules/chess/ratings.js";
 import type {
   ChessSide,
   GameAnalysis,
   ParsedGame,
   RatingCount,
-} from "../types.js";
+} from "#modules/chess/types.js";
 import { mean, moveAccuracy } from "./accuracy.js";
 
 const logger = loggerMaker("chess");

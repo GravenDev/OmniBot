@@ -3,10 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const removeChannel = vi.hoisted(() => vi.fn());
 const forget = vi.hoisted(() => vi.fn());
 
-vi.mock("../services/live-store.service.js", () => ({
+vi.mock("#modules/chess/services/live-store.service.js", () => ({
   default: { removeChannel },
 }));
-vi.mock("../services/watcher.service.js", () => ({ default: { forget } }));
+vi.mock("#modules/chess/services/watcher.service.js", () => ({
+  default: { forget },
+}));
 
 const { default: listener } = await import("./channel-delete.listener.js");
 

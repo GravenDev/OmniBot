@@ -9,10 +9,10 @@ import {
 import type { TFunction } from "#lib/i18n.js";
 import { loggerMaker } from "#lib/logger.js";
 import { NO_MENTIONS } from "#lib/mentions.js";
-import { renderBoard } from "../rendering/board.js";
-import { ACCENT } from "../rendering/theme.js";
-import { formatTimeControl, speedOf } from "../speed.js";
-import type { GameResult } from "../types.js";
+import { renderBoard } from "#modules/chess/rendering/board.js";
+import { ACCENT } from "#modules/chess/rendering/theme.js";
+import { formatTimeControl, speedOf } from "#modules/chess/speed.js";
+import type { GameResult } from "#modules/chess/types.js";
 import {
   boardFrame,
   flagsFor,
@@ -20,7 +20,7 @@ import {
   playerLabel,
   type ChessMessage,
   type MoveAction,
-} from "../views.js";
+} from "#modules/chess/views.js";
 import { gameFromUci, moveNotation } from "./moves.js";
 import type { LiveGame } from "./types.js";
 

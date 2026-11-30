@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { LiveGame } from "../live/types.js";
+import type { LiveGame } from "#modules/chess/live/types.js";
 import snapshots from "./live-snapshots.service.js";
 
 const game: LiveGame = {

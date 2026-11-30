@@ -1,8 +1,8 @@
 import { loggerMaker } from "#lib/logger.js";
 import { declareTask } from "#lib/task.js";
-import ratingEmojis from "./services/rating-emojis.service.js";
-import store from "./services/session.service.js";
-import watcher from "./services/watcher.service.js";
+import ratingEmojis from "#modules/chess/services/rating-emojis.service.js";
+import store from "#modules/chess/services/session.service.js";
+import watcher from "#modules/chess/services/watcher.service.js";
 
 const logger = loggerMaker("chess");
 

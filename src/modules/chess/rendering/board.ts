@@ -9,8 +9,8 @@ import { Chess, type Square } from "chessops";
 import { roleToChar } from "chessops/util";
 import sharp from "sharp";
 import type { Classification } from "wintrchess/classify";
-import { RATING_ASSETS } from "../ratings.js";
-import type { ParsedGame } from "../types.js";
+import { RATING_ASSETS } from "#modules/chess/ratings.js";
+import type { ParsedGame } from "#modules/chess/types.js";
 
 // The board frame comes from the module's own assets, which are 1088 wide with
 // a 32 coordinate border and 128 squares. The image is rendered at 1024 px:

@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import type { TFunction } from "#lib/i18n.js";
-import { parseGame } from "./games/pgn.js";
+import { parseGame } from "#modules/chess/games/pgn.js";
+import ratingEmojis from "#modules/chess/services/rating-emojis.service.js";
 import { RATING_ORDER, playerSide } from "./ratings.js";
-import ratingEmojis from "./services/rating-emojis.service.js";
 import type { ChessSession, GameAnalysis, GameSummary } from "./types.js";
 import {
   EPHEMERAL_FLAGS,
@@ -15,7 +15,7 @@ import {
   withNotice,
 } from "./views.js";
 
-vi.mock("./rendering/board.js", () => ({
+vi.mock("#modules/chess/rendering/board.js", () => ({
   renderBoard: vi.fn(async () => Buffer.from("image")),
 }));
 

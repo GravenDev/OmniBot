@@ -14,11 +14,11 @@ import type { TFunction } from "#lib/i18n.js";
 import { NO_MENTIONS } from "#lib/mentions.js";
 import { pageRow } from "#lib/pagination.js";
 import { truncate } from "#lib/text.js";
+import { renderBoard } from "#modules/chess/rendering/board.js";
+import { ACCENT, ERROR_COLOR } from "#modules/chess/rendering/theme.js";
+import ratingEmojis from "#modules/chess/services/rating-emojis.service.js";
+import { isLiveSource, siteOf } from "#modules/chess/sites/index.js";
 import { OUTCOME_EMOJI, playerSide } from "./ratings.js";
-import { renderBoard } from "./rendering/board.js";
-import { ACCENT, ERROR_COLOR } from "./rendering/theme.js";
-import ratingEmojis from "./services/rating-emojis.service.js";
-import { isLiveSource, siteOf } from "./sites/index.js";
 import { formatTimeControl, speedOf } from "./speed.js";
 import type {
   ChessSession,

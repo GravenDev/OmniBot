@@ -1,6 +1,6 @@
 import { DiscordAPIError, RESTJSONErrorCodes } from "discord.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { LiveGame, LiveSource } from "../live/types.js";
+import type { LiveGame, LiveSource } from "#modules/chess/live/types.js";
 
 const liveGame = vi.hoisted(() => vi.fn());
 const setMoves = vi.hoisted(() => vi.fn());
@@ -37,9 +37,12 @@ vi.mock("#lib/logger.js", () => ({
     error: vi.fn(),
   }),
 }));
-vi.mock("../views.js", () => ({ editable: (message: unknown) => message }));
-vi.mock("../sites/index.js", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../sites/index.js")>();
+vi.mock("#modules/chess/views.js", () => ({
+  editable: (message: unknown) => message,
+}));
+vi.mock("#modules/chess/sites/index.js", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("#modules/chess/sites/index.js")>();
   return {
     ...actual,
     // Each site keeps its cadence and its stream; only the feed is faked.
@@ -52,7 +55,7 @@ vi.mock("../sites/index.js", async (importOriginal) => {
 vi.mock("./live-store.service.js", () => ({
   default: { setMoves, unwatch, active },
 }));
-vi.mock("../live/views.js", () => ({ liveMessage }));
+vi.mock("#modules/chess/live/views.js", () => ({ liveMessage }));
 vi.mock("./lichess-streams.service.js", () => ({ default: streams }));
 
 const { default: watcher } = await import("./watcher.service.js");

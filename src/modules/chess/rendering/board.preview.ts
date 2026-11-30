@@ -1,5 +1,5 @@
 import type { Previews } from "#lib/preview.js";
-import { parseGame } from "../games/pgn.js";
+import { parseGame } from "#modules/chess/games/pgn.js";
 import { renderBoard } from "./board.js";
 
 // A short, made-up game: enough moves to show a developed position and a

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { parseGame } from "../games/pgn.js";
-import type { GameSummary } from "../types.js";
+import { parseGame } from "#modules/chess/games/pgn.js";
+import type { GameSummary } from "#modules/chess/types.js";
 import store from "./session.service.js";
 
 const game: GameSummary = {

@@ -15,17 +15,25 @@ import type { ConfigProvider } from "#lib/config.js";
 import type { TFunction } from "#lib/i18n.js";
 import { loggerMaker } from "#lib/logger.js";
 import { replyEphemeral } from "#lib/reply.js";
-import type { LiveSource } from "../live/types.js";
-import { fetchErrorKey, reserveWatch, startWatchFlow } from "../live/watch.js";
-import store from "../services/session.service.js";
+import type { LiveSource } from "#modules/chess/live/types.js";
+import {
+  fetchErrorKey,
+  reserveWatch,
+  startWatchFlow,
+} from "#modules/chess/live/watch.js";
+import store from "#modules/chess/services/session.service.js";
 import {
   fetchGameFromUrl,
   gameFromUrl,
   isLiveSource,
   siteOf,
-} from "../sites/index.js";
-import type { ChessMode, ChessSide, GameSummary } from "../types.js";
-import { editable, errorMessage, listMessage } from "../views.js";
+} from "#modules/chess/sites/index.js";
+import type {
+  ChessMode,
+  ChessSide,
+  GameSummary,
+} from "#modules/chess/types.js";
+import { editable, errorMessage, listMessage } from "#modules/chess/views.js";
 
 const logger = loggerMaker("chess");
 

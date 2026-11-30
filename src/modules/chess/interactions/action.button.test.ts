@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { silenceLogs } from "#lib/testing.js";
-import type { ChessSession } from "../types.js";
+import type { ChessSession } from "#modules/chess/types.js";
 
 silenceLogs();
 
@@ -29,23 +29,23 @@ const mocks = vi.hoisted(() => {
 });
 
 vi.mock("#lib/reply.js", () => ({ replyEphemeral: mocks.replyEphemeral }));
-vi.mock("../services/session.service.js", () => ({
+vi.mock("#modules/chess/services/session.service.js", () => ({
   default: { get: mocks.get, update: mocks.update },
 }));
-vi.mock("../views.js", () => ({
+vi.mock("#modules/chess/views.js", () => ({
   chessView: mocks.chessView,
   errorMessage: mocks.errorMessage,
   withNotice: mocks.withNotice,
 }));
-vi.mock("../services/autoplay.service.js", () => ({
+vi.mock("#modules/chess/services/autoplay.service.js", () => ({
   default: { exclusive: mocks.exclusive },
 }));
 vi.mock("./common.js", () => ({ ownedSession: mocks.ownedSession }));
 vi.mock("./response.js", () => ({
   queuedButtonEdit: mocks.queuedButtonEdit,
 }));
-vi.mock("../analysis/run.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../analysis/run.js")>()),
+vi.mock("#modules/chess/analysis/run.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#modules/chess/analysis/run.js")>()),
   runAnalysis: mocks.runAnalysis,
 }));
 

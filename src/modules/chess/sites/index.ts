@@ -1,8 +1,8 @@
-import { gameSummaryFromPgn } from "../games/summary.js";
-import type { LiveSnapshot, LiveSource } from "../live/types.js";
-import type { GameSummary } from "../types.js";
-import chesscom from "./chesscom/index.js";
-import lichess from "./lichess/index.js";
+import { gameSummaryFromPgn } from "#modules/chess/games/summary.js";
+import type { LiveSnapshot, LiveSource } from "#modules/chess/live/types.js";
+import chesscom from "#modules/chess/sites/chesscom/index.js";
+import lichess from "#modules/chess/sites/lichess/index.js";
+import type { GameSummary } from "#modules/chess/types.js";
 import type { ChessSite, MoveStream, ParsedGameUrl } from "./types.js";
 import { gameUrl } from "./url.js";
 

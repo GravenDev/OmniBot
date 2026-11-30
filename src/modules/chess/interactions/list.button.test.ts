@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ChessSession } from "../types.js";
+import type { ChessSession } from "#modules/chess/types.js";
 
 const mocks = vi.hoisted(() => ({
   ownedSession: vi.fn(),
@@ -10,10 +10,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("#lib/reply.js", () => ({ replyEphemeral: mocks.replyEphemeral }));
-vi.mock("../services/session.service.js", () => ({
+vi.mock("#modules/chess/services/session.service.js", () => ({
   default: { update: mocks.update },
 }));
-vi.mock("../views.js", () => ({ listMessage: mocks.listMessage }));
+vi.mock("#modules/chess/views.js", () => ({ listMessage: mocks.listMessage }));
 vi.mock("./common.js", () => ({ ownedSession: mocks.ownedSession }));
 vi.mock("./response.js", () => ({
   editButtonMessage: mocks.editButtonMessage,

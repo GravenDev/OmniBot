@@ -18,13 +18,13 @@ vi.mock("#lib/reply.js", () => ({ replyEphemeral }));
 vi.mock("#lib/permissions.js", () => ({
   missingBotPermissionNames: missingNames,
 }));
-vi.mock("../sites/index.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../sites/index.js")>()),
+vi.mock("#modules/chess/sites/index.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#modules/chess/sites/index.js")>()),
   fetchGameFromUrl: vi.fn(),
   gameFromUrl: vi.fn(),
   siteOf: () => ({ currentGame, listGames }),
 }));
-vi.mock("../services/live-store.service.js", () => ({
+vi.mock("#modules/chess/services/live-store.service.js", () => ({
   default: {
     watch,
     get: vi.fn(),
@@ -35,11 +35,14 @@ vi.mock("../services/live-store.service.js", () => ({
     reserve: vi.fn(() => release),
   },
 }));
-vi.mock("../live/views.js", () => ({ liveMessage, liveNavId: vi.fn() }));
-vi.mock("../services/watcher.service.js", () => ({
+vi.mock("#modules/chess/live/views.js", () => ({
+  liveMessage,
+  liveNavId: vi.fn(),
+}));
+vi.mock("#modules/chess/services/watcher.service.js", () => ({
   default: { track, attach: vi.fn(), resume: vi.fn() },
 }));
-vi.mock("../services/session.service.js", () => ({
+vi.mock("#modules/chess/services/session.service.js", () => ({
   default: { create: createSession },
 }));
 
@@ -131,7 +134,7 @@ describe("/chess watch response", () => {
 
   it("tells the member the site is busy rather than blaming the player", async () => {
     const { RateLimitedError } =
-      await import("../services/site-requests.service.js");
+      await import("#modules/chess/services/site-requests.service.js");
     currentGame.mockRejectedValueOnce(new RateLimitedError(30_000));
 
     await chessCommand.execute(interaction() as never, config as never);

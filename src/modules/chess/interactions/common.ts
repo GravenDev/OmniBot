@@ -5,10 +5,14 @@ import type {
 import type { TFunction } from "#lib/i18n.js";
 import { NO_MENTIONS_REPLY } from "#lib/mentions.js";
 import { replyEphemeral } from "#lib/reply.js";
-import { parseGame } from "../games/pgn.js";
-import { playerSide } from "../ratings.js";
-import store from "../services/session.service.js";
-import type { ChessSession, GameSummary, ParsedGame } from "../types.js";
+import { parseGame } from "#modules/chess/games/pgn.js";
+import { playerSide } from "#modules/chess/ratings.js";
+import store from "#modules/chess/services/session.service.js";
+import type {
+  ChessSession,
+  GameSummary,
+  ParsedGame,
+} from "#modules/chess/types.js";
 
 export type ChessInteraction =
   | MessageComponentInteraction

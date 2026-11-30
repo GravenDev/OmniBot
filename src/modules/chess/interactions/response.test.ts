@@ -1,7 +1,7 @@
 import { MessageFlags } from "discord.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import autoplay from "../services/autoplay.service.js";
-import { editable, type ChessMessage } from "../views.js";
+import autoplay from "#modules/chess/services/autoplay.service.js";
+import { editable, type ChessMessage } from "#modules/chess/views.js";
 import {
   beginButtonEdit,
   deferWithEphemeralStatus,

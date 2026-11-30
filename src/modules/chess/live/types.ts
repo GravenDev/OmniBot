@@ -1,4 +1,4 @@
-import type { GameResult } from "../types.js";
+import type { GameResult } from "#modules/chess/types.js";
 
 export type LiveSource = "lichess" | "chesscom";
 
