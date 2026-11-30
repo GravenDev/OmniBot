@@ -2,14 +2,11 @@ import type { ButtonInteraction } from "discord.js";
 import { declareInteractionHandler } from "#lib/interaction.js";
 import { loggerMaker } from "#lib/logger.js";
 import { replyEphemeral } from "#lib/reply.js";
-import {
-  editButtonMessage,
-  respondToButton,
-} from "../interactions/response.js";
-import snapshots from "../services/live-snapshots.service.js";
-import store from "../services/live-store.service.js";
-import { isMoveAction, movePly } from "../views.js";
-import { liveMessage } from "./views.js";
+import { liveMessage } from "#modules/chess/live/views.js";
+import snapshots from "#modules/chess/services/live-snapshots.service.js";
+import store from "#modules/chess/services/live-store.service.js";
+import { isMoveAction, movePly } from "#modules/chess/views.js";
+import { editButtonMessage, respondToButton } from "./response.js";
 
 const logger = loggerMaker("chess");
 

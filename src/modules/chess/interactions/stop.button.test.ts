@@ -1,6 +1,6 @@
 import { PermissionFlagsBits } from "discord.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { LiveGame } from "./types.js";
+import type { LiveGame } from "#modules/chess/live/types.js";
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
@@ -13,14 +13,18 @@ const mocks = vi.hoisted(() => ({
   info: vi.fn(),
 }));
 
-vi.mock("../services/live-store.service.js", () => ({
+vi.mock("#modules/chess/services/live-store.service.js", () => ({
   default: { get: mocks.get, unwatch: mocks.unwatch },
 }));
-vi.mock("../services/watcher.service.js", () => ({
+vi.mock("#modules/chess/services/watcher.service.js", () => ({
   default: { stopShown: mocks.stopShown },
 }));
-vi.mock("./views.js", () => ({ liveMessage: mocks.liveMessage }));
-vi.mock("../views.js", () => ({ editable: (message: unknown) => message }));
+vi.mock("#modules/chess/live/views.js", () => ({
+  liveMessage: mocks.liveMessage,
+}));
+vi.mock("#modules/chess/views.js", () => ({
+  editable: (message: unknown) => message,
+}));
 vi.mock("#lib/reply.js", () => ({ replyEphemeral: mocks.replyEphemeral }));
 vi.mock("#lib/logger.js", () => ({
   loggerMaker: () => ({ info: mocks.info, error: vi.fn() }),
