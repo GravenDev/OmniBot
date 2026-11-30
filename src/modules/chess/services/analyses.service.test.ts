@@ -7,7 +7,7 @@ import {
 import store from "#modules/chess/services/session.service.js";
 import stockfish from "#modules/chess/services/stockfish.service.js";
 import type { GameAnalysis, GameSummary } from "#modules/chess/types.js";
-import { analysisErrorKey, runAnalysis } from "./run.js";
+import { analysisErrorKey, runAnalysis } from "./analyses.service.js";
 
 vi.mock("#modules/chess/services/stockfish.service.js", () => ({
   default: { analyse: vi.fn() },

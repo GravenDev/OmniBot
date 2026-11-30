@@ -3,13 +3,16 @@ import { type ModalSubmitInteraction } from "discord.js";
 import { declareInteractionHandler } from "#lib/interaction.js";
 import { loggerMaker } from "#lib/logger.js";
 import { replyEphemeral } from "#lib/reply.js";
-import { analysisErrorKey, runAnalysis } from "#modules/chess/analysis/run.js";
 import {
   PGN_FIELD_IDS,
   PGN_MODAL_ID,
 } from "#modules/chess/commands/chess.command.js";
 import { parseGame } from "#modules/chess/games/pgn.js";
 import { summaryOfGame } from "#modules/chess/games/summary.js";
+import {
+  analysisErrorKey,
+  runAnalysis,
+} from "#modules/chess/services/analyses.service.js";
 import views from "#modules/chess/services/views.service.js";
 import type { ChessMode, ChessSide } from "#modules/chess/types.js";
 import {
