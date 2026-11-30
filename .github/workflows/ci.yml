@@ -256,6 +256,16 @@ jobs:
             echo "::error::osv-scanner failed with status $status"
             exit 1
           fi
+          # The filter below reads past missing fields (`?`): a report whose
+          # shape changed would match nothing and pass. A new osv-scanner is
+          # automerged on this job's word, so a report it cannot read fails.
+          if ! jq -e '(.results | type) == "array" and all(.results[];
+              (.packages | type) == "array" and all(.packages[];
+                (.package.name | type) == "string"
+                and (.vulnerabilities | type) == "array"))' osv.json > /dev/null; then
+            echo "::error::osv-scanner's report does not have the expected shape"
+            exit 1
+          fi
           malicious=$(jq -r '[.results[]?.packages[]? | .package as $p
             | .vulnerabilities[]? | .id, .aliases[]? | select(startswith("MAL-"))
             | "\($p.name)@\($p.version): \(.)"] | unique[]' osv.json)
