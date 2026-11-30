@@ -188,6 +188,10 @@ class RngdleShareCards implements Service {
     const genuine =
       verified !== null &&
       (claimed || (verified.linked && verified.roll.score === pasted.score));
+    let source: CardSource = "pasted";
+    if (genuine) {
+      source = verified.linked ? "linked" : "calculator";
+    }
     try {
       const image = await buildCard(
         { client: message.client, guildId, t: config.t, locale: config.locale },
@@ -195,7 +199,7 @@ class RngdleShareCards implements Service {
         // Only the badges of the pasted text may reach a verified card, when
         // the calculator does not answer: nothing else lists them.
         shared,
-        genuine ? (verified.linked ? "linked" : "calculator") : "pasted"
+        source
       );
       await message.reply({
         files: [new AttachmentBuilder(image, { name: CARD_NAME })],
