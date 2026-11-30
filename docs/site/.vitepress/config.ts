@@ -1,19 +1,6 @@
 import { defineConfig } from "vitepress";
 
-// VitePress requires `base` to start and end with a slash; normalize whatever
-// DOCS_BASE provides so an override like `/OmniBot` doesn't break routing/assets.
-const rawBase = process.env["DOCS_BASE"] ?? "/OmniBot/";
-const trimmed = rawBase.replace(/^\/+|\/+$/g, "");
-const base = trimmed ? `/${trimmed}/` : "/";
-// Where GitHub Pages publishes the site; DOCS_SITE_URL overrides it (with its
-// scheme). Its trailing slashes are dropped, as `base` brings the next one.
-const SITE_URL = (
-  process.env["DOCS_SITE_URL"] ?? "https://gravendev.github.io"
-).replace(/\/+$/, "");
-
 export default defineConfig({
-  base,
-
   title: "OmniBot",
   description: "Documentation du bot Discord modulaire OmniBot",
 
@@ -22,17 +9,17 @@ export default defineConfig({
   cleanUrls: true,
 
   head: [
-    [
-      "link",
-      { rel: "icon", type: "image/svg+xml", href: `${base}favicon.svg` },
-    ],
+    ["link", { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }],
     // The card shown when a link to the site is shared (Discord, social
     // networks): its image needs an absolute URL.
     ["meta", { property: "og:type", content: "website" }],
     ["meta", { property: "og:site_name", content: "OmniBot" }],
     [
       "meta",
-      { property: "og:image", content: `${SITE_URL}${base}og-image.png` },
+      {
+        property: "og:image",
+        content: "https://omnibot.gravendev.com/og-image.png",
+      },
     ],
     ["meta", { property: "og:image:width", content: "1200" }],
     ["meta", { property: "og:image:height", content: "630" }],
