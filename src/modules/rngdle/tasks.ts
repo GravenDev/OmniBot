@@ -12,7 +12,7 @@ import { buildDailyMessage } from "./recap.js";
 import { REMINDER_HOUR_UTC, reminderMessages } from "./reminders.js";
 import type { RngdleConfigSchema } from "./rngdle.config.js";
 import api from "./services/api.service.js";
-import { pruneCards } from "./services/share-cards.js";
+import { pruneCards } from "./services/share-cards.service.js";
 import store from "./services/store.service.js";
 import sync from "./services/sync.service.js";
 import { dailyLeaderboard, dailyRecap } from "./services/views.js";
