@@ -7,7 +7,13 @@ import {
 import { uciMoves } from "#modules/chess/live/moves.js";
 import { pollInterval } from "#modules/chess/live/polling.js";
 import type { LiveSnapshot } from "#modules/chess/live/types.js";
+import {
+  intersectingArchives,
+  archivesFromIndex,
+  summariesFromArchives,
+} from "#modules/chess/sites/chesscom/archives.js";
 import { decodeTcn } from "#modules/chess/sites/chesscom/tcn.js";
+import { parseUrl, callbackKind } from "#modules/chess/sites/chesscom/url.js";
 import {
   asObject,
   asString,
@@ -20,7 +26,6 @@ import type {
   ImportedPgn,
   ParsedGameUrl,
 } from "#modules/chess/sites/types.js";
-import { gameUrl, pathSegments } from "#modules/chess/sites/url.js";
 import { speedOf } from "#modules/chess/speed.js";
 import type { GameSummary } from "#modules/chess/types.js";
 import requests, { RateLimitedError } from "./site-requests.service.js";
@@ -30,103 +35,6 @@ import requests, { RateLimitedError } from "./site-requests.service.js";
  * public API: it is read at most every 15 seconds.
  */
 const CHESSCOM_MIN_INTERVAL_MS = 15_000;
-
-interface ChesscomGame {
-  id?: number | string;
-  game_id?: number | string;
-  url?: string;
-  pgn?: string;
-  end_time?: number;
-  time_class?: string;
-  time_control?: string;
-}
-
-function intersectingArchives(
-  urls: string[],
-  since: number,
-  until: number
-): string[] {
-  return urls.filter((archive) => {
-    const match = /\/(\d{4})\/(\d{2})\/?$/.exec(archive);
-    if (!match) return false;
-    const year = Number(match[1] ?? "");
-    const month = Number(match[2] ?? "");
-    if (month < 1 || month > 12) return false;
-    const start = Date.UTC(year, month - 1, 1);
-    const end = Date.UTC(year, month, 1);
-    return start <= until && end > since;
-  });
-}
-
-function archivesFromIndex(index: unknown): string[] {
-  if (!index || typeof index !== "object" || !("archives" in index)) return [];
-  return Array.isArray(index.archives)
-    ? index.archives.filter((url): url is string => typeof url === "string")
-    : [];
-}
-
-function endedWithin(
-  game: ChesscomGame,
-  since: number,
-  until: number
-): game is ChesscomGame & { end_time: number } {
-  if (typeof game.end_time !== "number" || !Number.isFinite(game.end_time))
-    return false;
-  // Chess.com timestamps are seconds; the window boundaries are milliseconds.
-  return game.end_time >= since / 1000 && game.end_time <= until / 1000;
-}
-
-function summaryFromChesscomGame(game: ChesscomGame): GameSummary | null {
-  if (typeof game.pgn !== "string") return null;
-  const summary = gameSummaryFromPgn(
-    game.pgn,
-    "chesscom",
-    chesscomGameId(game),
-    game.url ?? null,
-    game.time_class ?? game.time_control
-  );
-  if (!summary) return null;
-  return {
-    ...summary,
-    timeControl: game.time_control || summary.timeControl,
-    speed: game.time_control
-      ? speedOf(game.time_control, game.time_class)
-      : summary.speed,
-  };
-}
-
-/**
- * The newest games of the month archives that ended in the window. Parsing
- * replays every move: only the games the list keeps are parsed, in order,
- * until it has enough of them.
- */
-function summariesFromArchives(
-  results: PromiseSettledResult<unknown>[],
-  since: number,
-  until: number
-): GameSummary[] {
-  const ended = results
-    .flatMap((result) =>
-      result.status === "fulfilled" && Array.isArray(result.value)
-        ? (result.value as ChesscomGame[])
-        : []
-    )
-    .filter((game) => endedWithin(game, since, until))
-    .toSorted((a, b) => b.end_time - a.end_time);
-  const summaries: GameSummary[] = [];
-  for (const game of ended) {
-    if (summaries.length === MAX_GAMES) break;
-    const summary = summaryFromChesscomGame(game);
-    if (summary) summaries.push(summary);
-  }
-  return summaries;
-}
-
-function chesscomGameId(game: ChesscomGame): string {
-  const explicit = game.id ?? game.game_id;
-  if (explicit !== undefined) return String(explicit);
-  return game.url ? (lastPathSegment(game.url) ?? "") : "";
-}
 
 /**
  * The monthly archives only hold finished games. This public endpoint lists
@@ -204,21 +112,6 @@ async function listGames(username: string): Promise<GameSummary[]> {
 
   // The games still running come first: they are the ones worth watching.
   return [...(await current), ...archived].slice(0, MAX_GAMES);
-}
-
-function parseUrl(url: URL, raw: string): ParsedGameUrl | null {
-  const host = url.hostname.toLowerCase();
-  if (host !== "chess.com" && host !== "www.chess.com") return null;
-  const [root, kind, id] = pathSegments(url);
-  if (
-    root !== "game" ||
-    (kind !== "live" && kind !== "daily") ||
-    !id ||
-    !/^\d+$/.test(id)
-  ) {
-    throw new Error(`Unsupported Chess.com game URL: ${raw}`);
-  }
-  return { source: "chesscom", id, kind };
 }
 
 /**
@@ -300,14 +193,6 @@ async function currentGame(username: string): Promise<LiveSnapshot | null> {
     };
   }
   return null;
-}
-
-function callbackKind(raw: string): "live" | "daily" {
-  try {
-    return parseUrl(gameUrl(raw), raw)?.kind ?? "live";
-  } catch {
-    return "live";
-  }
 }
 
 async function liveGame(id: string, url: string): Promise<LiveSnapshot | null> {

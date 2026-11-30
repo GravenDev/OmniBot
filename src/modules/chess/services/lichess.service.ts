@@ -7,54 +7,17 @@ import { uciMoves } from "#modules/chess/live/moves.js";
 import { pollInterval } from "#modules/chess/live/polling.js";
 import type { LiveSnapshot } from "#modules/chess/live/types.js";
 import { asObject, asString } from "#modules/chess/sites/json.js";
+import {
+  neverPlayed,
+  newestFirst,
+  pgnBlocks,
+} from "#modules/chess/sites/lichess/games.js";
+import { parseUrl } from "#modules/chess/sites/lichess/url.js";
 import { listWindow, MAX_GAMES } from "#modules/chess/sites/listing.js";
-import type { ChessSite, ParsedGameUrl } from "#modules/chess/sites/types.js";
-import { pathSegments } from "#modules/chess/sites/url.js";
+import type { ChessSite } from "#modules/chess/sites/types.js";
 import type { GameSummary } from "#modules/chess/types.js";
 import streams from "./lichess-streams.service.js";
 import requests from "./site-requests.service.js";
-
-/** A Lichess game aborted or never started: over, with no result. */
-function neverPlayed(headers: Map<string, string>): boolean {
-  const termination = headers.get("Termination");
-  return termination === "Aborted" || termination === "No start";
-}
-
-function newestFirst<T>(items: T[], timeOf: (item: T) => number): T[] {
-  return items.toSorted((a, b) => timeOf(b) - timeOf(a)).slice(0, MAX_GAMES);
-}
-
-function pgnBlocks(text: string): string[] {
-  // A blank line also separates the headers from the movetext of one game.
-  // A new header line after movetext starts the next game; an `[Event` tag
-  // also does so when the previous block had headers but no movetext at all.
-  const blocks: string[] = [];
-  let current: string[] = [];
-  for (const line of text.replaceAll("\r\n", "\n").split("\n")) {
-    const trimmed = line.trim();
-    const hasMoves = current.some((previous) => {
-      const previousTrimmed = previous.trim();
-      return previousTrimmed !== "" && !previousTrimmed.startsWith("[");
-    });
-    const hasHeaders = current.some((previous) =>
-      previous.trim().startsWith("[")
-    );
-    if (
-      trimmed.startsWith("[") &&
-      hasHeaders &&
-      (hasMoves || trimmed.startsWith("[Event "))
-    ) {
-      blocks.push(current.join("\n"));
-      current = [];
-    }
-    current.push(line);
-  }
-  if (current.length > 0) blocks.push(current.join("\n"));
-
-  return blocks
-    .map((block) => block.trim())
-    .filter((block) => block.startsWith("["));
-}
 
 async function listGames(username: string): Promise<GameSummary[]> {
   const { since, until } = listWindow();
@@ -79,25 +42,6 @@ async function listGames(username: string): Promise<GameSummary[]> {
     return [{ ...summary, ongoing: true, url: `https://lichess.org/${id}` }];
   });
   return newestFirst(games, (game) => game.playedAt?.getTime() ?? 0);
-}
-
-function lichessGameSegment(segments: string[]): string | undefined {
-  if (segments[0] !== "game") return segments[0];
-  return segments[1] === "export" ? segments[2] : segments[1];
-}
-
-function parseUrl(url: URL, raw: string): ParsedGameUrl | null {
-  const host = url.hostname.toLowerCase();
-  if (host !== "lichess.org" && host !== "www.lichess.org") return null;
-  const segment = lichessGameSegment(pathSegments(url));
-  // Lichess also shares 12-character "full IDs"; the API only accepts their
-  // first 8 characters, the last 4 being the browser's board orientation.
-  // Other paths (`/tournament/…`, `/analysis/…`) are not games: reject them
-  // before spending a request on the export endpoint.
-  if (!segment || !/^[A-Za-z0-9]{8}(?:[A-Za-z0-9]{4})?$/.test(segment)) {
-    throw new Error(`Unsupported Lichess game URL: ${raw}`);
-  }
-  return { source: "lichess", id: segment.slice(0, 8) };
 }
 
 /** Public, no auth: returns the ongoing game or the player's last one. */
