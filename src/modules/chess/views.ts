@@ -17,7 +17,7 @@ import { truncate } from "#lib/text.js";
 import { renderBoard } from "#modules/chess/rendering/board.js";
 import { ACCENT, ERROR_COLOR } from "#modules/chess/rendering/theme.js";
 import type { RatingEmojis } from "#modules/chess/services/rating-emojis.service.js";
-import { isLiveSource, siteOf } from "#modules/chess/services/sites.service.js";
+import { isLiveSource, SITE_NAMES } from "#modules/chess/sites/sources.js";
 import { OUTCOME_EMOJI, playerSide } from "./ratings.js";
 import { formatTimeControl, speedOf } from "./speed.js";
 import type {
@@ -119,7 +119,7 @@ export function editable(message: ChessMessage): ChessEditMessage {
 }
 
 function sourceLabel(source: GameSummary["source"]): string {
-  return isLiveSource(source) ? siteOf(source).name : source.toUpperCase();
+  return isLiveSource(source) ? SITE_NAMES[source] : source.toUpperCase();
 }
 
 function dateLabel(playedAt: Date | null, locale: string): string {

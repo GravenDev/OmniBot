@@ -14,6 +14,7 @@ import {
 } from "#modules/chess/sites/lichess/games.js";
 import { parseUrl } from "#modules/chess/sites/lichess/url.js";
 import { listWindow, MAX_GAMES } from "#modules/chess/sites/listing.js";
+import { SITE_NAMES } from "#modules/chess/sites/sources.js";
 import type { ChessSite } from "#modules/chess/sites/types.js";
 import type { GameSummary } from "#modules/chess/types.js";
 import streams from "./lichess-streams.service.js";
@@ -87,7 +88,7 @@ async function liveGame(id: string, url: string): Promise<LiveSnapshot | null> {
 
 const lichess: ChessSite = {
   id: "lichess",
-  name: "Lichess",
+  name: SITE_NAMES.lichess,
   parseUrl,
   listGames,
   importGame: async (game) => ({

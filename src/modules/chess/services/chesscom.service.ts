@@ -21,6 +21,7 @@ import {
   type JsonObject,
 } from "#modules/chess/sites/json.js";
 import { listWindow, MAX_GAMES } from "#modules/chess/sites/listing.js";
+import { SITE_NAMES } from "#modules/chess/sites/sources.js";
 import type {
   ChessSite,
   ImportedPgn,
@@ -230,7 +231,7 @@ async function liveGame(id: string, url: string): Promise<LiveSnapshot | null> {
 
 const chesscom: ChessSite = {
   id: "chesscom",
-  name: "Chess.com",
+  name: SITE_NAMES.chesscom,
   parseUrl,
   listGames,
   importGame,
