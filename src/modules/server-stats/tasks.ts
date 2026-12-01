@@ -1,7 +1,12 @@
-import { AttachmentBuilder, type Client } from "discord.js";
+import {
+  AttachmentBuilder,
+  PermissionFlagsBits,
+  type Client,
+} from "discord.js";
 import configService from "#core/config/services/config.service.js";
 import moduleService from "#core/guild-modules/services/module.service.js";
 import { NO_MENTIONS } from "#lib/discord/mentions.js";
+import { postCard } from "#lib/images/post-card.js";
 import type { Module } from "#lib/module/module.js";
 import { declareTask } from "#lib/module/task.js";
 import { forEachGuild } from "#lib/runtime/guild-loop.js";
@@ -46,11 +51,33 @@ export async function postReport(
     );
     return;
   }
-  await channel.send({
+  const message = {
     content: report.content,
-    files: [new AttachmentBuilder(report.image, { name: "server-stats.png" })],
     allowedMentions: NO_MENTIONS,
-  });
+  } as const;
+  const posted = await postCard(
+    logger,
+    `the daily report | guildId = ${guildId}`,
+    async () =>
+      new AttachmentBuilder(report.image, { name: "server-stats.png" }),
+    (card) => channel.send({ ...message, files: [card] })
+  );
+  if (!posted) {
+    // The report is all in its image: the heading alone would say nothing.
+    // The staff reading it learns that the image is missing, and what to fix
+    // when the permission is known to be what lacks.
+    const me = guild.members.me;
+    const cannotAttach =
+      !channel.isDMBased() &&
+      me !== null &&
+      channel.permissionsFor(me)?.has(PermissionFlagsBits.AttachFiles) ===
+        false;
+    const reason = cannotAttach ? "report.imageRefused" : "report.imageMissing";
+    await channel.send({
+      ...message,
+      content: `${report.content}\n${config.t(reason)}`,
+    });
+  }
   logger.info(
     `Daily report posted | guildId = ${guildId} | channelId = ${channel.id}`
   );
