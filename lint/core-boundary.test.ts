@@ -17,6 +17,7 @@ const root = path.resolve(fileURLToPath(import.meta.url), "..", "..");
 const RUNTIME = "gets the client from what calls it";
 const CORE = "reaches the core through #core/services/ only";
 const LIB = "src/lib/ is what the core and the modules share";
+const REGISTRY = "declares itself through defineModule";
 const PARENT = "Import across directories with a #… subpath import";
 
 // [file, import, the message expected, or null when allowed]
@@ -31,6 +32,11 @@ const CASES: [string, string, string | null][] = [
   ["src/modules/probe/sub/a.ts", "../../../core/services/x.js", PARENT],
   ["src/modules/probe/sub/a.ts", "../b.js", PARENT],
   ["src/modules/probe/sub/a.ts", "#lib/discord/permissions.js", null],
+  ["src/modules/probe/sub/a.ts", "#lib/module/registry.js", REGISTRY],
+  ["src/modules/probe/sub/a.ts", "#lib/module/declared.js", REGISTRY],
+  ["src/modules/probe/sub/a.ts", "#lib/module/module.js", null],
+  ["src/modules/probe/c.test.ts", "#lib/module/registry.js", null],
+  ["src/core/probe/d.ts", "#lib/module/registry.js", null],
   ["src/modules/probe/sub/a.ts", "@discordjs/core/http-only", null],
   ["src/modules/probe/sub/a.ts", "./core/engine.js", null],
   ["src/modules/probe/sub/a.ts", "#modules/probe/core/engine.js", null],
@@ -127,7 +133,7 @@ function lintProbes(): Map<string, string[]> {
   }
 }
 
-it("gives module tests the same rule, #core/i18n/ aside", () => {
+it("gives module tests the same rule, #core/i18n/ and the registry aside", () => {
   const [source, tests] = overridesFor(
     "src/modules/**",
     "src/modules/**/*.test.ts"
@@ -139,9 +145,17 @@ it("gives module tests the same rule, #core/i18n/ aside", () => {
   const allowI18n = JSON.stringify(
     tests!.rules["no-restricted-imports"]
   ).replace(',"!#core/i18n/**"', "");
-  expect(allowI18n).toBe(
-    JSON.stringify(source!.rules["no-restricted-imports"])
-  );
+  // Tests mount a fake registry: the registry group is the source's own.
+  const [level, options] = source!.rules["no-restricted-imports"] as [
+    string,
+    { patterns: { group: string[] }[] },
+  ];
+  const withoutRegistry = {
+    patterns: options.patterns.filter(
+      (pattern) => !pattern.group.includes("#lib/module/registry.js")
+    ),
+  };
+  expect(allowI18n).toBe(JSON.stringify([level, withoutRegistry]));
 });
 
 it("gives src/lib/ tests the same rule, #core/i18n/ aside", () => {
