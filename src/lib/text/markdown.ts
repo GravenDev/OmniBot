@@ -1,12 +1,32 @@
-function prefix(text: string, budget: number): string {
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+// The first pieces that fit in `budget` UTF-16 units.
+function fit(pieces: Iterable<string>, budget: number): string {
   let kept = "";
-  for (const character of text) {
-    if (kept.length + character.length > budget) {
-      break;
-    }
-    kept += character;
+  for (const piece of pieces) {
+    if (kept.length + piece.length > budget) break;
+    kept += piece;
   }
   return kept;
+}
+
+// An emoji, a flag or a keycap: never cut, only kept whole or dropped.
+const EMOJI = /^\p{RGI_Emoji}/v;
+
+// What fits in `budget` UTF-16 units, cut between what a reader sees as one
+// character: never inside an emoji, a flag or a family. A first character
+// longer than the budget alone (a letter or a sign under hundreds of accents)
+// is cut between code points rather than dropped; an emoji that long is dropped.
+function prefix(text: string, budget: number): string {
+  const kept = fit(charactersOf(text), budget);
+  if (kept) return kept;
+  const [first = ""] = charactersOf(text);
+  return EMOJI.test(first) ? "" : fit(first, budget);
+}
+
+// Lazily, so that a cut near the start reads no further.
+function* charactersOf(text: string): Generator<string> {
+  for (const { segment } of graphemes.segment(text)) yield segment;
 }
 
 function opensSpoiler(text: string): boolean {
