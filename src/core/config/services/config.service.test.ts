@@ -10,9 +10,6 @@ vi.mock("#core/runtime.js", () => ({
   modules: [],
   client: { users: { fetch: vi.fn() }, guilds: { fetch: guildsFetch } },
 }));
-vi.mock("#core/core.module.js", () => ({
-  default: { id: "core", config: {} },
-}));
 
 const rows = vi.hoisted(() => new Map<string, unknown>());
 const writes = vi.hoisted(() => ({ count: 0 }));

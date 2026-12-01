@@ -1,9 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("#core/runtime.js", () => ({ modules: [], client: {} }));
-vi.mock("#core/core.module.js", () => ({
-  default: { id: "core", name: "Core" },
-}));
 vi.mock("#core/config/messages.js", () => ({}));
 
 const { getAllModulesStateIn, getConfigForModuleIn } = vi.hoisted(() => ({
@@ -59,7 +56,7 @@ describe("config autocomplete", () => {
     await configCommand.complete!(interaction, {} as never);
 
     expect(interaction.respond).toHaveBeenCalledWith([
-      { name: "Core", value: "core" },
+      { name: "Global Configuration", value: "core" },
     ]);
   });
 });

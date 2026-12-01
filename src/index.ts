@@ -21,6 +21,7 @@ import {
   startModuleTasks,
   stopAllTasks,
 } from "#core/boot/task-scheduler.js";
+import { registerCoreDeclarations } from "#core/core-declarations.js";
 import coreModule from "#core/core.module.js";
 import {
   clearHealthFile,
@@ -122,7 +123,7 @@ client.once(Events.ClientReady, async (readyClient) => {
   }
 
   try {
-    await coreModule.onLoad?.(readyClient, coreModule.registry);
+    await registerCoreDeclarations(coreModule.registry);
     loadGlobalEvents(readyClient);
   } catch (err) {
     logger.fatal({ err }, "Core failed to load, exiting");
