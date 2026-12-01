@@ -15,10 +15,10 @@ const streams = vi.hoisted(() => ({
   closeAll: vi.fn(),
 }));
 
-vi.mock("#core/services/config.service.js", () => ({
+vi.mock("#core/config/services/config.service.js", () => ({
   default: { getConfigForModuleIn: getConfig },
 }));
-vi.mock("#core/services/module.service.js", () => ({
+vi.mock("#core/guild-modules/services/module.service.js", () => ({
   default: { getActivatedGuildIds: activatedGuildIds },
 }));
 const active = vi.hoisted(() => vi.fn());

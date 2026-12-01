@@ -1,5 +1,5 @@
 import type { Guild } from "discord.js";
-import moduleService from "#core/services/module.service.js";
+import moduleService from "#core/guild-modules/services/module.service.js";
 import { declareEventListener } from "#lib/module/listener.js";
 import type { Module } from "#lib/module/module.js";
 import { loggerMaker } from "#lib/runtime/logger.js";

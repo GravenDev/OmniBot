@@ -21,17 +21,17 @@ const src = path.join(root, "src");
 // declares them: what they need from it belongs in a file of its own.
 const CORE_MODULE = "src/core/core.module.ts";
 const ACCEPTED: [string, string][] = [
-  "src/core/commands/config.command.ts",
-  "src/core/commands/module.command.ts",
-  "src/core/config/channel-records-editor.ts",
+  "src/core/config/commands/config.command.ts",
+  "src/core/guild-modules/commands/module.command.ts",
+  "src/core/config/values/channel-records-editor.ts",
   "src/core/config/config-edit.ts",
-  "src/core/listeners/interaction-create/commands.ts",
-  "src/core/listeners/interaction-create/components.ts",
-  "src/core/listeners/interaction-create/gates.ts",
-  "src/core/listeners/interaction-create/routing.ts",
-  "src/core/loaders/command-loader.ts",
-  "src/core/services/config.service.ts",
-  "src/core/utils/core-config.ts",
+  "src/core/dispatch/commands.ts",
+  "src/core/dispatch/components.ts",
+  "src/core/dispatch/gates.ts",
+  "src/core/dispatch/routing.ts",
+  "src/core/boot/command-loader.ts",
+  "src/core/config/services/config.service.ts",
+  "src/core/core-t.ts",
 ].map((file) => [file, CORE_MODULE]);
 
 const IMPORTS = [
@@ -147,7 +147,7 @@ describe("import cycles in src/", () => {
 
   it("reads the imports of every file", () => {
     expect(graph.size).toBeGreaterThan(100);
-    expect(graph.get("src/core/services/config.service.ts")).toContain(
+    expect(graph.get("src/core/config/services/config.service.ts")).toContain(
       "src/core/core.module.ts"
     );
   });

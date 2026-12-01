@@ -92,7 +92,7 @@ pnpm prisma:studio        # Open Prisma Studio
 
 ## Current Models
 
-### ModuleActivation (`src/core/models/modules.prisma`)
+### ModuleActivation (`src/core/guild-modules/modules.prisma`)
 
 ```prisma
 model ModuleActivation {
@@ -106,7 +106,7 @@ model ModuleActivation {
 
 Tracks which modules are enabled on which guilds and at which version. Used by the version-gating system for command registration.
 
-### GuildConfiguration (`src/core/models/config.prisma`)
+### GuildConfiguration (`src/core/config/config.prisma`)
 
 ```prisma
 model GuildConfiguration {

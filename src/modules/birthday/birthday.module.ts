@@ -1,5 +1,5 @@
 import { GatewayIntentBits, Partials } from "discord.js";
-import configService from "#core/services/config.service.js";
+import configService from "#core/config/services/config.service.js";
 import { defineModule } from "#lib/module/module.js";
 import type { ScheduledTask } from "#lib/module/task.js";
 import { loggerMaker } from "#lib/runtime/logger.js";

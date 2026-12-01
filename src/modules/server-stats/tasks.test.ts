@@ -21,10 +21,10 @@ const mocks = vi.hoisted(() => ({
     image: Buffer.from("png"),
   })),
 }));
-vi.mock("#core/services/config.service.js", () => ({
+vi.mock("#core/config/services/config.service.js", () => ({
   default: { getConfigForModuleIn: mocks.getConfigForModuleIn },
 }));
-vi.mock("#core/services/module.service.js", () => ({
+vi.mock("#core/guild-modules/services/module.service.js", () => ({
   default: { getActivatedGuildIds: mocks.getActivatedGuildIds },
 }));
 vi.mock("./services/store.service.js", () => ({

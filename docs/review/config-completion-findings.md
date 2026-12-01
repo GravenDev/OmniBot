@@ -12,7 +12,7 @@ Légende statut : [ ] à faire · [x] fait
 ### [x] #1 — `config.get` ment sur la nullabilité des valeurs non définies
 
 - **Fichier :** `src/lib/module/config.ts` (`ConfigData` / `ConfigProvider.get`),
-  `src/core/services/config.service.ts` (`createDefaultConfigForModule`)
+  `src/core/config/services/config.service.ts` (`createDefaultConfigForModule`)
 - **Problème :** un champ sans `defaultValue` n'a pas de valeur, mais `config.get`
   le type comme toujours présent (`ResolveType<T>`). Pour les entités
   (`USER`/`ROLE`/`CHANNEL`/`CATEGORY`) la valeur réelle est absente ; pour
@@ -46,7 +46,7 @@ Légende statut : [ ] à faire · [x] fait
 ### [x] #2 — Un champ de type liste affiche un bouton « éditer » mort
 
 - **Fichiers :** `src/core/utils/core.messages.ts`,
-  `src/core/interactions/configure-module.button.ts`
+  `src/core/config/interactions/configure-module.button.ts`
 - **Problème :** `configurationMessage` posait un bouton `configure-module` pour
   tout type `!= BOOLEAN`, donc aussi pour un type tableau (`ListOf<T>`). Au clic,
   `configure-module.button` faisait `if (Array.isArray(schemaDef.type)) return;`
@@ -61,7 +61,7 @@ Légende statut : [ ] à faire · [x] fait
 
 ### [ ] #3 — Double désérialisation dans le toggle booléen
 
-- **Fichier :** `src/core/interactions/toggle-option.button.ts` (l.22 puis l.36)
+- **Fichier :** `src/core/config/interactions/toggle-option.button.ts` (l.22 puis l.36)
 - **Problème :** `getConfigForModuleIn` puis `updateConfigForModuleIn`
   désérialisent chacun les entités (`deserializeConfigData` → fetch guild +
   entités Discord), alors qu'on ne change qu'un booléen.
@@ -111,7 +111,7 @@ Légende statut : [ ] à faire · [x] fait
 
 ### [x] #7 — Rendre la configuration visible de tous (non-ephemeral)
 
-- **Fichiers :** `src/core/commands/config.command.ts`,
+- **Fichiers :** `src/core/config/commands/config.command.ts`,
   `configure-module.button.ts`, `toggle-option.button.ts`
 - **Problème :** modifier des paramètres qui impactent tout le serveur ne devrait
   pas être caché ; mais rendre le message public expose ses boutons d'édition à

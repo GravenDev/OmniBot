@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 
 // The no-restricted-imports overrides of .oxlintrc.json that keep modules to
-// #core/services/ and src/lib/ off the core and the modules, run on probe
+// the services the core exposes and src/lib/ off the core and the modules, run on probe
 // files laid out like the repository, with the rule refusing any ../ import
 // in src/. When several patterns match an import, oxlint reports it once,
 // with the message of the last one: the ../ entry comes first, so that a more
@@ -15,7 +15,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 const root = path.resolve(fileURLToPath(import.meta.url), "..", "..");
 
 const RUNTIME = "gets the client from what calls it";
-const CORE = "reaches the core through #core/services/ only";
+const CORE = "reaches the core only through the services the core exposes";
 const LIB = "src/lib/ is what the core and the modules share";
 const REGISTRY = "declares itself through defineModule";
 const PARENT = "Import across directories with a #… subpath import";
@@ -24,12 +24,35 @@ const PARENT = "Import across directories with a #… subpath import";
 const CASES: [string, string, string | null][] = [
   ["src/modules/probe/sub/a.ts", "#core/runtime.js", RUNTIME],
   ["src/modules/probe/sub/a.ts", "../../../core/runtime.js", RUNTIME],
-  ["src/modules/probe/sub/a.ts", "#core/loaders/module-loader.js", CORE],
-  ["src/modules/probe/sub/a.ts", "#core/utils/core-config.js", CORE],
+  ["src/modules/probe/sub/a.ts", "#core/boot/module-loader.js", CORE],
+  ["src/modules/probe/sub/a.ts", "#core/core-t.js", CORE],
   ["src/modules/probe/sub/a.ts", "#core/i18n/en.json", CORE],
   ["src/modules/probe/sub/a.ts", "../../../core/loaders/x.js", PARENT],
-  ["src/modules/probe/sub/a.ts", "#core/services/config.service.js", null],
+  [
+    "src/modules/probe/sub/a.ts",
+    "#core/config/services/config.service.js",
+    null,
+  ],
   ["src/modules/probe/sub/a.ts", "../../../core/services/x.js", PARENT],
+  [
+    "src/modules/probe/sub/a.ts",
+    "#core/guild-modules/services/module.service.js",
+    null,
+  ],
+  [
+    "src/modules/probe/sub/a.ts",
+    "#core/pings/services/mention.service.js",
+    null,
+  ],
+  ["src/modules/probe/sub/a.ts", "#core/config/values/x.js", CORE],
+  ["src/modules/probe/sub/a.ts", "#core/privacy/services/x.service.js", CORE],
+  ["src/modules/probe/sub/a.ts", "#core/services/config.service.js", CORE],
+  [
+    "src/modules/probe/c.test.ts",
+    "#core/pings/services/mention.service.js",
+    null,
+  ],
+  ["src/modules/probe/c.test.ts", "#core/dispatch/x.js", CORE],
   ["src/modules/probe/sub/a.ts", "../b.js", PARENT],
   ["src/modules/probe/sub/a.ts", "#lib/discord/permissions.js", null],
   ["src/modules/probe/sub/a.ts", "#lib/module/registry.js", REGISTRY],
@@ -43,13 +66,13 @@ const CASES: [string, string, string | null][] = [
   ["src/modules/probe/b.ts", "../../core/loaders/x.js", PARENT],
   ["src/modules/probe/b.ts", "../../core/services/x.js", PARENT],
   ["src/modules/probe/c.test.ts", "#core/i18n/en.json", null],
-  ["src/modules/probe/c.test.ts", "#core/loaders/module-loader.js", CORE],
+  ["src/modules/probe/c.test.ts", "#core/boot/module-loader.js", CORE],
   ["src/modules/probe/c.test.ts", "#core/runtime.js", RUNTIME],
   ["src/modules/probe/sub/h.test.ts", "../b.js", PARENT],
   ["src/core/probe/d.ts", "#core/runtime.js", null],
   ["src/core/probe/d.ts", "../runtime.js", PARENT],
   ["src/core/probe/d.ts", "./x.js", null],
-  ["src/lib/e.ts", "#core/services/config.service.js", LIB],
+  ["src/lib/e.ts", "#core/config/services/config.service.js", LIB],
   ["src/lib/e.ts", "#core/runtime.js", LIB],
   ["src/lib/e.ts", "../core/runtime.js", LIB],
   ["src/lib/e.ts", "#modules/sticky/x.js", LIB],

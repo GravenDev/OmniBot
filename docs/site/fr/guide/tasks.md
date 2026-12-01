@@ -7,7 +7,7 @@ Un module peut exécuter du code à heure fixe (un rapport nocturne, une synchro
 ```typescript
 // src/modules/my-module/tasks.ts
 
-import moduleService from "#core/services/module.service.js";
+import moduleService from "#core/guild-modules/services/module.service.js";
 import type { Module } from "#lib/module/module.js";
 import { declareTask } from "#lib/module/task.js";
 import type { MyModuleConfigSchema } from "./my-module.config.js";

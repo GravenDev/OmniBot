@@ -1,5 +1,5 @@
 import type { Client } from "discord.js";
-import configService from "#core/services/config.service.js";
+import configService from "#core/config/services/config.service.js";
 import type { Module } from "#lib/module/module.js";
 import { declareTask } from "#lib/module/task.js";
 import { eachLimited } from "#lib/runtime/concurrency.js";

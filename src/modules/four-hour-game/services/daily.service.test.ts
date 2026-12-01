@@ -16,12 +16,12 @@ vi.mock("#modules/four-hour-game/services/four-hour-game.service.js", () => ({
 }));
 
 const getActivatedGuildIds = vi.hoisted(() => vi.fn());
-vi.mock("#core/services/module.service.js", () => ({
+vi.mock("#core/guild-modules/services/module.service.js", () => ({
   default: { getActivatedGuildIds },
 }));
 
 const getConfigForModuleIn = vi.hoisted(() => vi.fn());
-vi.mock("#core/services/config.service.js", () => ({
+vi.mock("#core/config/services/config.service.js", () => ({
   default: { getConfigForModuleIn },
 }));
 

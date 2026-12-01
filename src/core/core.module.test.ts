@@ -8,7 +8,7 @@ vi.mock("#core/runtime.js", () => ({ modules: [], client: {} }));
 const registerEditionInteractionHandlers = vi.hoisted(() =>
   vi.fn(async (_registry: unknown) => {})
 );
-vi.mock("#core/config/config-handler-registry.js", () => ({
+vi.mock("#core/config/values/config-handler-registry.js", () => ({
   default: { string: { registerEditionInteractionHandlers } },
 }));
 

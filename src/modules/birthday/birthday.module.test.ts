@@ -10,7 +10,7 @@ vi.mock("#modules/birthday/services/birthday.service.js", () => ({
 }));
 const config = vi.hoisted(() => ({ get: vi.fn() }));
 const getConfigForModuleIn = vi.hoisted(() => vi.fn(async () => config));
-vi.mock("#core/services/config.service.js", () => ({
+vi.mock("#core/config/services/config.service.js", () => ({
   default: { getConfigForModuleIn },
 }));
 const dropBirthdayRole = vi.hoisted(() => vi.fn(async () => undefined));

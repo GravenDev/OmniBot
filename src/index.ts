@@ -1,27 +1,27 @@
 import { fileURLToPath } from "node:url";
 import path from "path";
 import { Client, Events } from "discord.js";
-import coreModule from "#core/core.module.js";
-import { syncCommands } from "#core/loaders/command-loader.js";
+import { syncCommands } from "#core/boot/command-loader.js";
 import {
   fetchApplicationFlags,
   intentNames,
   planGateway,
-} from "#core/loaders/intent-guard.js";
+} from "#core/boot/intent-guard.js";
 import {
   loadGlobalEvents,
   loadModuleEvents,
-} from "#core/loaders/listener-loader.js";
+} from "#core/boot/listener-loader.js";
 import {
   findDuplicateDeclarations,
   loadModuleI18n,
   loadModules,
-} from "#core/loaders/module-loader.js";
+} from "#core/boot/module-loader.js";
 import {
   startMaintenanceTasks,
   startModuleTasks,
   stopAllTasks,
-} from "#core/loaders/task-scheduler.js";
+} from "#core/boot/task-scheduler.js";
+import coreModule from "#core/core.module.js";
 import {
   clearHealthFile,
   healthFileReporter,

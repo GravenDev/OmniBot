@@ -107,8 +107,8 @@ We use **Vitest** for testing. Tests are co-located with source files:
 ```
 src/lib/module/config.ts            # Source
 src/lib/module/config.test.ts       # Tests
-src/core/services/module.service.ts
-src/core/services/module.service.test.ts
+src/core/guild-modules/services/module.service.ts
+src/core/guild-modules/services/module.service.test.ts
 ```
 
 ### Running Tests

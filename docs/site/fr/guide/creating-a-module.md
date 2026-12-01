@@ -181,7 +181,7 @@ intents: [
 
 ## Comment fonctionne l'auto-découverte
 
-Le chargeur de modules (`src/core/loaders/module-loader.ts`) parcourt `src/modules/` au démarrage :
+Le chargeur de modules (`src/core/boot/module-loader.ts`) parcourt `src/modules/` au démarrage :
 
 1. Liste chaque sous-dossier
 2. Trouve un fichier `*.module.ts` à l'intérieur

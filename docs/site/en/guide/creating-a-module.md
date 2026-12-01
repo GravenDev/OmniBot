@@ -181,7 +181,7 @@ intents: [
 
 ## How Auto-Discovery Works
 
-The module loader (`src/core/loaders/module-loader.ts`) scans `src/modules/` at startup:
+The module loader (`src/core/boot/module-loader.ts`) scans `src/modules/` at startup:
 
 1. Lists each subdirectory
 2. Finds a `*.module.ts` file inside
