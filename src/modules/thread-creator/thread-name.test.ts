@@ -43,6 +43,15 @@ describe("generateThreadName", () => {
     expect(result).toHaveLength(100);
   });
 
+  it("adds no spoiler marker, which a thread name shows as typed", () => {
+    const result = generateThreadName(
+      "{messageContent}",
+      fakeMessage(`||${"a".repeat(80)}||`, "Bob")
+    );
+
+    expect(result).toBe(`||${"a".repeat(47)}…`);
+  });
+
   it("never cuts an emoji in half", () => {
     const content = `${"a".repeat(49)}😀 and more`;
     const name = generateThreadName(

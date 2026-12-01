@@ -33,6 +33,14 @@ function opensSpoiler(text: string): boolean {
   return text.split("||").length % 2 === 0;
 }
 
+/**
+ * `text` cut to `limit` UTF-16 units, ending with "…", for plain text such as
+ * a thread or channel name, where Markdown shows as typed.
+ */
+export function truncatePlain(text: string, limit: number): string {
+  return text.length <= limit ? text : `${prefix(text, limit - 1)}…`;
+}
+
 export function truncate(text: string, limit: number): string {
   if (text.length <= limit) {
     return text;
