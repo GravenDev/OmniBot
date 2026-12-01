@@ -47,6 +47,9 @@ class ClashWatcher implements Service {
   private readonly waiting: (() => void)[] = [];
   private fetching = 0;
   private client: Client | null = null;
+  // Guilds where the module was uninstalled: a poll in flight then must not
+  // re-arm its game. A new watch or a resume there lifts it.
+  private readonly stoppedGuilds = new Set<string>();
   private module: ClashModule | null = null;
 
   attach(client: Client, module: ClashModule): void {
@@ -66,6 +69,9 @@ class ClashWatcher implements Service {
    * is followed anyway and the polls retry.
    */
   async watch(message: Message<true>, handle: string): Promise<WatchResult> {
+    // A link is only read where the module is installed: lifted first, so an
+    // uninstall while CodinGame answers stops the guild again.
+    this.stoppedGuilds.delete(message.guildId);
     if (await store.isKnown(message.guildId, handle)) {
       return "known";
     }
@@ -117,6 +123,7 @@ class ClashWatcher implements Service {
       await moduleService.getActivatedGuildIds(this.module.id),
       { action: "resume the clash watches", logger }
     ).map((guild) => guild.id);
+    for (const guildId of guildIds) this.stoppedGuilds.delete(guildId);
     const games = (await store.watchedGames(guildIds)).filter(
       (game) => !this.isWatching(game)
     );
@@ -124,6 +131,18 @@ class ClashWatcher implements Service {
       this.schedule(game, index * RESUME_SPACING_MS)
     );
     return games.length;
+  }
+
+  /** Stops following a guild's games, when the module is uninstalled there. */
+  stopGuild(guildId: string): void {
+    this.stoppedGuilds.add(guildId);
+    for (const [key, timer] of this.timers) {
+      if (key.startsWith(`${guildId}:`)) {
+        clearTimeout(timer);
+        this.timers.delete(key);
+        this.failures.delete(key);
+      }
+    }
   }
 
   stopAll(): void {
@@ -135,6 +154,9 @@ class ClashWatcher implements Service {
   }
 
   private schedule(game: WatchedGame, delayMs: number): void {
+    if (this.stoppedGuilds.has(game.guildId)) {
+      return;
+    }
     const key = keyOf(game);
     clearTimeout(this.timers.get(key));
     this.timers.set(
@@ -166,6 +188,12 @@ class ClashWatcher implements Service {
   private async poll(game: WatchedGame): Promise<void> {
     const key = keyOf(game);
     this.timers.delete(key);
+    // stopGuild cancels the timers it sees, but a resume or a link read just
+    // before the uninstall can arm one after it: each poll checks again.
+    if (!(await this.isActive(game.guildId))) {
+      await this.abandon(game, "module disabled");
+      return;
+    }
     const expired = Date.now() > game.watchUntil.getTime();
 
     let report: ClashReport;
