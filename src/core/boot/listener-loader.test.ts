@@ -1,9 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("#core/runtime.js", () => ({ modules: [], client: {} }));
-vi.mock("#core/core.module.js", () => ({
-  default: { id: "core", registry: { listeners: [] } },
-}));
 
 const { getModuleStateFromGuildIdIn, getConfigForModuleIn } = vi.hoisted(
   () => ({

@@ -15,25 +15,6 @@ import { describe, expect, it } from "vitest";
 const root = path.resolve(fileURLToPath(import.meta.url), "..", "..");
 const src = path.join(root, "src");
 
-// Edges kept on purpose, each one closing a cycle that exists already. The
-// test fails when one disappears, so the list only shrinks. The core files
-// below import the core module (its id, its registry) while the core module
-// declares them: what they need from it belongs in a file of its own.
-const CORE_MODULE = "src/core/core.module.ts";
-const ACCEPTED: [string, string][] = [
-  "src/core/config/commands/config.command.ts",
-  "src/core/guild-modules/commands/module.command.ts",
-  "src/core/config/values/channel-records-editor.ts",
-  "src/core/config/config-edit.ts",
-  "src/core/dispatch/commands.ts",
-  "src/core/dispatch/components.ts",
-  "src/core/dispatch/gates.ts",
-  "src/core/dispatch/routing.ts",
-  "src/core/boot/command-loader.ts",
-  "src/core/config/services/config.service.ts",
-  "src/core/core-t.ts",
-].map((file) => [file, CORE_MODULE]);
-
 const IMPORTS = [
   // import x from "…"; export { x } from "…": up to `from`, crossing no
   // string, so that `export const X = "./x.js"` is no import.
@@ -124,7 +105,7 @@ function cycles(graph: Map<string, string[]>): string[][] {
   return found;
 }
 
-/** A path with `/` whatever the platform, as ACCEPTED writes them. */
+/** A path with `/` whatever the platform, as the tests below name files. */
 const posix = (file: string) => file.split(path.sep).join("/");
 
 function sourceGraph(): Map<string, string[]> {
@@ -152,21 +133,8 @@ describe("import cycles in src/", () => {
     );
   });
 
-  it.each(ACCEPTED)("still needs the accepted edge %s → %s", (from, to) => {
-    expect(graph.get(from)).toContain(to);
-    expect(found.some((c) => c.includes(from) && c.includes(to))).toBe(true);
-  });
-
-  it("has no cycle besides the accepted edges", () => {
-    const pruned = new Map(
-      [...graph].map(([from, targets]) => [
-        from,
-        targets.filter(
-          (to) => !ACCEPTED.some(([f, t]) => f === from && t === to)
-        ),
-      ])
-    );
-    expect(cycles(pruned)).toEqual([]);
+  it("has no cycle", () => {
+    expect(found).toEqual([]);
   });
 });
 

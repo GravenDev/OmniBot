@@ -34,7 +34,7 @@ Au démarrage du bot (`src/index.ts`), la séquence suivante est exécutée :
    ├─ Pour chaque module :
    │   ├─ module.onLoad(client, registry)
    │   └─ loadModuleEvents(client, module)
-   ├─ coreModule.onLoad(client, coreModule.registry)
+   ├─ registerCoreDeclarations(coreModule.registry)
    ├─ syncCommands(client, modules)
    │   ├─ Mode dev : PUT groupé sur DEV_GUILD_ID
    │   └─ Mode prod : commandes guild versionnées + commandes globales du cœur
@@ -56,6 +56,7 @@ Le cœur (`src/core/`) est rangé par fonctionnalité, chacune organisée comme 
 ```
 src/core/
 ├── core.module.ts, core.config.ts   # le module du cœur et son schéma de config
+├── core-declarations.ts             # ce que le cœur enregistre : commandes, boutons, écouteurs
 ├── runtime.ts                       # modules chargés et client, partagés à l'exécution
 ├── error-message.ts                 # quel message montre un appel à Discord en échec
 ├── core-t.ts                        # les traductions du cœur pour un serveur, réponses éphémères

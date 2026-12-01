@@ -15,9 +15,6 @@ import type { InteractionHandler } from "#lib/module/interaction.js";
 import type { Module } from "#lib/module/module.js";
 import type { Registry } from "#lib/module/registry.js";
 
-vi.mock("#core/core.module.js", () => ({
-  default: { id: "core", config: {} },
-}));
 vi.mock("#core/config/services/config.service.js", () => ({
   default: { getLocaleForGuild: vi.fn(async () => "en") },
 }));

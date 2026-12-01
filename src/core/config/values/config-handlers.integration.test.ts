@@ -15,19 +15,6 @@ import type { Module } from "#lib/module/module.js";
 import type { Registry } from "#lib/module/registry.js";
 
 // Mock the persistence boundary so importing the handlers stays in memory.
-vi.mock("#core/core.module.js", () => ({
-  default: {
-    id: "core",
-    name: "Core Module",
-    description: "",
-    version: "1.0.0",
-    config: {},
-    registry: { commands: [], interactionHandlers: [] },
-    onLoad: vi.fn(),
-    onInstall: vi.fn(),
-    onUninstall: vi.fn(),
-  },
-}));
 vi.mock("#core/config/services/config.service.js", () => ({
   default: {
     isConfigKey: vi.fn(),

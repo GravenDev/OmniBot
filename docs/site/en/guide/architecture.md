@@ -34,7 +34,7 @@ When the bot starts (`src/index.ts`), it follows this sequence:
    ├─ For each module:
    │   ├─ module.onLoad(client, registry)
    │   └─ loadModuleEvents(client, module)
-   ├─ coreModule.onLoad(client, coreModule.registry)
+   ├─ registerCoreDeclarations(coreModule.registry)
    ├─ syncCommands(client, modules)
    │   ├─ Dev mode: bulk PUT on DEV_GUILD_ID
    │   └─ Prod mode: version-gated guild commands + global core commands
@@ -56,6 +56,7 @@ The core (`src/core/`) is organised by feature, each feature laid out like a mod
 ```
 src/core/
 ├── core.module.ts, core.config.ts   # the core module and its config schema
+├── core-declarations.ts             # what the core registers: commands, buttons, listeners
 ├── runtime.ts                       # loaded modules and the client, shared at runtime
 ├── error-message.ts                 # which message a failed Discord call shows
 ├── core-t.ts                        # the core's translations for a guild, ephemeral replies
