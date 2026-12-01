@@ -1,4 +1,4 @@
-import type { TFunction } from "#lib/i18n.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import type { PlayerRank } from "#modules/four-hour-game/services/four-hour-game.service.js";
 
 const UNITS = [

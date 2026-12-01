@@ -1,13 +1,13 @@
 import { type Client, Routes, SlashCommandBuilder } from "discord.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Module } from "#lib/module.js";
+import type { Module } from "#lib/module/module.js";
 
 // Avoid booting the bot / Prisma when importing the command loader's module graph.
 vi.mock("#core/runtime.js", () => ({
   modules: [],
   client: { user: { id: "app-1" }, token: "token", isReady: () => true },
 }));
-vi.mock("#lib/database.js", () => ({ default: {}, Prisma: {} }));
+vi.mock("#lib/runtime/database.js", () => ({ default: {}, Prisma: {} }));
 
 // Capture REST calls without any network I/O.
 const { restPut, restPost } = vi.hoisted(() => ({

@@ -1,4 +1,4 @@
-import { declareEventListener } from "#lib/listener.js";
+import { declareEventListener } from "#lib/module/listener.js";
 import type { MessageLogConfigSchema } from "#modules/message-log/message-log.config.js";
 import messageLog from "#modules/message-log/services/message-log.service.js";
 

@@ -1,7 +1,7 @@
 import type { ButtonInteraction } from "discord.js";
-import { declareInteractionHandler } from "#lib/interaction.js";
-import { loggerMaker } from "#lib/logger.js";
-import { NO_MENTIONS } from "#lib/mentions.js";
+import { NO_MENTIONS } from "#lib/discord/mentions.js";
+import { declareInteractionHandler } from "#lib/module/interaction.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import type { BirthdayConfigSchema } from "#modules/birthday/birthday.config.js";
 import {
   ANNOUNCE_BUTTON_ID,

@@ -1,4 +1,4 @@
-import type { DayOfYear } from "#lib/calendar.js";
+import type { DayOfYear } from "#lib/time/calendar.js";
 
 /** 29 February counts as its own day in collisions, but not in the formula. */
 export const DAYS_IN_YEAR = 365;

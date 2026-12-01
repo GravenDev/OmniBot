@@ -1,11 +1,11 @@
+import type { TFunction } from "#lib/text/i18n.js";
+import { truncate } from "#lib/text/markdown.js";
 import {
   celebratesOn,
   daysInMonth,
   formatDayOfYear,
   type CalendarDay,
-} from "#lib/calendar.js";
-import type { TFunction } from "#lib/i18n.js";
-import { truncate } from "#lib/text.js";
+} from "#lib/time/calendar.js";
 import type { BirthdayCalendarLabels } from "./rendering/birthday-calendar.js";
 import type { BirthdayEntry } from "./services/birthday.service.js";
 

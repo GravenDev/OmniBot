@@ -9,11 +9,11 @@ import {
   ConfigType,
   type ChannelRecord,
   type ChannelRecordsConfigEntry,
-} from "#lib/config.js";
-import type { Declared } from "#lib/declared.js";
-import type { InteractionHandler } from "#lib/interaction.js";
-import type { Module } from "#lib/module.js";
-import type { Registry } from "#lib/registry.js";
+} from "#lib/module/config.js";
+import type { Declared } from "#lib/module/declared.js";
+import type { InteractionHandler } from "#lib/module/interaction.js";
+import type { Module } from "#lib/module/module.js";
+import type { Registry } from "#lib/module/registry.js";
 
 vi.mock("#core/core.module.js", () => ({
   default: { id: "core", config: {} },
@@ -26,7 +26,7 @@ vi.mock("#core/services/module.service.js", () => ({
   default: { getModuleStateFromGuildIdIn: vi.fn(async () => moduleState) },
 }));
 vi.mock("#core/utils/core-config.js", () => ({ replyWithCoreT: vi.fn() }));
-vi.mock("#lib/i18n.js", () => ({
+vi.mock("#lib/text/i18n.js", () => ({
   createT:
     () =>
     (key: string, vars?: Record<string, unknown>): string =>

@@ -1,5 +1,5 @@
-import prisma from "#lib/database.js";
-import { declareService, type Service } from "#lib/service.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import prisma from "#lib/runtime/database.js";
 
 class StateService implements Service {
   async lastDay(guildId: string): Promise<string | null> {

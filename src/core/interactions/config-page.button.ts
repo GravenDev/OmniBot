@@ -3,7 +3,7 @@ import { resolveConfigurableModule } from "#core/config/config-edit.js";
 import configService from "#core/services/config.service.js";
 import { replyWithCoreT } from "#core/utils/core-config.js";
 import { configurationMessage } from "#core/utils/core-messages.js";
-import { declareInteractionHandler } from "#lib/interaction.js";
+import { declareInteractionHandler } from "#lib/module/interaction.js";
 
 /**
  * Navigates between pages of the `/config` panel. The target page is encoded in

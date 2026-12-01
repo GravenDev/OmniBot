@@ -1,14 +1,14 @@
 import type { Image } from "@napi-rs/canvas";
-import { formatInteger } from "#lib/format.js";
-import { loadMedals } from "#lib/imaging.js";
-import { PANEL_PADDING, renderStatCard } from "#lib/stat-card.js";
+import { loadMedals } from "#lib/images/imaging.js";
+import { PANEL_PADDING, renderStatCard } from "#lib/images/stat-card.js";
 import {
   drawCellText,
   drawTable,
   playerColumn,
   tableHeight,
   type RankedPlayer,
-} from "#lib/table.js";
+} from "#lib/images/table.js";
+import { formatInteger } from "#lib/text/format.js";
 import { ACCENT } from "./theme.js";
 
 const WIDTH = 800;

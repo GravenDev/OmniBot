@@ -3,7 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeTestConfig, silenceLogs } from "#lib/testing.js";
 import { starboardConfigSchema } from "#modules/starboard/starboard.config.js";
 
-vi.mock("#lib/database.js", () => ({ default: {}, Prisma: {} }));
+vi.mock("#lib/runtime/database.js", () => ({ default: {}, Prisma: {} }));
 
 const mocks = vi.hoisted(() => ({
   store: {
@@ -24,8 +24,8 @@ const mocks = vi.hoisted(() => ({
   logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 
-vi.mock("#lib/logger.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("#lib/logger.js")>()),
+vi.mock("#lib/runtime/logger.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#lib/runtime/logger.js")>()),
   loggerMaker: () => mocks.logger,
 }));
 vi.mock("./store.service.js", () => ({ default: mocks.store }));

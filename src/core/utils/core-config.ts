@@ -1,7 +1,7 @@
 import { MessageFlags, type InteractionReplyOptions } from "discord.js";
 import coreModule from "#core/core.module.js";
 import configService from "#core/services/config.service.js";
-import type { TFunction } from "#lib/i18n.js";
+import type { TFunction } from "#lib/text/i18n.js";
 
 export async function getCoreT(guildId: string): Promise<TFunction> {
   const config = await configService.getConfigForModuleIn(coreModule, guildId);

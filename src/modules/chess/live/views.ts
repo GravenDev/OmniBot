@@ -6,9 +6,9 @@ import {
   ContainerBuilder,
   userMention,
 } from "discord.js";
-import type { TFunction } from "#lib/i18n.js";
-import { loggerMaker } from "#lib/logger.js";
-import { NO_MENTIONS } from "#lib/mentions.js";
+import { NO_MENTIONS } from "#lib/discord/mentions.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import { renderBoard } from "#modules/chess/rendering/board.js";
 import { ACCENT } from "#modules/chess/rendering/theme.js";
 import { formatTimeControl, speedOf } from "#modules/chess/speed.js";

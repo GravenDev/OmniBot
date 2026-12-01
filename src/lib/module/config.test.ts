@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, expectTypeOf, it } from "vitest";
+import { addTranslations, initI18n } from "#lib/text/i18n.js";
 import {
   ConfigProvider,
   ConfigType,
@@ -14,7 +15,6 @@ import {
   type ConfigSchema,
   expandTypedShortcodes,
 } from "./config.js";
-import { addTranslations, initI18n } from "./i18n.js";
 import type { Module } from "./module.js";
 
 describe("ConfigValidator", () => {

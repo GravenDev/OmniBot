@@ -2,34 +2,34 @@
 
 Les classements et les fiches de statistiques sont rendus en images PNG avec [`@napi-rs/canvas`](https://github.com/Brooooooklyn/canvas) (binaires précompilés, rien à installer) ; les images animées sont encodées en WebP avec [`sharp`](https://sharp.pixelplumbing.com/). Une fiche de statistiques prête à l'emploi, et un tableau à dessiner dedans, couvrent l'essentiel des besoins ; des fonctions de plus bas niveau sont là pour le reste.
 
-| Module                  | Fournit                                                                                                                                                                                                    |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `#lib/table`            | `drawTable`, `playerColumn`, `drawCellText` : tableau classé avec médailles, avatars, pseudos et vos propres colonnes, dessiné dans une fiche                                                              |
-| `#lib/stat-card`        | `renderStatCard` : fiche avec portrait, titre, rang optionnel, grille de cases de statistiques et panneau latéral                                                                                          |
-| `#lib/celebration-card` | `renderCelebrationImage` : carte de fête (portraits, titre, pseudos), animée sous des confettis 3D (en boucle, une fois avec `{ loop: false }`), avec en repli le PNG fixe de `renderCelebrationCard`      |
-| `#lib/confetti-3d`      | `renderConfetti`, `animateCard` : confettis 3D lancés sur n'importe quelle carte, en WebP animé rejoué en boucle (une fois avec `{ loop: false }`)                                                         |
-| `#lib/imaging`          | Palette et police communes, accent par défaut (`DEFAULT_ACCENT`), téléchargement d'avatars, images rondes et portraits cerclés (`drawPortrait`), mise en avant (`drawHighlight`), texte ajusté, ressources |
+| Module                         | Fournit                                                                                                                                                                                                    |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `#lib/images/table`            | `drawTable`, `playerColumn`, `drawCellText` : tableau classé avec médailles, avatars, pseudos et vos propres colonnes, dessiné dans une fiche                                                              |
+| `#lib/images/stat-card`        | `renderStatCard` : fiche avec portrait, titre, rang optionnel, grille de cases de statistiques et panneau latéral                                                                                          |
+| `#lib/images/celebration-card` | `renderCelebrationImage` : carte de fête (portraits, titre, pseudos), animée sous des confettis 3D (en boucle, une fois avec `{ loop: false }`), avec en repli le PNG fixe de `renderCelebrationCard`      |
+| `#lib/images/confetti-3d`      | `renderConfetti`, `animateCard` : confettis 3D lancés sur n'importe quelle carte, en WebP animé rejoué en boucle (une fois avec `{ loop: false }`)                                                         |
+| `#lib/images/imaging`          | Palette et police communes, accent par défaut (`DEFAULT_ACCENT`), téléchargement d'avatars, images rondes et portraits cerclés (`drawPortrait`), mise en avant (`drawHighlight`), texte ajusté, ressources |
 
-La police Outfit et les médailles or, argent et bronze sont fournies dans `src/lib/assets/` et chargées pour vous. Outfit n'a pas d'emojis : `font()` ajoute la police emoji du système quand elle existe (Noto Color Emoji, installée par l'image Docker), pour que les pseudos qui en contiennent s'affichent. Passez toujours par `font()` plutôt que d'écrire `ctx.font` à la main.
+La police Outfit et les médailles or, argent et bronze sont fournies dans `src/lib/images/assets/` et chargées pour vous. Outfit n'a pas d'emojis : `font()` ajoute la police emoji du système quand elle existe (Noto Color Emoji, installée par l'image Docker), pour que les pseudos qui en contiennent s'affichent. Passez toujours par `font()` plutôt que d'écrire `ctx.font` à la main.
 
 Chaque module déclare sa couleur d'accent dans `rendering/theme.ts` (`export const ACCENT: Rgb = [141, 196, 255];`) et la passe en `accent` à chaque générateur, pour que toutes ses images se ressemblent. Sans `accent`, c'est `DEFAULT_ACCENT` qui s'applique.
 
 ## Un classement
 
-Un tableau classé est dessiné par `drawTable` de `#lib/table`, dans le pied d'une fiche de statistiques (voir plus bas) : la fiche fournit l'en-tête (icône du serveur, titre, sous-titre) et le tableau occupe toute sa largeur. Avec `rows: []`, le tableau commence juste sous l'en-tête.
+Un tableau classé est dessiné par `drawTable` de `#lib/images/table`, dans le pied d'une fiche de statistiques (voir plus bas) : la fiche fournit l'en-tête (icône du serveur, titre, sous-titre) et le tableau occupe toute sa largeur. Avec `rows: []`, le tableau commence juste sous l'en-tête.
 
 Les lignes étendent `RankedPlayer` (`rank`, `name`, `avatar`) ; `playerColumn` dessine le rang (une médaille pour le podium), l'avatar et le pseudo, sous deux en-têtes, et reçoit la largeur que les pseudos peuvent occuper avant de rétrécir. Décrivez les autres colonnes :
 
 ```typescript
-import { fetchAvatar, fetchImage, loadMedals } from "#lib/imaging.js";
-import { PANEL_PADDING, renderStatCard } from "#lib/stat-card.js";
+import { fetchAvatar, fetchImage, loadMedals } from "#lib/images/imaging.js";
+import { PANEL_PADDING, renderStatCard } from "#lib/images/stat-card.js";
 import {
   drawCellText,
   drawTable,
   playerColumn,
   tableHeight,
   type RankedPlayer,
-} from "#lib/table.js";
+} from "#lib/images/table.js";
 
 interface Row extends RankedPlayer {
   points: number;
@@ -84,7 +84,7 @@ Chaque colonne a un `header` et un `x`, son bord gauche, ou son bord droit avec 
 ## Une fiche de statistiques
 
 ```typescript
-import { renderStatCard } from "#lib/stat-card.js";
+import { renderStatCard } from "#lib/images/stat-card.js";
 
 const png = await renderStatCard({
   image: await fetchAvatar(user),
@@ -112,15 +112,15 @@ La fiche fait 1000 px de large par défaut (`width` pour l'élargir), en paysage
 - **L'en-tête** affiche l'`image` ronde, le `title`, un `subtitle` optionnel et un `rank` optionnel : une médaille pour le podium, `#N / total` sinon, masqué quand `position` vaut 0.
 - **Les lignes** contiennent une à trois cases, qui se partagent la largeur de la ligne.
 - **Une case** a un `title` et une `value`, et éventuellement une `color` (valeur, teinte légère et liseré sur le bord gauche ; `highlight: false` colore la valeur sans mettre la case en avant), un `subtext`, une `trend` (`{ text, direction: "up" | "down" }`, une flèche et un texte verts ou rouges avant le `subtext`) et un petit `avatar` dans le coin. Un texte trop long rétrécit pour tenir dans la case.
-- **Un panneau latéral** (`{ width, draw(ctx, x, y, width, height) }`) ajoute un panneau personnalisé à droite des cases, de la même hauteur qu'elles. `drawPanel`, `drawPanelTitle`, `drawText`, `drawFittedText` et `measureText` de `#lib/stat-card` le gardent cohérent avec le reste de la fiche ; la répartition par palier de RNGdle est construite ainsi (`src/modules/rngdle/rendering/cards.ts`).
+- **Un panneau latéral** (`{ width, draw(ctx, x, y, width, height) }`) ajoute un panneau personnalisé à droite des cases, de la même hauteur qu'elles. `drawPanel`, `drawPanelTitle`, `drawText`, `drawFittedText` et `measureText` de `#lib/images/stat-card` le gardent cohérent avec le reste de la fiche ; la répartition par palier de RNGdle est construite ainsi (`src/modules/rngdle/rendering/cards.ts`).
 - **Un pied** (`{ height, draw(ctx, x, y, width) }`) ajoute une section personnalisée sous les cases, sur toute la largeur du contenu, et la fiche grandit d'autant. Les classements y dessinent leurs tableaux (voir plus haut).
 
 ## Prévisualiser une image
 
-Un rendu ne se juge qu'en le regardant. À côté de lui, un fichier `<rendu>.preview.ts` exporte des rendus d'exemple, typés `Previews` (`#lib/preview`), qui renvoient chacun un PNG à partir de données écrites dans le fichier (sans réseau : avatars et icônes restent à `null`) :
+Un rendu ne se juge qu'en le regardant. À côté de lui, un fichier `<rendu>.preview.ts` exporte des rendus d'exemple, typés `Previews` (`#lib/images/preview`), qui renvoient chacun un PNG à partir de données écrites dans le fichier (sans réseau : avatars et icônes restent à `null`) :
 
 ```typescript
-import type { Previews } from "#lib/preview.js";
+import type { Previews } from "#lib/images/preview.js";
 import { renderReportCard } from "./report-card.js";
 
 export default {
@@ -130,7 +130,7 @@ export default {
 } satisfies Previews;
 ```
 
-`pnpm render-preview <fichier.preview.ts> --out <dossier>` les dessine en `<nom>-after.png`, depuis l'arbre de travail. Avec `--before <ref>` (pour une PR : le hash qu'affiche `git merge-base HEAD origin/master`), il dessine aussi `<nom>-before.png` depuis ce commit, dans un worktree temporaire où le fichier de prévisualisation actuel est copié : les deux côtés dessinent les mêmes données et ne diffèrent que par le changement. `--only <nom>` dessine une seule entrée. Un rendu qui attend un `t` l'obtient avec `await previewT("<id du module>", fr)` (`#lib/preview`), à partir du `i18n/fr.json` du module, comme dans `src/modules/four-hour-game/rendering/profile-card.preview.ts`. Les fichiers de prévisualisation sont vérifiés par `tsc` avec le reste de `src/` : un changement de forme des données se voit au build. Exemple : `src/modules/server-stats/rendering/report-card.preview.ts`. Une image animée se compare sur l'image fixe que montre Discord : renvoyer `firstFrame(image.data)` (`#lib/preview`) pour l'image de `renderCelebrationImage`, comme `src/modules/birthday/rendering/birthday-card.preview.ts`.
+`pnpm render-preview <fichier.preview.ts> --out <dossier>` les dessine en `<nom>-after.png`, depuis l'arbre de travail. Avec `--before <ref>` (pour une PR : le hash qu'affiche `git merge-base HEAD origin/master`), il dessine aussi `<nom>-before.png` depuis ce commit, dans un worktree temporaire où le fichier de prévisualisation actuel est copié : les deux côtés dessinent les mêmes données et ne diffèrent que par le changement. `--only <nom>` dessine une seule entrée. Un rendu qui attend un `t` l'obtient avec `await previewT("<id du module>", fr)` (`#lib/images/preview`), à partir du `i18n/fr.json` du module, comme dans `src/modules/four-hour-game/rendering/profile-card.preview.ts`. Les fichiers de prévisualisation sont vérifiés par `tsc` avec le reste de `src/` : un changement de forme des données se voit au build. Exemple : `src/modules/server-stats/rendering/report-card.preview.ts`. Une image animée se compare sur l'image fixe que montre Discord : renvoyer `firstFrame(image.data)` (`#lib/images/preview`) pour l'image de `renderCelebrationImage`, comme `src/modules/birthday/rendering/birthday-card.preview.ts`.
 
 Les emojis sont dessinés avec la police emoji du système : leur aspect change d'un système à l'autre, pas le texte ni la mise en page.
 
@@ -148,5 +148,5 @@ Dans une pull request, et seulement quand elle est demandée : `gh pr create …
 - **Traduisez chaque texte** que vous passez (en-têtes, titres, unités) : les générateurs dessinent ce qu'ils reçoivent.
 - **Différez la réponse** (`interaction.deferReply()`) avant de générer : télécharger les avatars et dessiner prend plus que les 3 secondes accordées par Discord.
 - **Animez par-dessus une image fixe.** `renderConfetti` dessine les confettis d'une palette sur fond transparent, une image à la fois pour que le bot continue de répondre. Il redessine tout à chaque appel : gardez ses images pour les cartes d'une même palette, comme `renderCelebrationImage`, qui les garde 10 minutes après la dernière carte ; `animateCard` pose ensuite n'importe quelle carte dessous, hors du thread principal. L'animation commence par sa dernière image : Discord montre la première quand les animations sont coupées. Elle se rejoue sans fin, environ 2 s sur les confettis posés puis un fondu, ou une seule fois avec `{ loop: false }` ; les modules laissent le choix au serveur (`loopCard`).
-- **Mettez le PNG en cache** quand la même image est souvent demandée, avec `RevisionCache` de `#lib/revision-cache`, sur une clé qui dépend des données affichées.
+- **Mettez le PNG en cache** quand la même image est souvent demandée, avec `RevisionCache` de `#lib/runtime/revision-cache`, sur une clé qui dépend des données affichées.
 - **Les ressources propres à un module** (une autre police, des icônes) vont dans son dossier `assets/` ; le Dockerfile copie chaque dossier `assets/` à côté du code compilé.

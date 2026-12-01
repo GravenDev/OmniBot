@@ -4,7 +4,7 @@ import {
   type ButtonInteraction,
 } from "discord.js";
 import { describe, expect, it, vi } from "vitest";
-import type { ConfigProvider } from "#lib/config.js";
+import type { ConfigProvider } from "#lib/module/config.js";
 import handler, { deleteButton } from "./delete.button.js";
 
 const config = { t: (key: string) => key } as unknown as ConfigProvider<{}>;

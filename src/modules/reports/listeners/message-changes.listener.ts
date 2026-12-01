@@ -1,4 +1,4 @@
-import { declareEventListener } from "#lib/listener.js";
+import { declareEventListener } from "#lib/module/listener.js";
 import type { ReportsConfigSchema } from "#modules/reports/reports.config.js";
 import reportService from "#modules/reports/services/report.service.js";
 

@@ -9,8 +9,8 @@ import {
   TextInputStyle,
   type MessageContextMenuCommandInteraction,
 } from "discord.js";
-import { declareCommand } from "#lib/command.js";
-import { loggerMaker } from "#lib/logger.js";
+import { declareCommand } from "#lib/module/command.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import { ineligibility } from "#modules/reports/eligibility.js";
 import type { ReportsConfigSchema } from "#modules/reports/reports.config.js";
 

@@ -4,15 +4,15 @@ import {
   PermissionFlagsBits,
   SlashCommandBuilder,
 } from "discord.js";
-import { formatDate } from "#lib/calendar.js";
-import { declareCommand } from "#lib/command.js";
+import { NO_MENTIONS } from "#lib/discord/mentions.js";
+import { fetchMember } from "#lib/discord/moderation.js";
 import {
   isSearchDenied,
   SearchNotReadyError,
-} from "#lib/discord-polyfills/guild-message-search.js";
-import { loggerMaker } from "#lib/logger.js";
-import { NO_MENTIONS } from "#lib/mentions.js";
-import { fetchMember } from "#lib/moderation.js";
+} from "#lib/discord/polyfills/guild-message-search.js";
+import { declareCommand } from "#lib/module/command.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
+import { formatDate } from "#lib/time/calendar.js";
 import type { SeniorityConfigSchema } from "#modules/seniority/seniority.config.js";
 import overrides from "#modules/seniority/services/overrides.service.js";
 

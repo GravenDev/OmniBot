@@ -6,8 +6,8 @@ import {
 import coreModule from "#core/core.module.js";
 import configService from "#core/services/config.service.js";
 import { errorMessageKey } from "#core/utils/error-message.js";
-import logger from "#lib/logger.js";
-import { replyEphemeral } from "#lib/reply.js";
+import { replyEphemeral } from "#lib/discord/reply.js";
+import logger from "#lib/runtime/logger.js";
 import { checkAccess, commandAccess } from "./access.js";
 import { moduleEnabled } from "./gates.js";
 import { findCommand } from "./routing.js";

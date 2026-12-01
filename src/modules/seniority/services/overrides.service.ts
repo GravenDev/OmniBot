@@ -1,13 +1,13 @@
 import type { Client, Guild, REST } from "discord.js";
-import prisma from "#lib/database.js";
+import { sweepStoredMembers } from "#lib/discord/member-presence.js";
 import {
   searchGuildMessagesPage,
   SearchNotReadyError,
-} from "#lib/discord-polyfills/guild-message-search.js";
-import type { TFunction } from "#lib/i18n.js";
-import { loggerMaker } from "#lib/logger.js";
-import { sweepStoredMembers } from "#lib/member-presence.js";
-import { declareService, type Service } from "#lib/service.js";
+} from "#lib/discord/polyfills/guild-message-search.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import prisma from "#lib/runtime/database.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import { seniorityStart } from "#modules/seniority/overrides.js";
 
 export interface FirstMessage {

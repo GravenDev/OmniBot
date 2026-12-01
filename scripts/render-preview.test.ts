@@ -121,7 +121,7 @@ describe("render-preview", () => {
     drawPair("HEAD");
   }, 60_000);
 
-  // 693ff95 predates #lib/preview: the copied helper is what lets it draw.
+  // 693ff95 predates #lib/images/preview: the copied helper is what lets it draw.
   // CI clones one commit deep, so this runs where the history is.
   it.skipIf(!hasCommit("693ff95"))(
     "draws on a commit that predates the preview helpers",
@@ -129,6 +129,31 @@ describe("render-preview", () => {
       drawPair("693ff95");
     },
     60_000
+  );
+
+  // caee2b0d predates the theme folders of #lib: a preview importing a
+  // helper by its new path must still find the old commit's own.
+  it.skipIf(!hasCommit("caee2b0d"))(
+    "draws a preview that imports #lib by its new paths on a commit from before them",
+    () => {
+      const out = tempDir("render-preview-test-");
+      const result = run(
+        "src/modules/birthday/rendering/birthday-card.preview.ts",
+        "--before",
+        "caee2b0d",
+        "--only",
+        "single",
+        "--out",
+        out
+      );
+      expect(result.stderr).not.toContain("Cannot find module");
+      expect(result.status).toBe(0);
+      expect(fs.readdirSync(out).sort()).toEqual([
+        "single-after.png",
+        "single-before.png",
+      ]);
+    },
+    120_000
   );
 
   it("fails when nothing is drawn", () => {

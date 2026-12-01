@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { MAX_BAN_PURGE_SECONDS } from "#lib/moderation.js";
+import { MAX_BAN_PURGE_SECONDS } from "#lib/discord/moderation.js";
 import sanctions, { AUDIT_REASON_LIMIT } from "./sanctions.service.js";
 
 function setup() {

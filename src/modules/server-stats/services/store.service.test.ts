@@ -24,7 +24,7 @@ const prisma = vi.hoisted(() => {
     ),
   };
 });
-vi.mock("#lib/database.js", () => ({ default: prisma }));
+vi.mock("#lib/runtime/database.js", () => ({ default: prisma }));
 
 const { default: store } = await import("./store.service.js");
 

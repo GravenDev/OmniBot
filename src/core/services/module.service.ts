@@ -1,8 +1,8 @@
 import type { Guild } from "discord.js";
 import { modules, unavailableModules } from "#core/runtime.js";
-import prisma from "#lib/database.js";
-import type { Module } from "#lib/module.js";
-import { declareService, type Service } from "#lib/service.js";
+import type { Module } from "#lib/module/module.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import prisma from "#lib/runtime/database.js";
 
 type ModuleState = { moduleId: string; guildId: string; activated: boolean };
 

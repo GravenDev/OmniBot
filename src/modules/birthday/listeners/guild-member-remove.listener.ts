@@ -1,5 +1,5 @@
-import { declareEventListener } from "#lib/listener.js";
-import { loggerMaker } from "#lib/logger.js";
+import { declareEventListener } from "#lib/module/listener.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import type { BirthdayConfigSchema } from "#modules/birthday/birthday.config.js";
 import birthdayService from "#modules/birthday/services/birthday.service.js";
 

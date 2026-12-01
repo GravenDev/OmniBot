@@ -25,8 +25,10 @@ vi.mock("#modules/chess/live/views.js", () => ({
 vi.mock("#modules/chess/views.js", () => ({
   editable: (message: unknown) => message,
 }));
-vi.mock("#lib/reply.js", () => ({ replyEphemeral: mocks.replyEphemeral }));
-vi.mock("#lib/logger.js", () => ({
+vi.mock("#lib/discord/reply.js", () => ({
+  replyEphemeral: mocks.replyEphemeral,
+}));
+vi.mock("#lib/runtime/logger.js", () => ({
   loggerMaker: () => ({ info: mocks.info, error: vi.fn() }),
 }));
 

@@ -1,6 +1,6 @@
 import { EmbedBuilder, MessageFlags } from "discord.js";
-import type { TFunction } from "#lib/i18n.js";
-import { NO_MENTIONS } from "#lib/mentions.js";
+import { NO_MENTIONS } from "#lib/discord/mentions.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import { formatRank } from "#modules/four-hour-game/formatting.js";
 import type { PlayerRank } from "#modules/four-hour-game/services/four-hour-game.service.js";
 import { Colors } from "#utils/colors.js";

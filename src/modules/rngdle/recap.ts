@@ -1,5 +1,5 @@
-import { formatInteger } from "#lib/format.js";
-import type { TFunction } from "#lib/i18n.js";
+import { formatInteger } from "#lib/text/format.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import { DAY_MS } from "./days.js";
 import type { ScoreTable, TierOrError } from "./scoring/score-table.js";
 import { computeStreaks } from "./scoring/stats.js";

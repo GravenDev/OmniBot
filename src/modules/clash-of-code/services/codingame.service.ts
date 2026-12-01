@@ -1,6 +1,6 @@
-import { fetchWithRetry, retryAfterMs } from "#lib/http.js";
-import { loggerMaker } from "#lib/logger.js";
-import { declareService, type Service } from "#lib/service.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import { fetchWithRetry, retryAfterMs } from "#lib/runtime/http.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import {
   ClashApiError,
   ClashNotFoundError,

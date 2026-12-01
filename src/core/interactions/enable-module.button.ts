@@ -4,8 +4,8 @@ import { modules } from "#core/runtime.js";
 import { getCoreT } from "#core/utils/core-config.js";
 import { errorMessageKey } from "#core/utils/error-message.js";
 import { modulesPanel } from "#core/utils/modules-panel.js";
-import { declareInteractionHandler } from "#lib/interaction.js";
-import { loggerMaker } from "#lib/logger.js";
+import { declareInteractionHandler } from "#lib/module/interaction.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 
 const logger = loggerMaker("core");
 

@@ -1,4 +1,4 @@
-import type { Previews } from "#lib/preview.js";
+import type { Previews } from "#lib/images/preview.js";
 import {
   renderReportCard,
   type ReportCardData,

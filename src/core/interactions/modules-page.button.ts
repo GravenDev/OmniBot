@@ -1,7 +1,7 @@
 import { MessageFlags } from "discord.js";
 import { getCoreT } from "#core/utils/core-config.js";
 import { modulesPanel } from "#core/utils/modules-panel.js";
-import { declareInteractionHandler } from "#lib/interaction.js";
+import { declareInteractionHandler } from "#lib/module/interaction.js";
 
 /**
  * Navigates between pages of the `/modules` panel. The target page is encoded

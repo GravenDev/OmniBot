@@ -1,7 +1,7 @@
 import { Collection } from "discord.js";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("#lib/database.js", () => ({ default: {}, Prisma: {} }));
+vi.mock("#lib/runtime/database.js", () => ({ default: {}, Prisma: {} }));
 
 const messagesDeleted = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock("#modules/reports/services/report.service.js", () => ({

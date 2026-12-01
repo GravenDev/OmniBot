@@ -1,7 +1,7 @@
 import type { ButtonInteraction } from "discord.js";
-import type { TFunction } from "#lib/i18n.js";
-import { declareInteractionHandler } from "#lib/interaction.js";
-import { replyEphemeral } from "#lib/reply.js";
+import { replyEphemeral } from "#lib/discord/reply.js";
+import { declareInteractionHandler } from "#lib/module/interaction.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import autoplay from "#modules/chess/services/autoplay.service.js";
 import store from "#modules/chess/services/session.service.js";
 import views from "#modules/chess/services/views.service.js";

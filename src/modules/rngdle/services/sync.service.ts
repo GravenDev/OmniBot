@@ -1,11 +1,11 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import type { Client } from "discord.js";
 import moduleService from "#core/services/module.service.js";
-import { eachLimited } from "#lib/concurrency.js";
-import { presentGuilds } from "#lib/guild-loop.js";
-import { KeyedQueue } from "#lib/keyed-queue.js";
-import { loggerMaker } from "#lib/logger.js";
-import { declareService, type Service } from "#lib/service.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import { eachLimited } from "#lib/runtime/concurrency.js";
+import { presentGuilds } from "#lib/runtime/guild-loop.js";
+import { KeyedQueue } from "#lib/runtime/keyed-queue.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import { startOfUtcDay } from "#modules/rngdle/days.js";
 import api, { RngdleUserNotFoundError } from "./api.service.js";
 import store, { type Account } from "./store.service.js";

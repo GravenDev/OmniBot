@@ -11,10 +11,10 @@ import {
 } from "discord.js";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import core from "#core/i18n/en.json" with { type: "json" };
-import { isNsfw } from "#lib/channel-audience.js";
-import type { ConfigProvider } from "#lib/config.js";
-import { createT } from "#lib/i18n.js";
+import { isNsfw } from "#lib/discord/channel-audience.js";
+import type { ConfigProvider } from "#lib/module/config.js";
 import { initTestI18n, silenceLogs } from "#lib/testing.js";
+import { createT } from "#lib/text/i18n.js";
 import en from "#modules/message-quote/i18n/en.json" with { type: "json" };
 import type { MessageQuoteConfigSchema } from "#modules/message-quote/message-quote.config.js";
 import {

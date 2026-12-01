@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import type { TFunction } from "#lib/i18n.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import { parseGame } from "#modules/chess/games/pgn.js";
 import type { RatingEmojis } from "#modules/chess/services/rating-emojis.service.js";
 import { RATING_ORDER, playerSide } from "./ratings.js";

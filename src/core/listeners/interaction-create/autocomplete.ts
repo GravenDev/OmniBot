@@ -3,7 +3,7 @@ import {
   type AutocompleteInteraction,
 } from "discord.js";
 import configService from "#core/services/config.service.js";
-import logger from "#lib/logger.js";
+import logger from "#lib/runtime/logger.js";
 import { commandAccess, hasAccess } from "./access.js";
 import { moduleEnabled } from "./gates.js";
 import { findCommand } from "./routing.js";

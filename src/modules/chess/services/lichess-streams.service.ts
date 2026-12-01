@@ -1,5 +1,5 @@
-import { loggerMaker } from "#lib/logger.js";
-import { declareService, type Service } from "#lib/service.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import { backoff } from "#modules/chess/live/polling.js";
 import { ndjsonLines } from "#modules/chess/sites/lichess/ndjson.js";
 import requests, { RateLimitedError } from "./site-requests.service.js";

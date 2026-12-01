@@ -2,9 +2,9 @@ import type {
   MessageComponentInteraction,
   ModalSubmitInteraction,
 } from "discord.js";
-import type { TFunction } from "#lib/i18n.js";
-import { NO_MENTIONS_REPLY } from "#lib/mentions.js";
-import { replyEphemeral } from "#lib/reply.js";
+import { NO_MENTIONS_REPLY } from "#lib/discord/mentions.js";
+import { replyEphemeral } from "#lib/discord/reply.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import { parseGame } from "#modules/chess/games/pgn.js";
 import { playerSide } from "#modules/chess/ratings.js";
 import store from "#modules/chess/services/session.service.js";

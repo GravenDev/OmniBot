@@ -14,8 +14,8 @@ import {
 import configService from "#core/services/config.service.js";
 import { getCoreT, replyWithCoreT } from "#core/utils/core-config.js";
 import { isStoredConfigKey } from "#core/utils/core-messages.js";
-import type { ConfigProvider, ConfigSchema } from "#lib/config.js";
-import { declareInteractionHandler } from "#lib/interaction.js";
+import type { ConfigProvider, ConfigSchema } from "#lib/module/config.js";
+import { declareInteractionHandler } from "#lib/module/interaction.js";
 
 /** Sentinel select value meaning "reset every field of the module". */
 const RESET_ALL = "*all*";

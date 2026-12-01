@@ -3,9 +3,9 @@ import { uninstallModule } from "#core/loaders/module-installer.js";
 import configService from "#core/services/config.service.js";
 import { errorMessageKey } from "#core/utils/error-message.js";
 import { modulesPanel } from "#core/utils/modules-panel.js";
-import { createT, type TFunction } from "#lib/i18n.js";
-import { loggerMaker } from "#lib/logger.js";
-import type { Module } from "#lib/module.js";
+import type { Module } from "#lib/module/module.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
+import { createT, type TFunction } from "#lib/text/i18n.js";
 
 const logger = loggerMaker("core");
 

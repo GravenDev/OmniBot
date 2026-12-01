@@ -4,7 +4,7 @@ import {
   SlashCommandBuilder,
 } from "discord.js";
 import mentionService from "#core/services/mention.service.js";
-import { declareCommand } from "#lib/command.js";
+import { declareCommand } from "#lib/module/command.js";
 
 export default declareCommand({
   data: new SlashCommandBuilder()

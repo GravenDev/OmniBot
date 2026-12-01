@@ -89,7 +89,7 @@ fix(core): résoudre la condition de course dans la vérification des permission
 
 ### Imports
 
-- Entre répertoires : utilisez les subpath imports `#` (`#lib/config.js`, `#core/...`, `#modules/<module>/...`)
+- Entre répertoires : utilisez les subpath imports `#` (`#lib/module/config.js`, `#core/...`, `#modules/<module>/...`)
 - Même répertoire ou en dessous : utilisez les imports relatifs (`./fichier.js`, `./commands/x.command.js`)
 - Jamais `../` : le lint le refuse dans `src/`, chemins de `vi.mock` compris
 - Incluez toujours l'extension `.js` (NodeNext)
@@ -105,8 +105,8 @@ fix(core): résoudre la condition de course dans la vérification des permission
 Nous utilisons **Vitest** pour les tests. Les tests sont co-localisés avec les fichiers source :
 
 ```
-src/lib/config.ts            # Source
-src/lib/config.test.ts       # Tests
+src/lib/module/config.ts            # Source
+src/lib/module/config.test.ts       # Tests
 src/core/services/module.service.ts
 src/core/services/module.service.test.ts
 ```

@@ -8,10 +8,10 @@
 //
 //   export default { report: () => renderReportCard(data, labels) } satisfies Previews;
 //
-// (`Previews` comes from `#lib/preview.js`.)
+// (`Previews` comes from `#lib/images/preview.js`.)
 //
 // The "before" images come from a temporary worktree of <ref>, into which the
-// current preview file (and #lib/preview) is copied: the same data is drawn by
+// current preview file (and #lib/images/preview) is copied: the same data is drawn by
 // the old code, so the pair differs only by the change. Fields the old code
 // does not know are ignored; a field it needs and the data lacks shows up as
 // "undefined" or "NaN" in the image, so an entry drawing either fails (a
@@ -203,6 +203,42 @@ function git(cwd: string, ...args: string[]): string {
   return execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
 }
 
+/**
+ * Gives the old tree the #lib files the copied files import, which a commit
+ * from before #lib was grouped by theme names otherwise. When the old commit
+ * has the helper at the root of src/lib, a re-export at the new path keeps
+ * drawing with the old code, which is the point of the "before" side; when it
+ * has none, the current file is copied, and its own imports followed.
+ */
+function provideLibImports(root: string, tree: string, files: string[]): void {
+  const queue = [...files];
+  const seen = new Set(queue);
+  while (queue.length > 0) {
+    const text = fs.readFileSync(path.join(tree, queue.shift()!), "utf8");
+    for (const [, spec] of text.matchAll(/["']#lib\/([\w/-]+)\.js["']/g)) {
+      const file = path.join("src", "lib", `${spec}.ts`);
+      if (seen.has(file) || fs.existsSync(path.join(tree, file))) continue;
+      seen.add(file);
+      fs.mkdirSync(path.dirname(path.join(tree, file)), { recursive: true });
+      const flat = path.join("src", "lib", `${path.basename(spec!)}.ts`);
+      if (spec!.includes("/") && fs.existsSync(path.join(tree, flat))) {
+        const name = path.basename(spec!);
+        const hasDefault = /^export default\b/m.test(
+          fs.readFileSync(path.join(tree, flat), "utf8")
+        );
+        fs.writeFileSync(
+          path.join(tree, file),
+          `export * from "#lib/${name}.js";\n` +
+            (hasDefault ? `export { default } from "#lib/${name}.js";\n` : "")
+        );
+      } else if (fs.existsSync(path.join(root, file))) {
+        fs.copyFileSync(path.join(root, file), path.join(tree, file));
+        queue.push(file);
+      }
+    }
+  }
+}
+
 function renderBefore(root: string, options: Options): Drawn {
   const ref = git(root, "rev-parse", "--verify", `${options.before}^{commit}`);
   const tree = fs.mkdtempSync(path.join(os.tmpdir(), "render-preview-"));
@@ -227,10 +263,17 @@ function renderBefore(root: string, options: Options): Drawn {
     }
     // The preview file, and the helpers it imports, which older commits lack.
     const relative = path.relative(root, options.file);
-    for (const file of [relative, path.join("src", "lib", "preview.ts")]) {
+    for (const file of [
+      relative,
+      path.join("src", "lib", "images", "preview.ts"),
+    ]) {
       fs.mkdirSync(path.dirname(path.join(tree, file)), { recursive: true });
       fs.copyFileSync(path.join(root, file), path.join(tree, file));
     }
+    provideLibImports(root, tree, [
+      relative,
+      path.join("src", "lib", "images", "preview.ts"),
+    ]);
     const script = path.join(tree, "scripts", "render-preview.ts");
     fs.mkdirSync(path.dirname(script), { recursive: true });
     fs.copyFileSync(fileURLToPath(import.meta.url), script);

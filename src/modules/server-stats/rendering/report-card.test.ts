@@ -1,6 +1,6 @@
 import { createCanvas, loadImage, type SKRSContext2D } from "@napi-rs/canvas";
 import { describe, expect, it, vi } from "vitest";
-import { tableHeight } from "#lib/table.js";
+import { tableHeight } from "#lib/images/table.js";
 import {
   rankingHeight,
   renderReportCard,

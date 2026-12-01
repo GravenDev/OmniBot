@@ -1,8 +1,8 @@
 import type { Guild } from "discord.js";
 import moduleService from "#core/services/module.service.js";
-import { declareEventListener } from "#lib/listener.js";
-import { loggerMaker } from "#lib/logger.js";
-import type { Module } from "#lib/module.js";
+import { declareEventListener } from "#lib/module/listener.js";
+import type { Module } from "#lib/module/module.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import type { FourHourGameConfigSchema } from "#modules/four-hour-game/four-hour-game.config.js";
 import dailyService from "#modules/four-hour-game/services/daily.service.js";
 import roundSyncService from "#modules/four-hour-game/services/round-sync.service.js";

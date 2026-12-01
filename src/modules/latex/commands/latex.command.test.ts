@@ -1,7 +1,7 @@
 import { AttachmentBuilder, MessageFlags } from "discord.js";
 import type { ChatInputCommandInteraction } from "discord.js";
 import { describe, expect, it, vi } from "vitest";
-import type { ConfigProvider } from "#lib/config.js";
+import type { ConfigProvider } from "#lib/module/config.js";
 import type { LatexConfigSchema } from "#modules/latex/latex.config.js";
 
 const renderFormula = vi.hoisted(() => vi.fn());

@@ -5,12 +5,12 @@ import {
   type ConfigSchema,
   isEnumEntry,
   MAX_SELECT_VALUES,
-} from "#lib/config.js";
-import { DeclarationType, type Declared } from "#lib/declared.js";
-import { isDevMode } from "#lib/env.js";
-import { addTranslations } from "#lib/i18n.js";
-import { loggerMaker } from "#lib/logger.js";
-import type { Module } from "#lib/module.js";
+} from "#lib/module/config.js";
+import { DeclarationType, type Declared } from "#lib/module/declared.js";
+import type { Module } from "#lib/module/module.js";
+import { isDevMode } from "#lib/runtime/env.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
+import { addTranslations } from "#lib/text/i18n.js";
 
 const logger = loggerMaker("modules");
 

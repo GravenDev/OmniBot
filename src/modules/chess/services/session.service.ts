@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { declareService, type Service } from "#lib/service.js";
+import { declareService, type Service } from "#lib/module/service.js";
 import type {
   ChessMode,
   ChessSession,

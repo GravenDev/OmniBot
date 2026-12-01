@@ -6,7 +6,7 @@ const tempVoiceChannel = vi.hoisted(() => ({
   findUnique: vi.fn(),
 }));
 
-vi.mock("#lib/database.js", () => ({ default: { tempVoiceChannel } }));
+vi.mock("#lib/runtime/database.js", () => ({ default: { tempVoiceChannel } }));
 
 const { default: panel } = await import("./panel.service.js");
 

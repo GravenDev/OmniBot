@@ -4,8 +4,8 @@ import {
   MessageFlags,
   SlashCommandBuilder,
 } from "discord.js";
-import { declareCommand } from "#lib/command.js";
-import { loggerMaker } from "#lib/logger.js";
+import { declareCommand } from "#lib/module/command.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import type { LatexConfigSchema } from "#modules/latex/latex.config.js";
 import {
   FORMULA_MAX_LENGTH,

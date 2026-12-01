@@ -3,8 +3,8 @@ import {
   type GuildMember,
   type GuildTextBasedChannel,
 } from "discord.js";
-import type { ConfigProvider } from "#lib/config.js";
-import { MAX_BAN_PURGE_SECONDS } from "#lib/moderation.js";
+import { MAX_BAN_PURGE_SECONDS } from "#lib/discord/moderation.js";
+import type { ConfigProvider } from "#lib/module/config.js";
 import {
   honeypotConfigSchema,
   type HoneypotConfigSchema,

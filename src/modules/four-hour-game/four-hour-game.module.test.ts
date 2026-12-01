@@ -1,6 +1,6 @@
 import type { Client, Guild } from "discord.js";
 import { describe, expect, it, vi } from "vitest";
-import type { Registry } from "#lib/registry.js";
+import type { Registry } from "#lib/module/registry.js";
 
 const events = vi.hoisted(() => [] as string[]);
 

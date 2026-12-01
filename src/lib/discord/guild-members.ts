@@ -1,5 +1,5 @@
 import type { Collection, Guild, GuildMember } from "discord.js";
-import { loggerMaker } from "./logger.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 
 const logger = loggerMaker("guild-members");
 

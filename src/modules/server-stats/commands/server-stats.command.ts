@@ -7,9 +7,9 @@ import {
   type ChatInputCommandInteraction,
   type SlashCommandStringOption,
 } from "discord.js";
-import { declareCommand } from "#lib/command.js";
-import type { ConfigProvider } from "#lib/config.js";
-import { NO_MENTIONS } from "#lib/mentions.js";
+import { NO_MENTIONS } from "#lib/discord/mentions.js";
+import { declareCommand } from "#lib/module/command.js";
+import type { ConfigProvider } from "#lib/module/config.js";
 import { canSeeStats } from "#modules/server-stats/access.js";
 import { dayOf, RETENTION_DAYS } from "#modules/server-stats/day.js";
 import {

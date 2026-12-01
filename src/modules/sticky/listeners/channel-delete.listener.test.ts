@@ -7,7 +7,7 @@ const logger = vi.hoisted(() => ({ info: vi.fn(), name: "" }));
 vi.mock("#modules/sticky/services/store.service.js", () => ({
   default: store,
 }));
-vi.mock("#lib/logger.js", () => ({
+vi.mock("#lib/runtime/logger.js", () => ({
   loggerMaker: (name: string) => {
     logger.name = name;
     return logger;

@@ -1,6 +1,6 @@
 import type { Guild } from "discord.js";
-import type { TFunction } from "#lib/i18n.js";
-import { declareService, type Service } from "#lib/service.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import { dayOf, RETENTION_DAYS } from "#modules/server-stats/day.js";
 import {
   compare,

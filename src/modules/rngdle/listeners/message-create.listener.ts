@@ -1,4 +1,4 @@
-import { declareEventListener } from "#lib/listener.js";
+import { declareEventListener } from "#lib/module/listener.js";
 import type { RngdleConfigSchema } from "#modules/rngdle/rngdle.config.js";
 import shareCards from "#modules/rngdle/services/share-cards.service.js";
 

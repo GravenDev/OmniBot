@@ -2,34 +2,34 @@
 
 Leaderboards and stat cards are rendered as PNG images with [`@napi-rs/canvas`](https://github.com/Brooooooklyn/canvas) (prebuilt binaries, nothing to install); animated images are encoded with [`sharp`](https://sharp.pixelplumbing.com/), as WebP. A ready-made stat card, and a table to draw in it, cover most needs; lower-level helpers are there for anything else.
 
-| Module                  | Provides                                                                                                                                                                                 |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `#lib/table`            | `drawTable`, `playerColumn`, `drawCellText`: ranked table with medals, avatars, names and your own columns, drawn in a stat card                                                         |
-| `#lib/stat-card`        | `renderStatCard`: card with a portrait, a title, an optional rank, a grid of stat boxes and a side panel                                                                                 |
-| `#lib/celebration-card` | `renderCelebrationImage`: festive card (portraits, title, names), animated under 3D confetti (in a loop, once with `{ loop: false }`), the still `renderCelebrationCard` PNG as fallback |
-| `#lib/confetti-3d`      | `renderConfetti`, `animateCard`: 3D confetti thrown over any card, as an animated WebP replayed forever (once with `{ loop: false }`)                                                    |
-| `#lib/imaging`          | Shared palette and font, default accent (`DEFAULT_ACCENT`), avatar download, circular images and ringed portraits (`drawPortrait`), highlighting (`drawHighlight`), fitted text, assets  |
+| Module                         | Provides                                                                                                                                                                                 |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `#lib/images/table`            | `drawTable`, `playerColumn`, `drawCellText`: ranked table with medals, avatars, names and your own columns, drawn in a stat card                                                         |
+| `#lib/images/stat-card`        | `renderStatCard`: card with a portrait, a title, an optional rank, a grid of stat boxes and a side panel                                                                                 |
+| `#lib/images/celebration-card` | `renderCelebrationImage`: festive card (portraits, title, names), animated under 3D confetti (in a loop, once with `{ loop: false }`), the still `renderCelebrationCard` PNG as fallback |
+| `#lib/images/confetti-3d`      | `renderConfetti`, `animateCard`: 3D confetti thrown over any card, as an animated WebP replayed forever (once with `{ loop: false }`)                                                    |
+| `#lib/images/imaging`          | Shared palette and font, default accent (`DEFAULT_ACCENT`), avatar download, circular images and ringed portraits (`drawPortrait`), highlighting (`drawHighlight`), fitted text, assets  |
 
-The Outfit font and the gold, silver and bronze medals ship in `src/lib/assets/` and are loaded for you. Outfit has no emojis: `font()` adds the system's emoji font when there is one (Noto Color Emoji, installed by the Docker image), so that names containing emojis render. Always go through `font()` rather than setting `ctx.font` by hand.
+The Outfit font and the gold, silver and bronze medals ship in `src/lib/images/assets/` and are loaded for you. Outfit has no emojis: `font()` adds the system's emoji font when there is one (Noto Color Emoji, installed by the Docker image), so that names containing emojis render. Always go through `font()` rather than setting `ctx.font` by hand.
 
 Each module declares its accent color in `rendering/theme.ts` (`export const ACCENT: Rgb = [141, 196, 255];`) and passes it as `accent` to every renderer, so all its images look alike. Without `accent`, `DEFAULT_ACCENT` applies.
 
 ## A Leaderboard
 
-A ranked table is drawn by `drawTable` from `#lib/table`, in the footer of a stat card (see below): the card supplies the header (server icon, title, subtitle) and the table fills its width. With `rows: []`, the table starts right below the header.
+A ranked table is drawn by `drawTable` from `#lib/images/table`, in the footer of a stat card (see below): the card supplies the header (server icon, title, subtitle) and the table fills its width. With `rows: []`, the table starts right below the header.
 
 Rows extend `RankedPlayer` (`rank`, `name`, `avatar`); `playerColumn` draws the rank (a medal for the podium), the avatar and the name, under two headers, and takes the width the names may use before they shrink. Describe the other columns:
 
 ```typescript
-import { fetchAvatar, fetchImage, loadMedals } from "#lib/imaging.js";
-import { PANEL_PADDING, renderStatCard } from "#lib/stat-card.js";
+import { fetchAvatar, fetchImage, loadMedals } from "#lib/images/imaging.js";
+import { PANEL_PADDING, renderStatCard } from "#lib/images/stat-card.js";
 import {
   drawCellText,
   drawTable,
   playerColumn,
   tableHeight,
   type RankedPlayer,
-} from "#lib/table.js";
+} from "#lib/images/table.js";
 
 interface Row extends RankedPlayer {
   points: number;
@@ -84,7 +84,7 @@ Each column has a `header` and an `x`, its left edge, or its right edge with `al
 ## A Stat Card
 
 ```typescript
-import { renderStatCard } from "#lib/stat-card.js";
+import { renderStatCard } from "#lib/images/stat-card.js";
 
 const png = await renderStatCard({
   image: await fetchAvatar(user),
@@ -112,15 +112,15 @@ The card is 1000 px wide by default (`width` widens it), landscape, so Discord d
 - **The header** shows the round `image`, the `title`, an optional `subtitle` and an optional `rank`: a medal for the podium, `#N / total` otherwise, hidden when `position` is 0.
 - **Rows** hold one to three boxes, which share the row's width.
 - **A box** has a `title` and a `value`, and optionally a `color` (value, light tint and an edge on the left; `highlight: false` colors the value without highlighting the box), a `subtext`, a `trend` (`{ text, direction: "up" | "down" }`, a green or red arrow and text before the subtext) and a small corner `avatar`. Text that is too long shrinks to fit the box.
-- **An aside** (`{ width, draw(ctx, x, y, width, height) }`) adds a custom panel on the right of the boxes, as tall as them. `drawPanel`, `drawPanelTitle`, `drawText`, `drawFittedText` and `measureText` from `#lib/stat-card` keep it consistent with the rest of the card; the RNGdle tier breakdown is built this way (`src/modules/rngdle/rendering/cards.ts`).
+- **An aside** (`{ width, draw(ctx, x, y, width, height) }`) adds a custom panel on the right of the boxes, as tall as them. `drawPanel`, `drawPanelTitle`, `drawText`, `drawFittedText` and `measureText` from `#lib/images/stat-card` keep it consistent with the rest of the card; the RNGdle tier breakdown is built this way (`src/modules/rngdle/rendering/cards.ts`).
 - **A footer** (`{ height, draw(ctx, x, y, width) }`) adds a custom section below the boxes, across the whole content width, and the card grows by its height. Leaderboards draw their tables there (see above).
 
 ## Previewing an Image
 
-A renderer can only be judged by looking at it. Next to it, a `<renderer>.preview.ts` file exports sample renders, typed `Previews` (`#lib/preview`), each returning a PNG from data written in the file (no network: avatars and icons stay `null`):
+A renderer can only be judged by looking at it. Next to it, a `<renderer>.preview.ts` file exports sample renders, typed `Previews` (`#lib/images/preview`), each returning a PNG from data written in the file (no network: avatars and icons stay `null`):
 
 ```typescript
-import type { Previews } from "#lib/preview.js";
+import type { Previews } from "#lib/images/preview.js";
 import { renderReportCard } from "./report-card.js";
 
 export default {
@@ -130,7 +130,7 @@ export default {
 } satisfies Previews;
 ```
 
-`pnpm render-preview <file.preview.ts> --out <dir>` draws them as `<name>-after.png`, from the working tree. With `--before <ref>` (for a PR: the hash `git merge-base HEAD origin/master` prints), it also draws `<name>-before.png` from that commit, in a temporary worktree into which the current preview file is copied: both sides draw the same data, so they differ only by the change. `--only <name>` draws one entry. A renderer that takes a `t` gets one from `await previewT("<module id>", fr)` (`#lib/preview`), with the module's `i18n/fr.json`, as in `src/modules/four-hour-game/rendering/profile-card.preview.ts`. The preview files are type-checked with the rest of `src/`, so a change of data shape shows up at build time. `src/modules/server-stats/rendering/report-card.preview.ts` is an example. An animated image is compared on the still frame Discord shows: return `firstFrame(image.data)` (`#lib/preview`) for the image of `renderCelebrationImage`, as `src/modules/birthday/rendering/birthday-card.preview.ts` does.
+`pnpm render-preview <file.preview.ts> --out <dir>` draws them as `<name>-after.png`, from the working tree. With `--before <ref>` (for a PR: the hash `git merge-base HEAD origin/master` prints), it also draws `<name>-before.png` from that commit, in a temporary worktree into which the current preview file is copied: both sides draw the same data, so they differ only by the change. `--only <name>` draws one entry. A renderer that takes a `t` gets one from `await previewT("<module id>", fr)` (`#lib/images/preview`), with the module's `i18n/fr.json`, as in `src/modules/four-hour-game/rendering/profile-card.preview.ts`. The preview files are type-checked with the rest of `src/`, so a change of data shape shows up at build time. `src/modules/server-stats/rendering/report-card.preview.ts` is an example. An animated image is compared on the still frame Discord shows: return `firstFrame(image.data)` (`#lib/images/preview`) for the image of `renderCelebrationImage`, as `src/modules/birthday/rendering/birthday-card.preview.ts` does.
 
 Emojis are drawn with the system's emoji font, so they look different from one system to another; text and layout do not.
 
@@ -148,5 +148,5 @@ In a pull request, and only when one is asked for: `gh pr create … --attach ".
 - **Translate every text** you pass in (headers, titles, units): renderers draw what they receive.
 - **Defer the reply** (`interaction.deferReply()`) before rendering: downloading avatars and drawing takes longer than Discord's 3-second limit allows.
 - **Animate over a still image.** `renderConfetti` draws a palette's confetti over a transparent background, a frame at a time so that the bot keeps answering. It draws everything again on each call: keep its frames for the cards of one palette, as `renderCelebrationImage` does, for 10 minutes after the last card; `animateCard` then puts any card under them off the main thread. The animation starts on its last frame: Discord shows the first frame when animations are off. It replays forever, resting about 2 s on the landed confetti then fading them out, or plays once with `{ loop: false }`; modules leave the choice to the server (`loopCard`).
-- **Cache the PNG** when the same image is requested often, with `RevisionCache` from `#lib/revision-cache` keyed on the data that drives it.
+- **Cache the PNG** when the same image is requested often, with `RevisionCache` from `#lib/runtime/revision-cache` keyed on the data that drives it.
 - **Module-specific assets** (an extra font, icons) go in the module's own `assets/` folder; the Dockerfile copies every `assets/` folder next to the compiled code.

@@ -11,7 +11,7 @@ Légende statut : [ ] à faire · [x] fait
 
 ### [x] #1 — `config.get` ment sur la nullabilité des valeurs non définies
 
-- **Fichier :** `src/lib/config.ts` (`ConfigData` / `ConfigProvider.get`),
+- **Fichier :** `src/lib/module/config.ts` (`ConfigData` / `ConfigProvider.get`),
   `src/core/services/config.service.ts` (`createDefaultConfigForModule`)
 - **Problème :** un champ sans `defaultValue` n'a pas de valeur, mais `config.get`
   le type comme toujours présent (`ResolveType<T>`). Pour les entités

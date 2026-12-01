@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ConfigType } from "#lib/config.js";
-import type { Module } from "#lib/module.js";
+import { ConfigType } from "#lib/module/config.js";
+import type { Module } from "#lib/module/module.js";
 
 const { guildsFetch, channelsFetch } = vi.hoisted(() => ({
   guildsFetch: vi.fn(),
@@ -17,7 +17,7 @@ vi.mock("#core/core.module.js", () => ({
 const rows = vi.hoisted(() => new Map<string, unknown>());
 const writes = vi.hoisted(() => ({ count: 0 }));
 
-vi.mock("#lib/database.js", () => {
+vi.mock("#lib/runtime/database.js", () => {
   const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
   return {
     default: {

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeTestConfig } from "#lib/testing.js";
 import { starboardConfigSchema } from "#modules/starboard/starboard.config.js";
 
-vi.mock("#lib/database.js", () => ({ default: {}, Prisma: {} }));
+vi.mock("#lib/runtime/database.js", () => ({ default: {}, Prisma: {} }));
 
 const mocks = vi.hoisted(() => ({
   starboard: {

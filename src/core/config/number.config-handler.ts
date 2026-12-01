@@ -13,10 +13,10 @@ import {
   ConfigValidator,
   type ConfigProvider,
   type ConfigSchema,
-} from "#lib/config.js";
-import { declareInteractionHandler } from "#lib/interaction.js";
-import type { Module } from "#lib/module.js";
-import type { Registry } from "#lib/registry.js";
+} from "#lib/module/config.js";
+import { declareInteractionHandler } from "#lib/module/interaction.js";
+import type { Module } from "#lib/module/module.js";
+import type { Registry } from "#lib/module/registry.js";
 import { resolveConfigurableModule, saveConfigValue } from "./config-edit.js";
 import { ConfigTypeHandler } from "./config-handler.js";
 

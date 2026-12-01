@@ -1,6 +1,6 @@
 import { Cron } from "croner";
 import { describe, expect, it } from "vitest";
-import { initI18n } from "#lib/i18n.js";
+import { initI18n } from "#lib/text/i18n.js";
 import { loadModules } from "./module-loader.js";
 
 // A broken maintenance task is only logged at startup and the purge it

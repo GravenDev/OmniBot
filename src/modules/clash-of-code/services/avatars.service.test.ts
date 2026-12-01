@@ -7,11 +7,13 @@ const mocks = vi.hoisted(() => ({
   ),
   resolvePlayers: vi.fn(),
 }));
-vi.mock("#lib/imaging.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("#lib/imaging.js")>()),
+vi.mock("#lib/images/imaging.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#lib/images/imaging.js")>()),
   fetchImage: mocks.fetchImage,
 }));
-vi.mock("#lib/players.js", () => ({ resolvePlayers: mocks.resolvePlayers }));
+vi.mock("#lib/discord/players.js", () => ({
+  resolvePlayers: mocks.resolvePlayers,
+}));
 
 const { default: avatars } = await import("./avatars.service.js");
 

@@ -1,6 +1,6 @@
 import { Collection, MessageFlags, type Client } from "discord.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Module } from "#lib/module.js";
+import type { Module } from "#lib/module/module.js";
 import type { RngdleConfigSchema } from "./rngdle.config.js";
 
 const { send, syncAll, pendingReminders, mentionable } = vi.hoisted(() => ({
@@ -33,7 +33,7 @@ vi.mock("./services/share-cards.service.js", () => ({
 vi.mock("./services/store.service.js", () => ({
   default: { pendingReminders },
 }));
-vi.mock("#lib/logger.js", () => {
+vi.mock("#lib/runtime/logger.js", () => {
   const logger = {
     info: vi.fn(),
     warn: vi.fn(),

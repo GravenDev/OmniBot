@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ConfigData } from "#lib/config.js";
+import type { ConfigData } from "#lib/module/config.js";
 import { initTestI18n, makeTestConfig } from "#lib/testing.js";
 import {
   birthdayConfigSchema,

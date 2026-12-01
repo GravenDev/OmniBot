@@ -1,8 +1,8 @@
 import { PermissionFlagsBits, type Message } from "discord.js";
-import type { ConfigProvider } from "#lib/config.js";
-import { loggerMaker } from "#lib/logger.js";
-import { NO_MENTIONS } from "#lib/mentions.js";
-import { declareService, type Service } from "#lib/service.js";
+import { NO_MENTIONS } from "#lib/discord/mentions.js";
+import type { ConfigProvider } from "#lib/module/config.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import type { HoneypotConfigSchema } from "#modules/honeypot/honeypot.config.js";
 import { trapLog } from "#modules/honeypot/log.js";
 import type { TrapResult } from "#modules/honeypot/trap.js";

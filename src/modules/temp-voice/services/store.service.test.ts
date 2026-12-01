@@ -82,7 +82,7 @@ const db = vi.hoisted(() => {
   return { state, prisma };
 });
 
-vi.mock("#lib/database.js", () => ({ default: db.prisma }));
+vi.mock("#lib/runtime/database.js", () => ({ default: db.prisma }));
 
 let store: (typeof import("./store.service.js"))["default"];
 

@@ -24,7 +24,7 @@ const store = vi.hoisted(() => ({
 }));
 const panel = vi.hoisted(() => ({ post: vi.fn(), refresh: vi.fn() }));
 
-vi.mock("#lib/database.js", () => ({ default: {} }));
+vi.mock("#lib/runtime/database.js", () => ({ default: {} }));
 vi.mock("./store.service.js", () => ({ default: store }));
 vi.mock("./panel.service.js", () => ({ default: panel }));
 

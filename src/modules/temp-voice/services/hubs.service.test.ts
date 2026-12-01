@@ -9,9 +9,9 @@ const store = vi.hoisted(() => ({
 }));
 const permissions = vi.hoisted(() => ({ missingBotPermissionNames: vi.fn() }));
 
-vi.mock("#lib/database.js", () => ({ default: {} }));
+vi.mock("#lib/runtime/database.js", () => ({ default: {} }));
 vi.mock("./store.service.js", () => ({ default: store }));
-vi.mock("#lib/permissions.js", () => permissions);
+vi.mock("#lib/discord/permissions.js", () => permissions);
 
 const { default: hubRecords } = await import("./hubs.service.js");
 

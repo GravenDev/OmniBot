@@ -18,7 +18,7 @@ vi.mock("#modules/four-hour-game/services/four-hour-game.service.js", () => ({
 }));
 
 const resolvePlayers = vi.hoisted(() => vi.fn());
-vi.mock("#lib/players.js", () => ({ resolvePlayers }));
+vi.mock("#lib/discord/players.js", () => ({ resolvePlayers }));
 
 const renderLeaderboard = vi.hoisted(() =>
   vi.fn(async (..._args: unknown[]) => Buffer.from("png"))
@@ -27,8 +27,8 @@ vi.mock("#modules/four-hour-game/rendering/leaderboard-image.js", () => ({
   renderLeaderboard,
 }));
 
-vi.mock("#lib/imaging.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("#lib/imaging.js")>()),
+vi.mock("#lib/images/imaging.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#lib/images/imaging.js")>()),
   fetchImage: async () => null,
 }));
 

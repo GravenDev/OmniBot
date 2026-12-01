@@ -41,7 +41,7 @@ src/modules/rngdle/
 └── rendering/                  # images, et leurs textes (labels.ts)
 ```
 
-Briques partagées avec les autres modules : `#lib/task.ts` (tâches planifiées), `#lib/keyed-queue.ts` (file par clé), `#lib/revision-cache.ts` (cache invalidé par révision), `#lib/imaging.ts`, `#lib/table.ts` et `#lib/stat-card.ts` (rendu, décrit dans le guide « Générer des images » ; le tableau est aussi utilisé par le jeu des 4h).
+Briques partagées avec les autres modules : `#lib/module/task.ts` (tâches planifiées), `#lib/runtime/keyed-queue.ts` (file par clé), `#lib/runtime/revision-cache.ts` (cache invalidé par révision), `#lib/images/imaging.ts`, `#lib/images/table.ts` et `#lib/images/stat-card.ts` (rendu, décrit dans le guide « Générer des images » ; le tableau est aussi utilisé par le jeu des 4h).
 
 ## Décisions
 

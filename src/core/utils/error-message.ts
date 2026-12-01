@@ -1,5 +1,5 @@
 import { RESTJSONErrorCodes } from "discord.js";
-import { isApiError } from "#lib/discord-errors.js";
+import { isApiError } from "#lib/discord/errors.js";
 
 const MISSING_PERMISSION_CODES = [
   RESTJSONErrorCodes.MissingPermissions,

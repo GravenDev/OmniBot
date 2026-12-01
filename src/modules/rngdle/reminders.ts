@@ -1,5 +1,5 @@
 import { TimestampStyles, time } from "discord.js";
-import type { TFunction } from "#lib/i18n.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import { nextUtcMidnight, startOfUtcDay } from "./days.js";
 
 export const REMINDER_HOUR_UTC = 18;

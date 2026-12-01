@@ -1,7 +1,7 @@
 import { GatewayIntentBits } from "discord.js";
-import { loggerMaker } from "#lib/logger.js";
-import { defineModule } from "#lib/module.js";
-import type { ScheduledTask } from "#lib/task.js";
+import { defineModule } from "#lib/module/module.js";
+import type { ScheduledTask } from "#lib/module/task.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import seniorityAdminCommand from "./commands/seniority-admin.command.js";
 import { seniorityConfigSchema } from "./seniority.config.js";
 import overrides from "./services/overrides.service.js";
@@ -22,7 +22,7 @@ const seniorityModule = defineModule({
   // GuildMembers (privileged) to list the members and their join dates. The
   // message search of `/seniority-admin recompute` needs no gateway intent,
   // only the application's Message Content access (see
-  // #lib/discord-polyfills/guild-message-search.ts).
+  // #lib/discord/polyfills/guild-message-search.ts).
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers],
 
   onLoad(_client, registry) {

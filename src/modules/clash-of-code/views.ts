@@ -1,11 +1,11 @@
 import type { Image } from "@napi-rs/canvas";
+import { renderStatCard } from "#lib/images/stat-card.js";
 import {
   decimalSeparator,
   formatInteger,
   formatPercentage,
-} from "#lib/format.js";
-import type { TFunction } from "#lib/i18n.js";
-import { renderStatCard } from "#lib/stat-card.js";
+} from "#lib/text/format.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import { renderBoard } from "#modules/clash-of-code/rendering/board.js";
 import { formatDuration } from "#modules/clash-of-code/rendering/format.js";
 import { renderResult } from "#modules/clash-of-code/rendering/result.js";

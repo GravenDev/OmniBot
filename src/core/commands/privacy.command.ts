@@ -6,7 +6,7 @@ import {
   MessageFlags,
   SlashCommandBuilder,
 } from "discord.js";
-import { declareCommand } from "#lib/command.js";
+import { declareCommand } from "#lib/module/command.js";
 
 export const PRIVACY_DELETE_ID = "privacy-delete";
 

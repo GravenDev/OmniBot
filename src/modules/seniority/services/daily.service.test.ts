@@ -7,8 +7,8 @@ import {
   type GuildMember,
 } from "discord.js";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ConfigData } from "#lib/config.js";
-import type { Module } from "#lib/module.js";
+import type { ConfigData } from "#lib/module/config.js";
+import type { Module } from "#lib/module/module.js";
 import {
   initTestI18n,
   makeTestConfig,

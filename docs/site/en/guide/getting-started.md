@@ -146,14 +146,14 @@ Files use suffixes to identify their role:
 Cross-directory imports use **subpath imports** with `#` prefix. Always use the `.js` extension (NodeNext resolution):
 
 ```typescript
-import { declareCommand } from "#lib/command.js";
-import { ConfigType } from "#lib/config.js";
-import prisma from "#lib/database.js";
-import { declareInteractionHandler } from "#lib/interaction.js";
-import { declareEventListener } from "#lib/listener.js";
-import logger from "#lib/logger.js";
-import { defineModule } from "#lib/module.js";
-import { declareService } from "#lib/service.js";
+import { declareCommand } from "#lib/module/command.js";
+import { ConfigType } from "#lib/module/config.js";
+import { declareInteractionHandler } from "#lib/module/interaction.js";
+import { declareEventListener } from "#lib/module/listener.js";
+import { defineModule } from "#lib/module/module.js";
+import { declareService } from "#lib/module/service.js";
+import prisma from "#lib/runtime/database.js";
+import logger from "#lib/runtime/logger.js";
 ```
 
 Imports into the module's own folder and below stay relative; anything else goes through `#…`, never `../`:

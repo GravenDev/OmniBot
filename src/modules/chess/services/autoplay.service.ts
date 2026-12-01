@@ -1,6 +1,6 @@
-import { KeyedQueue } from "#lib/keyed-queue.js";
-import { loggerMaker } from "#lib/logger.js";
-import { declareService, type Service } from "#lib/service.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import { KeyedQueue } from "#lib/runtime/keyed-queue.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 
 const logger = loggerMaker("chess");
 

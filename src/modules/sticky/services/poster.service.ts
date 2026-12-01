@@ -3,11 +3,11 @@ import {
   RESTJSONErrorCodes,
   type GuildTextBasedChannel,
 } from "discord.js";
-import { apiErrorCode, isApiError } from "#lib/discord-errors.js";
-import { KeyedQueue } from "#lib/keyed-queue.js";
-import { loggerMaker } from "#lib/logger.js";
-import { NO_MENTIONS } from "#lib/mentions.js";
-import { declareService, type Service } from "#lib/service.js";
+import { apiErrorCode, isApiError } from "#lib/discord/errors.js";
+import { NO_MENTIONS } from "#lib/discord/mentions.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import { KeyedQueue } from "#lib/runtime/keyed-queue.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import store from "./store.service.js";
 
 const logger = loggerMaker("sticky");

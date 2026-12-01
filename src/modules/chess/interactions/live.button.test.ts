@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
   liveMessage: vi.fn(),
 }));
 
-vi.mock("#lib/reply.js", () => ({
+vi.mock("#lib/discord/reply.js", () => ({
   replyEphemeral: mocks.replyEphemeral,
 }));
 vi.mock("./response.js", () => ({

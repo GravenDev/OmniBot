@@ -63,7 +63,7 @@ Cela signifie qu'ajouter un nouveau module est aussi simple que de créer un dos
 
 ## Registry et motif Declared
 
-Chaque module possède sa propre instance de **Registry** (`src/lib/registry.ts`) qui collecte trois types d'artefacts :
+Chaque module possède sa propre instance de **Registry** (`src/lib/module/registry.ts`) qui collecte trois types d'artefacts :
 
 - `commands: Declared<Command>[]`
 - `listeners: Declared<EventListener>[]`
@@ -86,7 +86,7 @@ export enum DeclarationType {
 
 ## Dispatch centralisé des interactions
 
-Un seul écouteur `interactionCreate` (`src/core/listeners/interaction-create.listener.ts`) gère toutes les interactions utilisateur. Il ne fait qu'aiguiller chaque interaction selon son type vers son gestionnaire dans `src/core/listeners/interaction-create/` (`commands.ts`, `autocomplete.ts`, `components.ts`), qui enchaînent les étapes communes : `routing.ts` (trouver la cible), `gates.ts` (activation du module), `access.ts` (qui peut s'en servir), et répondent par `replyEphemeral` (`src/lib/reply.ts`, réponses éphémères).
+Un seul écouteur `interactionCreate` (`src/core/listeners/interaction-create.listener.ts`) gère toutes les interactions utilisateur. Il ne fait qu'aiguiller chaque interaction selon son type vers son gestionnaire dans `src/core/listeners/interaction-create/` (`commands.ts`, `autocomplete.ts`, `components.ts`), qui enchaînent les étapes communes : `routing.ts` (trouver la cible), `gates.ts` (activation du module), `access.ts` (qui peut s'en servir), et répondent par `replyEphemeral` (`src/lib/discord/reply.ts`, réponses éphémères).
 
 ```
 interactionCreate

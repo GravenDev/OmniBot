@@ -7,7 +7,7 @@ import {
 import coreModule from "#core/core.module.js";
 import configService from "#core/services/config.service.js";
 import { modulesPanel } from "#core/utils/modules-panel.js";
-import { declareCommand } from "#lib/command.js";
+import { declareCommand } from "#lib/module/command.js";
 
 export default declareCommand({
   data: new SlashCommandBuilder()

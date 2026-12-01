@@ -1,7 +1,7 @@
 import { createCanvas, loadImage, type Image } from "@napi-rs/canvas";
-import type { CalendarDay } from "#lib/calendar.js";
-import type { Previews } from "#lib/preview.js";
-import { previewT } from "#lib/preview.js";
+import type { Previews } from "#lib/images/preview.js";
+import { previewT } from "#lib/images/preview.js";
+import type { CalendarDay } from "#lib/time/calendar.js";
 import { calendarLabels, leadingDays } from "#modules/birthday/calendar.js";
 import fr from "#modules/birthday/i18n/fr.json" with { type: "json" };
 import { renderBirthdayCalendar, type Celebrant } from "./birthday-calendar.js";

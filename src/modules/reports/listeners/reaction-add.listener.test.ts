@@ -2,7 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeTestConfig, silenceLogs } from "#lib/testing.js";
 import { reportsConfigSchema } from "#modules/reports/reports.config.js";
 
-vi.mock("#lib/database.js", () => ({ default: {}, Prisma: {} }));
+vi.mock("#lib/runtime/database.js", () => ({ default: {}, Prisma: {} }));
 
 const report = vi.hoisted(() => vi.fn(async () => "created"));
 vi.mock("#modules/reports/services/report.service.js", () => ({

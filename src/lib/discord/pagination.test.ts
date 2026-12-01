@@ -1,6 +1,6 @@
 import { ButtonStyle } from "discord.js";
 import { describe, expect, it } from "vitest";
-import type { TFunction } from "./i18n.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import { pageRow } from "./pagination.js";
 
 const t = ((key: string, options?: Record<string, unknown>) =>

@@ -1,8 +1,8 @@
 import { GatewayIntentBits, Partials } from "discord.js";
 import configService from "#core/services/config.service.js";
-import { loggerMaker } from "#lib/logger.js";
-import { defineModule } from "#lib/module.js";
-import type { ScheduledTask } from "#lib/task.js";
+import { defineModule } from "#lib/module/module.js";
+import type { ScheduledTask } from "#lib/module/task.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import { birthdayConfigSchema } from "./birthday.config.js";
 import birthdayAdminCommand from "./commands/birthday-admin.command.js";
 import birthdayCommand from "./commands/birthday.command.js";

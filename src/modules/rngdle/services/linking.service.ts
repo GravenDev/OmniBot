@@ -1,5 +1,5 @@
-import { loggerMaker } from "#lib/logger.js";
-import { declareService, type Service } from "#lib/service.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import api, { RngdleUserNotFoundError } from "./api.service.js";
 import store, { type RegisterResult } from "./store.service.js";
 import sync from "./sync.service.js";

@@ -5,11 +5,11 @@ import {
   SlashCommandBuilder,
   type ChatInputCommandInteraction,
 } from "discord.js";
-import { declareCommand } from "#lib/command.js";
-import type { ConfigProvider } from "#lib/config.js";
-import { fetchAvatar } from "#lib/imaging.js";
-import { NO_MENTIONS } from "#lib/mentions.js";
-import { RevisionCache } from "#lib/revision-cache.js";
+import { NO_MENTIONS } from "#lib/discord/mentions.js";
+import { fetchAvatar } from "#lib/images/imaging.js";
+import { declareCommand } from "#lib/module/command.js";
+import type { ConfigProvider } from "#lib/module/config.js";
+import { RevisionCache } from "#lib/runtime/revision-cache.js";
 import type { FourHourGameConfigSchema } from "#modules/four-hour-game/four-hour-game.config.js";
 import {
   leaderboardMessage,

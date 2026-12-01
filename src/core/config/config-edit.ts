@@ -10,10 +10,10 @@ import {
   ConfigType,
   type ConfigEntry,
   type ConfigSchema,
-} from "#lib/config.js";
-import type { CompatibleInteraction } from "#lib/interaction.js";
-import { loggerMaker } from "#lib/logger.js";
-import type { Module } from "#lib/module.js";
+} from "#lib/module/config.js";
+import type { CompatibleInteraction } from "#lib/module/interaction.js";
+import type { Module } from "#lib/module/module.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 
 const logger = loggerMaker("config");
 

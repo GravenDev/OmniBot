@@ -1,21 +1,21 @@
 import type { Image } from "@napi-rs/canvas";
 import { AttachmentBuilder, type Guild, type GuildMember } from "discord.js";
 import {
+  renderCelebrationImage,
+  SHOWN_PORTRAITS,
+  type CelebrationCard,
+} from "#lib/images/celebration-card.js";
+import type { ConfigProvider } from "#lib/module/config.js";
+import { formatInteger } from "#lib/text/format.js";
+import type { TFunction } from "#lib/text/i18n.js";
+import { truncate } from "#lib/text/markdown.js";
+import {
   anniversaryYears,
   formatDate,
   formatDayOfYear,
   type CalendarDay,
   type DayOfYear,
-} from "#lib/calendar.js";
-import {
-  renderCelebrationImage,
-  SHOWN_PORTRAITS,
-  type CelebrationCard,
-} from "#lib/celebration-card.js";
-import type { ConfigProvider } from "#lib/config.js";
-import { formatInteger } from "#lib/format.js";
-import type { TFunction } from "#lib/i18n.js";
-import { truncate } from "#lib/text.js";
+} from "#lib/time/calendar.js";
 import { seniorityStart } from "./overrides.js";
 import { ACCENT, CONFETTI } from "./rendering/theme.js";
 import type { SeniorityConfigSchema } from "./seniority.config.js";

@@ -2,8 +2,8 @@ import { type Client } from "discord.js";
 import coreModule from "#core/core.module.js";
 import configService from "#core/services/config.service.js";
 import moduleService from "#core/services/module.service.js";
-import { loggerMaker } from "#lib/logger.js";
-import type { Module } from "#lib/module.js";
+import type { Module } from "#lib/module/module.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 
 const logger = loggerMaker("listeners");
 

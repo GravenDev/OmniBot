@@ -10,7 +10,7 @@ const engine = vi.hoisted(() => ({
 }));
 vi.mock("./confetti-3d.js", () => engine);
 const warn = vi.hoisted(() => vi.fn());
-vi.mock("./logger.js", () => ({ loggerMaker: () => ({ warn }) }));
+vi.mock("#lib/runtime/logger.js", () => ({ loggerMaker: () => ({ warn }) }));
 
 const { festiveConfetti, renderCelebrationCard, renderCelebrationImage } =
   await import("./celebration-card.js");

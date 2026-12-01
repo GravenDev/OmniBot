@@ -1,5 +1,5 @@
 import { GatewayIntentBits } from "discord.js";
-import { defineModule } from "#lib/module.js";
+import { defineModule } from "#lib/module/module.js";
 import { autoreactConfigSchema } from "./autoreact.config.js";
 import channelDeleteListener from "./listeners/channel-delete.listener.js";
 import messageCreateListener from "./listeners/message-create.listener.js";

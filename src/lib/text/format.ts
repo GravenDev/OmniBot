@@ -1,5 +1,5 @@
 import { escapeMarkdown } from "discord.js";
-import { truncate } from "./text.js";
+import { truncate } from "./markdown.js";
 
 const PREVIEW_MAX = 80;
 

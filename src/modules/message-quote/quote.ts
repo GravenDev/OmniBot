@@ -4,12 +4,15 @@ import {
   type Message,
   MessageFlags,
 } from "discord.js";
-import { COMPONENTS_TEXT_LIMIT } from "#lib/format.js";
-import { stripHiddenText } from "#lib/hidden-text.js";
-import type { TFunction } from "#lib/i18n.js";
-import { NO_MENTIONS_REPLY } from "#lib/mentions.js";
-import { forEachComponent } from "#lib/message-content.js";
-import { type ReportOptions, reportedMessage } from "#lib/reported-message.js";
+import { NO_MENTIONS_REPLY } from "#lib/discord/mentions.js";
+import { forEachComponent } from "#lib/discord/message-content.js";
+import {
+  type ReportOptions,
+  reportedMessage,
+} from "#lib/discord/reported-message.js";
+import { COMPONENTS_TEXT_LIMIT } from "#lib/text/format.js";
+import { stripHiddenText } from "#lib/text/hidden-text.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import {
   deleteButton,
   QUOTE_CUSTOM_ID,

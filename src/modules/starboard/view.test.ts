@@ -8,9 +8,9 @@ import {
 } from "discord.js";
 import { beforeAll, describe, expect, it } from "vitest";
 import core from "#core/i18n/en.json" with { type: "json" };
-import { createT } from "#lib/i18n.js";
-import { NO_MENTIONS } from "#lib/mentions.js";
+import { NO_MENTIONS } from "#lib/discord/mentions.js";
 import { initTestI18n } from "#lib/testing.js";
+import { createT } from "#lib/text/i18n.js";
 import en from "#modules/starboard/i18n/en.json" with { type: "json" };
 import { counterLine, starboardMessage } from "./view.js";
 

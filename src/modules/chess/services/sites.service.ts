@@ -1,4 +1,4 @@
-import { declareService, type Service } from "#lib/service.js";
+import { declareService, type Service } from "#lib/module/service.js";
 import { gameSummaryFromPgn } from "#modules/chess/games/summary.js";
 import type { LiveSnapshot, LiveSource } from "#modules/chess/live/types.js";
 import type {

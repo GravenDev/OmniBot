@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { createT } from "#lib/i18n.js";
 import { initTestI18n } from "#lib/testing.js";
+import { createT } from "#lib/text/i18n.js";
 import en from "#modules/birthday/i18n/en.json" with { type: "json" };
 import fr from "#modules/birthday/i18n/fr.json" with { type: "json" };
 import type { BirthdayEntry } from "./services/birthday.service.js";

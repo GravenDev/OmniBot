@@ -16,9 +16,9 @@ import {
   type ConfigEntry,
   type ConfigProvider,
   type ConfigSchema,
-} from "#lib/config.js";
-import type { TFunction } from "#lib/i18n.js";
-import type { Module } from "#lib/module.js";
+} from "#lib/module/config.js";
+import type { Module } from "#lib/module/module.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import { Colors } from "#utils/colors.js";
 
 /**

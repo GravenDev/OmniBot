@@ -1,6 +1,6 @@
 import { GatewayIntentBits } from "discord.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Module } from "#lib/module.js";
+import type { Module } from "#lib/module/module.js";
 
 // The service pulls `client`/`modules` from the bot entrypoint and the Prisma
 // client; stub both so importing it never boots the bot or hits a database.
@@ -16,7 +16,7 @@ const { findMany, findFirst, upsert, updateMany } = vi.hoisted(() => ({
   upsert: vi.fn(),
   updateMany: vi.fn(),
 }));
-vi.mock("#lib/database.js", () => ({
+vi.mock("#lib/runtime/database.js", () => ({
   default: { moduleActivation: { findMany, findFirst, upsert, updateMany } },
   Prisma: {},
 }));

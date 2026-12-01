@@ -13,8 +13,8 @@ Les `name` et `description` des champs de configuration doivent être en anglais
 ```typescript
 // src/modules/mon-module/mon-module.module.ts
 
-import { ConfigType } from "#lib/config.js";
-import { defineModule } from "#lib/module.js";
+import { ConfigType } from "#lib/module/config.js";
+import { defineModule } from "#lib/module/module.js";
 
 export default defineModule({
   id: "mon-module",
@@ -79,7 +79,7 @@ conservation: {
 },
 ```
 
-Le texte saisi dans un champ `STRING` (seul, dans une liste ou dans un champ `CHANNEL_RECORDS`) voit ses codes d'emoji remplacés par l'emoji avant l'enregistrement, comme le ferait la zone de message de Discord (`:tada:` → 🎉) : une modale les laisse tels quels. Restent tels qu'écrits : le code, les liens, les codes échappés ou en majuscules, ceux collés à un mot (`10:30:00`, `IT:FR:DE`), les noms inconnus et ceux des emojis du serveur. Pour une modale propre au module, appeler `expandTypedShortcodes(texte, interaction.guild)` depuis `#lib/config.js`.
+Le texte saisi dans un champ `STRING` (seul, dans une liste ou dans un champ `CHANNEL_RECORDS`) voit ses codes d'emoji remplacés par l'emoji avant l'enregistrement, comme le ferait la zone de message de Discord (`:tada:` → 🎉) : une modale les laisse tels quels. Restent tels qu'écrits : le code, les liens, les codes échappés ou en majuscules, ceux collés à un mot (`10:30:00`, `IT:FR:DE`), les noms inconnus et ceux des emojis du serveur. Pour une modale propre au module, appeler `expandTypedShortcodes(texte, interaction.guild)` depuis `#lib/module/config.js`.
 
 ### Listes
 

@@ -1,8 +1,8 @@
 import type { Image } from "@napi-rs/canvas";
 import type { Client } from "discord.js";
-import { fetchImage } from "#lib/imaging.js";
-import { resolvePlayers } from "#lib/players.js";
-import { declareService, type Service } from "#lib/service.js";
+import { resolvePlayers } from "#lib/discord/players.js";
+import { fetchImage } from "#lib/images/imaging.js";
+import { declareService, type Service } from "#lib/module/service.js";
 import { avatarUrl } from "#modules/clash-of-code/api.js";
 import type { StoredPlayer } from "#modules/clash-of-code/stats.js";
 

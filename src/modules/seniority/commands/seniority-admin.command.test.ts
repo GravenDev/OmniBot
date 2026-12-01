@@ -1,6 +1,6 @@
 import { DiscordAPIError, RESTJSONErrorCodes } from "discord.js";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { SearchNotReadyError } from "#lib/discord-polyfills/guild-message-search.js";
+import { SearchNotReadyError } from "#lib/discord/polyfills/guild-message-search.js";
 import { initTestI18n, makeTestConfig, silenceLogs } from "#lib/testing.js";
 import en from "#modules/seniority/i18n/en.json" with { type: "json" };
 import fr from "#modules/seniority/i18n/fr.json" with { type: "json" };

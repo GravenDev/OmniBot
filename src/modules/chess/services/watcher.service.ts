@@ -1,12 +1,12 @@
 import { RESTJSONErrorCodes, type Client } from "discord.js";
 import configService from "#core/services/config.service.js";
 import moduleService from "#core/services/module.service.js";
-import { isApiError } from "#lib/discord-errors.js";
-import { presentGuilds } from "#lib/guild-loop.js";
-import { KeyedQueue } from "#lib/keyed-queue.js";
-import { loggerMaker } from "#lib/logger.js";
-import type { Module } from "#lib/module.js";
-import { declareService, type Service } from "#lib/service.js";
+import { isApiError } from "#lib/discord/errors.js";
+import type { Module } from "#lib/module/module.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import { presentGuilds } from "#lib/runtime/guild-loop.js";
+import { KeyedQueue } from "#lib/runtime/keyed-queue.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import { backoff } from "#modules/chess/live/polling.js";
 import type { LiveGame, LiveSnapshot } from "#modules/chess/live/types.js";
 import { liveMessage } from "#modules/chess/live/views.js";

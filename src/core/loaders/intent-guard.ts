@@ -8,8 +8,8 @@ import {
   Routes,
 } from "discord.js";
 import type { UnavailableModule } from "#core/runtime.js";
-import { loggerMaker } from "#lib/logger.js";
-import type { Module } from "#lib/module.js";
+import type { Module } from "#lib/module/module.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 
 const logger = loggerMaker("modules");
 

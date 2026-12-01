@@ -1,6 +1,6 @@
 import { type Client, GatewayIntentBits, type Guild } from "discord.js";
+import type { Logger } from "#lib/runtime/logger.js";
 import { allMembers } from "./guild-members.js";
-import type { Logger } from "./logger.js";
 import { fetchMember } from "./moderation.js";
 
 /**

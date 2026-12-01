@@ -11,8 +11,8 @@ const rendering = vi.hoisted(() => ({
     extension: "webp" as "webp" | "png",
   })),
 }));
-vi.mock("#lib/celebration-card.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("#lib/celebration-card.js")>()),
+vi.mock("#lib/images/celebration-card.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#lib/images/celebration-card.js")>()),
   ...rendering,
 }));
 

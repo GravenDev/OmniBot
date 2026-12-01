@@ -1,6 +1,6 @@
 import type { ButtonInteraction } from "discord.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ConfigProvider } from "#lib/config.js";
+import type { ConfigProvider } from "#lib/module/config.js";
 import type { ViewContext } from "#modules/rngdle/services/views.service.js";
 
 const mocks = vi.hoisted(() => ({

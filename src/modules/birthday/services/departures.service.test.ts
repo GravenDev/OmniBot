@@ -7,14 +7,16 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const findMany = vi.hoisted(() => vi.fn());
-vi.mock("#lib/database.js", () => ({ default: { birthday: { findMany } } }));
+vi.mock("#lib/runtime/database.js", () => ({
+  default: { birthday: { findMany } },
+}));
 const service = vi.hoisted(() => ({
   remove: vi.fn(async () => true),
   clearGuild: vi.fn(async () => undefined),
 }));
 vi.mock("./birthday.service.js", () => ({ default: service }));
 const info = vi.hoisted(() => vi.fn());
-vi.mock("#lib/logger.js", () => ({
+vi.mock("#lib/runtime/logger.js", () => ({
   loggerMaker: () => ({ info, warn: vi.fn(), error: vi.fn() }),
 }));
 

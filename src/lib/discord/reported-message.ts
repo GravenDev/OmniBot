@@ -12,16 +12,20 @@ import {
   time,
   TimestampStyles,
 } from "discord.js";
-import { isApiError } from "./discord-errors.js";
-import { COMPONENTS_TEXT_LIMIT } from "./format.js";
-import type { TFunction } from "./i18n.js";
-import { loggerMaker } from "./logger.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
+import { COMPONENTS_TEXT_LIMIT } from "#lib/text/format.js";
+import type { TFunction } from "#lib/text/i18n.js";
+import {
+  quoteEachLine,
+  stripLineMarkup,
+  truncate,
+} from "#lib/text/markdown.js";
+import { isApiError } from "./errors.js";
 import {
   componentsMedia,
   componentsText,
   hiddenAttachments,
 } from "./message-content.js";
-import { quoteEachLine, stripLineMarkup, truncate } from "./text.js";
 
 // The layout shared by the modules that report someone else's message in a
 // message of their own (the quotes, the starboard): a container with the

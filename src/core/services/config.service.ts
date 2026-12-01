@@ -7,13 +7,13 @@ import {
   isChannelRecordsEntry,
   type ConfigData,
   type ConfigSchema,
-} from "#lib/config.js";
-import database from "#lib/database.js";
-import { KeyedQueue } from "#lib/keyed-queue.js";
-import { LogThrottle } from "#lib/log-throttle.js";
-import { loggerMaker } from "#lib/logger.js";
-import type { Module } from "#lib/module.js";
-import { declareService } from "#lib/service.js";
+} from "#lib/module/config.js";
+import type { Module } from "#lib/module/module.js";
+import { declareService } from "#lib/module/service.js";
+import database from "#lib/runtime/database.js";
+import { KeyedQueue } from "#lib/runtime/keyed-queue.js";
+import { LogThrottle } from "#lib/runtime/log-throttle.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 
 const logger = loggerMaker("config");
 const unavailableWarnings = new LogThrottle();

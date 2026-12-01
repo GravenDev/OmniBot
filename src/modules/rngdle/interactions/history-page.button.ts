@@ -1,5 +1,5 @@
 import { MessageFlags, type ButtonInteraction } from "discord.js";
-import { declareInteractionHandler } from "#lib/interaction.js";
+import { declareInteractionHandler } from "#lib/module/interaction.js";
 import { DAY_MS } from "#modules/rngdle/days.js";
 import store from "#modules/rngdle/services/store.service.js";
 import { HISTORY_PAGE_ID, historyMessage } from "./navigation.button.js";

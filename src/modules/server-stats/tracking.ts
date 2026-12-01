@@ -4,8 +4,8 @@ import {
   type GuildBasedChannel,
   PermissionFlagsBits,
 } from "discord.js";
-import { excludedIdsOf, isExcluded } from "#lib/channel-audience.js";
-import type { ConfigProvider } from "#lib/config.js";
+import { excludedIdsOf, isExcluded } from "#lib/discord/channel-audience.js";
+import type { ConfigProvider } from "#lib/module/config.js";
 import type { ServerStatsConfigSchema } from "./server-stats.config.js";
 
 export function isPublic(channel: GuildBasedChannel): boolean {

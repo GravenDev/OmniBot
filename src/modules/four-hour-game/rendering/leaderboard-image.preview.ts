@@ -1,4 +1,4 @@
-import { previewT, type Previews } from "#lib/preview.js";
+import { previewT, type Previews } from "#lib/images/preview.js";
 import fr from "#modules/four-hour-game/i18n/fr.json" with { type: "json" };
 import {
   renderLeaderboard,

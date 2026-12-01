@@ -1,5 +1,5 @@
 import type { Image, SKRSContext2D } from "@napi-rs/canvas";
-import { PALETTE, rgb } from "#lib/imaging.js";
+import { PALETTE, rgb } from "#lib/images/imaging.js";
 import {
   drawPanel,
   drawPanelTitle,
@@ -7,8 +7,8 @@ import {
   PANEL_PADDING,
   renderStatCard,
   type StatBox,
-} from "#lib/stat-card.js";
-import { drawCellText } from "#lib/table.js";
+} from "#lib/images/stat-card.js";
+import { drawCellText } from "#lib/images/table.js";
 import {
   CERTAIN_GROUP_SIZE,
   collisionProbability,

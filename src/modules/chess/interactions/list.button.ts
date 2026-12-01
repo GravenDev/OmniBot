@@ -1,6 +1,6 @@
 import type { ButtonInteraction } from "discord.js";
-import { declareInteractionHandler } from "#lib/interaction.js";
-import { replyEphemeral } from "#lib/reply.js";
+import { replyEphemeral } from "#lib/discord/reply.js";
+import { declareInteractionHandler } from "#lib/module/interaction.js";
 import store from "#modules/chess/services/session.service.js";
 import { listMessage } from "#modules/chess/views.js";
 import { ownedSession } from "./common.js";

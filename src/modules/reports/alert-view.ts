@@ -9,10 +9,10 @@ import {
   TimestampStyles,
   type MessageMentionOptions,
 } from "discord.js";
-import { formatDuration } from "#lib/duration.js";
-import type { TFunction } from "#lib/i18n.js";
-import { NO_MENTIONS } from "#lib/mentions.js";
-import { quoteEachLine, truncate } from "#lib/text.js";
+import { NO_MENTIONS } from "#lib/discord/mentions.js";
+import type { TFunction } from "#lib/text/i18n.js";
+import { quoteEachLine, truncate } from "#lib/text/markdown.js";
+import { formatDuration } from "#lib/time/duration.js";
 import type {
   Action,
   AuthorHistory,

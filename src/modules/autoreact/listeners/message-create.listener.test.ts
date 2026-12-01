@@ -11,7 +11,7 @@ const logger = vi.hoisted(() => ({ debug: vi.fn(), warn: vi.fn() }));
 vi.mock("#modules/autoreact/services/store.service.js", () => ({
   default: store,
 }));
-vi.mock("#lib/logger.js", () => ({ loggerMaker: () => logger }));
+vi.mock("#lib/runtime/logger.js", () => ({ loggerMaker: () => logger }));
 
 const { default: listener, resetPauses } =
   await import("./message-create.listener.js");

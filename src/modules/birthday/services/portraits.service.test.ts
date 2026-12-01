@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const fetchAvatar = vi.hoisted(() =>
   vi.fn(async (_member: unknown, _size?: number) => "avatar")
 );
-vi.mock("#lib/imaging.js", () => ({ fetchAvatar }));
+vi.mock("#lib/images/imaging.js", () => ({ fetchAvatar }));
 
 const { default: portraits } = await import("./portraits.service.js");
 

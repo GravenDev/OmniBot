@@ -1,13 +1,13 @@
 import { ChannelType, type Guild, type PermissionsString } from "discord.js";
+import { missingBotPermissionNames } from "#lib/discord/permissions.js";
 import type {
   ChannelRecord,
   ChannelRecordContext,
   ChannelRecordOutcome,
   ChannelRecordSource,
-} from "#lib/config.js";
-import { loggerMaker } from "#lib/logger.js";
-import { missingBotPermissionNames } from "#lib/permissions.js";
-import { declareService, type Service } from "#lib/service.js";
+} from "#lib/module/config.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import poster from "./poster.service.js";
 import store from "./store.service.js";
 

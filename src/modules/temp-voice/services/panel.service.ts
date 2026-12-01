@@ -1,7 +1,7 @@
 import type { VoiceBasedChannel } from "discord.js";
-import type { TFunction } from "#lib/i18n.js";
-import { loggerMaker } from "#lib/logger.js";
-import { declareService, type Service } from "#lib/service.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import { panelMessage } from "#modules/temp-voice/panel.js";
 import store, { type TempChannel } from "./store.service.js";
 

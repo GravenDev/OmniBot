@@ -7,8 +7,8 @@ import type {
   PartialUser,
   User,
 } from "discord.js";
-import type { ConfigProvider } from "#lib/config.js";
-import { declareService, type Service } from "#lib/service.js";
+import type { ConfigProvider } from "#lib/module/config.js";
+import { declareService, type Service } from "#lib/module/service.js";
 import { dayOf, hourOf } from "#modules/server-stats/day.js";
 import { emojiKey } from "#modules/server-stats/emoji.js";
 import type { ServerStatsConfigSchema } from "#modules/server-stats/server-stats.config.js";

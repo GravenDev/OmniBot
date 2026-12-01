@@ -1,6 +1,6 @@
 import type { Client } from "discord.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Module } from "#lib/module.js";
+import type { Module } from "#lib/module/module.js";
 import { silenceLogs } from "#lib/testing.js";
 import type { TempVoiceConfigSchema } from "./temp-voice.config.js";
 

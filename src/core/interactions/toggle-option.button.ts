@@ -6,7 +6,7 @@ import {
   configPageOfKey,
   configurationMessage,
 } from "#core/utils/core-messages.js";
-import { declareInteractionHandler } from "#lib/interaction.js";
+import { declareInteractionHandler } from "#lib/module/interaction.js";
 
 export default declareInteractionHandler({
   customId: "toggle-option",

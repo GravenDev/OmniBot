@@ -2,8 +2,8 @@ import { fileURLToPath } from "node:url";
 import type { Client } from "discord.js";
 import sharp from "sharp";
 import type { Classification } from "wintrchess/classify";
-import { loggerMaker } from "#lib/logger.js";
-import { declareService, type Service } from "#lib/service.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import { RATING_ASSETS, RATING_ORDER } from "#modules/chess/ratings.js";
 
 const logger = loggerMaker("chess");

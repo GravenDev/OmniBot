@@ -2,7 +2,7 @@ import { Collection, type Guild, type GuildMember } from "discord.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const info = vi.hoisted(() => vi.fn());
-vi.mock("./logger.js", () => ({ loggerMaker: () => ({ info }) }));
+vi.mock("#lib/runtime/logger.js", () => ({ loggerMaker: () => ({ info }) }));
 
 import {
   allMembers,

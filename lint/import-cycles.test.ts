@@ -182,23 +182,23 @@ describe("cycle detection", () => {
   });
 
   it("reads load-time imports, skipping types, comments and import()", () => {
-    const from = path.join(src, "lib", "probe.ts");
+    const from = path.join(src, "lib", "time", "probe.ts");
     const text = [
       'const GLOB = "src/*.prisma";',
-      'import { eachLimited } from "#lib/concurrency.js";',
+      'import { eachLimited } from "#lib/runtime/concurrency.js";',
       "/** A doc comment after a string holding a comment opener. */",
       'export const TEMPLATE = "./calendar.js";',
-      'type T = typeof import("#lib/i18n.js");',
-      'import { truncate } from "#lib/text.js";',
-      'import type { Declared } from "#lib/declared.js";',
-      'export type { Version } from "#lib/version.js";',
+      'type T = typeof import("#lib/text/i18n.js");',
+      'import { truncate } from "#lib/text/markdown.js";',
+      'import type { Declared } from "#lib/module/declared.js";',
+      'export type { Version } from "#lib/module/version.js";',
       'export { formatDuration } from "./duration.js";',
       "import {",
       "  NO_MENTIONS,",
-      '} from "#lib/mentions.js";',
-      '// import "#lib/env.js";',
-      '/* import "#lib/format.js"; */',
-      'const m = await import("#lib/deadline.js");',
+      '} from "#lib/discord/mentions.js";',
+      '// import "#lib/runtime/env.js";',
+      '/* import "#lib/text/format.js"; */',
+      'const m = await import("#lib/time/deadline.js");',
       'import { z } from "zod";',
     ].join("\n");
     expect(
@@ -206,10 +206,10 @@ describe("cycle detection", () => {
         .map((t) => path.relative(src, t))
         .sort()
     ).toEqual([
-      "lib/concurrency.ts",
-      "lib/duration.ts",
-      "lib/mentions.ts",
-      "lib/text.ts",
+      "lib/discord/mentions.ts",
+      "lib/runtime/concurrency.ts",
+      "lib/text/markdown.ts",
+      "lib/time/duration.ts",
     ]);
   });
 });

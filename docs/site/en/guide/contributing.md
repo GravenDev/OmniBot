@@ -89,7 +89,7 @@ fix(core): resolve permission check race condition
 
 ### Imports
 
-- Cross-directory: use `#` subpath imports (`#lib/config.js`, `#core/...`, `#modules/<module>/...`)
+- Cross-directory: use `#` subpath imports (`#lib/module/config.js`, `#core/...`, `#modules/<module>/...`)
 - Same directory or below: use relative imports (`./file.js`, `./commands/x.command.js`)
 - Never `../`: the lint refuses it in `src/`, in `vi.mock` paths too
 - Always include the `.js` extension (NodeNext)
@@ -105,8 +105,8 @@ fix(core): resolve permission check race condition
 We use **Vitest** for testing. Tests are co-located with source files:
 
 ```
-src/lib/config.ts            # Source
-src/lib/config.test.ts       # Tests
+src/lib/module/config.ts            # Source
+src/lib/module/config.test.ts       # Tests
 src/core/services/module.service.ts
 src/core/services/module.service.test.ts
 ```

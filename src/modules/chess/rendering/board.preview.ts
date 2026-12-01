@@ -1,4 +1,4 @@
-import type { Previews } from "#lib/preview.js";
+import type { Previews } from "#lib/images/preview.js";
 import { parseGame } from "#modules/chess/games/pgn.js";
 import { renderBoard } from "./board.js";
 

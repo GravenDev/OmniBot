@@ -1,6 +1,6 @@
 import type { Message } from "discord.js";
-import { declareEventListener } from "#lib/listener.js";
-import { loggerMaker } from "#lib/logger.js";
+import { declareEventListener } from "#lib/module/listener.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import { isPlayerMessage } from "#modules/four-hour-game/channel-history.js";
 import type { FourHourGameConfigSchema } from "#modules/four-hour-game/four-hour-game.config.js";
 import fourHourGameService from "#modules/four-hour-game/services/four-hour-game.service.js";

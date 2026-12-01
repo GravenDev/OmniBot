@@ -1,6 +1,6 @@
 import type { Client } from "discord.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Module } from "#lib/module.js";
+import type { Module } from "#lib/module/module.js";
 import type { ServerStatsConfigSchema } from "./server-stats.config.js";
 
 vi.mock("#core/runtime.js", () => ({ modules: [], client: {} }));

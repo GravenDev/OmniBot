@@ -1,5 +1,5 @@
 import type { Message } from "discord.js";
-import { declareEventListener } from "#lib/listener.js";
+import { declareEventListener } from "#lib/module/listener.js";
 import type { MessageQuoteConfigSchema } from "#modules/message-quote/message-quote.config.js";
 import quoteService from "#modules/message-quote/services/quote.service.js";
 

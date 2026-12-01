@@ -1,5 +1,5 @@
 import { type Message, type MessageReaction, ReactionType } from "discord.js";
-import { declareService, type Service } from "#lib/service.js";
+import { declareService, type Service } from "#lib/module/service.js";
 import { countedReactions, type Reactors } from "#modules/starboard/tally.js";
 
 const PAGE_SIZE = 100;

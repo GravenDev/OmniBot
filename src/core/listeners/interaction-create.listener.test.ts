@@ -18,7 +18,7 @@ vi.mock("#core/services/config.service.js", () => ({
   default: { getConfigForModuleIn },
 }));
 
-vi.mock("#lib/i18n.js", () => ({
+vi.mock("#lib/text/i18n.js", () => ({
   createT: () => (key: string) => key,
 }));
 

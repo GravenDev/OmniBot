@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { fetchAvatar } = vi.hoisted(() => ({
   fetchAvatar: vi.fn(async (source: { avatarTag: string }) => source.avatarTag),
 }));
-vi.mock("./imaging.js", () => ({ fetchAvatar }));
+vi.mock("#lib/images/imaging.js", () => ({ fetchAvatar }));
 
 import { resolvePlayers } from "./players.js";
 

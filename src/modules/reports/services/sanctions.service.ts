@@ -1,6 +1,6 @@
 import type { Guild, GuildMember } from "discord.js";
-import { MAX_BAN_PURGE_SECONDS } from "#lib/moderation.js";
-import { declareService, type Service } from "#lib/service.js";
+import { MAX_BAN_PURGE_SECONDS } from "#lib/discord/moderation.js";
+import { declareService, type Service } from "#lib/module/service.js";
 import type { Sanction } from "#modules/reports/moderation.js";
 
 export const AUDIT_REASON_LIMIT = 512;

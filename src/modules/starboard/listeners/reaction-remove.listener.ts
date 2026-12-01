@@ -1,4 +1,4 @@
-import { declareEventListener } from "#lib/listener.js";
+import { declareEventListener } from "#lib/module/listener.js";
 import starboard, {
   isCounted,
 } from "#modules/starboard/services/starboard.service.js";

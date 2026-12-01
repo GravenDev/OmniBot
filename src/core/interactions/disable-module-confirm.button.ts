@@ -3,9 +3,9 @@ import { modules } from "#core/runtime.js";
 import { getCoreT } from "#core/utils/core-config.js";
 import { disableAndRefresh } from "#core/utils/disable-module.js";
 import { modulesPanel } from "#core/utils/modules-panel.js";
-import type { TFunction } from "#lib/i18n.js";
-import { declareInteractionHandler } from "#lib/interaction.js";
-import type { Module } from "#lib/module.js";
+import { declareInteractionHandler } from "#lib/module/interaction.js";
+import type { Module } from "#lib/module/module.js";
+import type { TFunction } from "#lib/text/i18n.js";
 
 async function moduleOf(
   interaction: ButtonInteraction,

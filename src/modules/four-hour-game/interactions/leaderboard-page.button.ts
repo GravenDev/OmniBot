@@ -5,12 +5,12 @@ import {
   type Client,
   type Guild,
 } from "discord.js";
-import type { ConfigProvider } from "#lib/config.js";
-import { fetchImage } from "#lib/imaging.js";
-import { declareInteractionHandler } from "#lib/interaction.js";
-import { pageRow } from "#lib/pagination.js";
-import { resolvePlayers } from "#lib/players.js";
-import { RevisionCache } from "#lib/revision-cache.js";
+import { pageRow } from "#lib/discord/pagination.js";
+import { resolvePlayers } from "#lib/discord/players.js";
+import { fetchImage } from "#lib/images/imaging.js";
+import type { ConfigProvider } from "#lib/module/config.js";
+import { declareInteractionHandler } from "#lib/module/interaction.js";
+import { RevisionCache } from "#lib/runtime/revision-cache.js";
 import type { FourHourGameConfigSchema } from "#modules/four-hour-game/four-hour-game.config.js";
 import {
   renderLeaderboard,

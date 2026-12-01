@@ -5,9 +5,9 @@
 //
 // Runs under tsx in dev and under Node's native type stripping in production
 // (see the `dev`/`start` scripts and the Dockerfile), so the single dev-mode
-// definition in `#lib/env.js` can be imported instead of duplicating the
+// definition in `#lib/runtime/env.js` can be imported instead of duplicating the
 // "development" literal here.
-import { isDevMode, uptimeKumaPushUrl } from "#lib/env.js";
+import { isDevMode, uptimeKumaPushUrl } from "#lib/runtime/env.js";
 
 const REQUIRED_ENV_VARS: Record<string, { sensitive: boolean }> = {
   DISCORD_TOKEN: {

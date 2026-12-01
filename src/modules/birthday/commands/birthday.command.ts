@@ -6,18 +6,18 @@ import {
   SlashCommandBuilder,
   type ChatInputCommandInteraction,
 } from "discord.js";
+import { NO_MENTIONS } from "#lib/discord/mentions.js";
+import { fetchImage } from "#lib/images/imaging.js";
+import { declareCommand } from "#lib/module/command.js";
+import type { ConfigProvider } from "#lib/module/config.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
+import { COMPONENTS_TEXT_LIMIT, describeLines } from "#lib/text/format.js";
 import {
   formatDayOfYear,
   isValidDayOfYear,
   localTime,
   upcoming,
-} from "#lib/calendar.js";
-import { declareCommand } from "#lib/command.js";
-import type { ConfigProvider } from "#lib/config.js";
-import { COMPONENTS_TEXT_LIMIT, describeLines } from "#lib/format.js";
-import { fetchImage } from "#lib/imaging.js";
-import { loggerMaker } from "#lib/logger.js";
-import { NO_MENTIONS } from "#lib/mentions.js";
+} from "#lib/time/calendar.js";
 import type { BirthdayConfigSchema } from "#modules/birthday/birthday.config.js";
 import type { BirthdayGroup, GroupSelection } from "#modules/birthday/group.js";
 import {

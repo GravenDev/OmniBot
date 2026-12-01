@@ -24,7 +24,7 @@ const store = vi.hoisted(() => ({
 }));
 
 vi.mock("./store.service.js", () => ({ default: store }));
-vi.mock("#lib/logger.js", () => ({
+vi.mock("#lib/runtime/logger.js", () => ({
   loggerMaker: () => ({ warn: vi.fn(), info: vi.fn(), debug: vi.fn() }),
 }));
 

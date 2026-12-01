@@ -12,7 +12,7 @@ pnpm new-module mon-module "Mon Module"
 
 Le module généré compile et son test passe sans retouche. Remplissez la description `TODO`, puis activez-le via `/modules` sur votre serveur dev. Aucune étape d'enregistrement : les modules sont auto-découverts depuis `src/modules/` au démarrage.
 
-Pour les tests, utilisez les helpers partagés de `#lib/testing.js` (`makeTestConfig`, `fakeGuild`, `fakeMessage`, `initTestI18n`) plutôt que des mocks maison. Notez que `vi.mock("#core/runtime.js")` et `vi.mock("#lib/database.js")` doivent toujours être déclarés par fichier de test — Vitest les hisse, aucun helper ne peut les masquer.
+Pour les tests, utilisez les helpers partagés de `#lib/testing.js` (`makeTestConfig`, `fakeGuild`, `fakeMessage`, `initTestI18n`) plutôt que des mocks maison. Notez que `vi.mock("#core/runtime.js")` et `vi.mock("#lib/runtime/database.js")` doivent toujours être déclarés par fichier de test — Vitest les hisse, aucun helper ne peut les masquer.
 
 Un module n'atteint le core que par `#core/services/`, et les helpers partagés vivent dans `#lib/` : le lint (`no-restricted-imports`) refuse tout autre import `#core/…` depuis un module, sauf `#core/i18n/` dans ses tests (pour lire les textes du core). Simuler `#core/runtime.js` dans un test reste nécessaire pour autant : les services le chargent. Un module n'importe pas non plus les fichiers d'un autre module (`omnibot/no-cross-module-import`) : le code dont deux modules ont besoin part dans `src/lib/`.
 
@@ -52,8 +52,8 @@ Le `name` et `description` du module doivent être en anglais par défaut — il
 ```typescript
 // src/modules/salut/salut.module.ts
 
-import logger from "#lib/logger.js";
-import { defineModule } from "#lib/module.js";
+import { defineModule } from "#lib/module/module.js";
+import logger from "#lib/runtime/logger.js";
 
 export default defineModule({
   id: "salut",
@@ -82,7 +82,7 @@ export default defineModule({
 // src/modules/salut/commands/bonjour.command.ts
 
 import { SlashCommandBuilder } from "discord.js";
-import { declareCommand } from "#lib/command.js";
+import { declareCommand } from "#lib/module/command.js";
 
 export default declareCommand({
   data: new SlashCommandBuilder()

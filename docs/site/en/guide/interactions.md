@@ -72,7 +72,7 @@ const button = new ButtonBuilder()
 ```typescript
 // Interaction handler
 import { ButtonInteraction, MessageFlags } from "discord.js";
-import { declareInteractionHandler } from "#lib/interaction.js";
+import { declareInteractionHandler } from "#lib/module/interaction.js";
 
 export default declareInteractionHandler({
   customId: "confirm-action",
@@ -96,7 +96,7 @@ export default declareInteractionHandler({
 // src/modules/greeter/interactions/confirm.button.ts
 
 import { MessageFlags } from "discord.js";
-import { declareInteractionHandler } from "#lib/interaction.js";
+import { declareInteractionHandler } from "#lib/module/interaction.js";
 
 export default declareInteractionHandler({
   customId: "confirm-action",
@@ -116,7 +116,7 @@ export default declareInteractionHandler({
 ```typescript
 // src/modules/greeter/interactions/role-select.select.ts
 
-import { declareInteractionHandler } from "#lib/interaction.js";
+import { declareInteractionHandler } from "#lib/module/interaction.js";
 
 export default declareInteractionHandler({
   customId: "role-select",
@@ -137,7 +137,7 @@ export default declareInteractionHandler({
 ```typescript
 // src/modules/greeter/interactions/feedback.modal.ts
 
-import { declareInteractionHandler } from "#lib/interaction.js";
+import { declareInteractionHandler } from "#lib/module/interaction.js";
 
 export default declareInteractionHandler({
   customId: "feedback-modal",

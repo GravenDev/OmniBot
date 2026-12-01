@@ -9,17 +9,17 @@ import {
   type ButtonInteraction,
   type ModalSubmitInteraction,
 } from "discord.js";
-import type { ConfigProvider } from "#lib/config.js";
-import { isApiError } from "#lib/discord-errors.js";
-import { parseDuration } from "#lib/duration.js";
-import { declareInteractionHandler } from "#lib/interaction.js";
-import { loggerMaker } from "#lib/logger.js";
+import { isApiError } from "#lib/discord/errors.js";
 import {
   fetchMember,
   isBanned,
   MAX_BAN_PURGE_SECONDS,
-} from "#lib/moderation.js";
-import { replyEphemeral } from "#lib/reply.js";
+} from "#lib/discord/moderation.js";
+import { replyEphemeral } from "#lib/discord/reply.js";
+import type { ConfigProvider } from "#lib/module/config.js";
+import { declareInteractionHandler } from "#lib/module/interaction.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
+import { parseDuration } from "#lib/time/duration.js";
 import { messageUrl } from "#modules/reports/alert-view.js";
 import {
   MAX_TIMEOUT_SECONDS,

@@ -5,7 +5,7 @@ const imaging = vi.hoisted(() => ({
   fetchAvatar: vi.fn(async (_user: unknown, _size?: number) => "avatar"),
   fetchImage: vi.fn(async (_url: string | null) => "icon"),
 }));
-vi.mock("#lib/imaging.js", () => imaging);
+vi.mock("#lib/images/imaging.js", () => imaging);
 
 const { default: portraits } = await import("./portraits.service.js");
 

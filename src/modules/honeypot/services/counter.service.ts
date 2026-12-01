@@ -6,13 +6,13 @@ import {
   type Guild,
   type GuildTextBasedChannel,
 } from "discord.js";
-import type { ConfigProvider } from "#lib/config.js";
-import prisma from "#lib/database.js";
-import { isApiError } from "#lib/discord-errors.js";
-import { KeyedQueue } from "#lib/keyed-queue.js";
-import { loggerMaker } from "#lib/logger.js";
-import { NO_MENTIONS } from "#lib/mentions.js";
-import { declareService, type Service } from "#lib/service.js";
+import { isApiError } from "#lib/discord/errors.js";
+import { NO_MENTIONS } from "#lib/discord/mentions.js";
+import type { ConfigProvider } from "#lib/module/config.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import prisma from "#lib/runtime/database.js";
+import { KeyedQueue } from "#lib/runtime/keyed-queue.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import { counterEmbed } from "#modules/honeypot/counter.js";
 import type { HoneypotConfigSchema } from "#modules/honeypot/honeypot.config.js";
 

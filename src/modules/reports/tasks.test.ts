@@ -1,6 +1,6 @@
 import type { Client } from "discord.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Module } from "#lib/module.js";
+import type { Module } from "#lib/module/module.js";
 import type { ReportsConfigSchema } from "./reports.config.js";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -24,7 +24,7 @@ vi.mock("#core/services/config.service.js", () => ({
     },
   },
 }));
-vi.mock("#lib/i18n.js", () => ({ createT: () => (key: string) => key }));
+vi.mock("#lib/text/i18n.js", () => ({ createT: () => (key: string) => key }));
 vi.mock("./services/store.service.js", () => ({
   default: {
     guildIds: mocks.guildIds,

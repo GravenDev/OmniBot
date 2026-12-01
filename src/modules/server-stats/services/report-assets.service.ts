@@ -1,7 +1,7 @@
 import type { Guild } from "discord.js";
-import { fetchImage } from "#lib/imaging.js";
-import { resolvePlayers } from "#lib/players.js";
-import { declareService, type Service } from "#lib/service.js";
+import { resolvePlayers } from "#lib/discord/players.js";
+import { fetchImage } from "#lib/images/imaging.js";
+import { declareService, type Service } from "#lib/module/service.js";
 import { customEmojiId } from "#modules/server-stats/emoji.js";
 import type { ReportAssets } from "#modules/server-stats/report.js";
 import type { DailyStats } from "./store.service.js";

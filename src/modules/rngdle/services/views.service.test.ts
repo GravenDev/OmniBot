@@ -47,7 +47,7 @@ vi.mock("#modules/rngdle/rendering/trend.js", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   renderTrend: mocks.renderTrend,
 }));
-vi.mock("#lib/imaging.js", () => ({
+vi.mock("#lib/images/imaging.js", () => ({
   fetchAvatar: async () => null,
   fetchImage: async () => null,
 }));

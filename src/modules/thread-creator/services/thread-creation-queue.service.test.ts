@@ -11,7 +11,7 @@ const log = vi.hoisted(() => ({
   debug: vi.fn(),
   error: vi.fn(),
 }));
-vi.mock("#lib/logger.js", () => ({ loggerMaker: () => log }));
+vi.mock("#lib/runtime/logger.js", () => ({ loggerMaker: () => log }));
 
 /** Shared startThread spy so a test can count creations across all messages. */
 let startThread: ReturnType<typeof vi.fn>;

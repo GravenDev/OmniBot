@@ -1,8 +1,8 @@
 import type { Client } from "discord.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Module } from "#lib/module.js";
-import { Registry } from "#lib/registry.js";
-import { declareTask } from "#lib/task.js";
+import type { Module } from "#lib/module/module.js";
+import { Registry } from "#lib/module/registry.js";
+import { declareTask } from "#lib/module/task.js";
 import {
   startMaintenanceTasks,
   startModuleTasks,

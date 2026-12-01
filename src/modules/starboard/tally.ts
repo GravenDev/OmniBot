@@ -1,5 +1,5 @@
 import type { Message, MessageReaction } from "discord.js";
-import { matchesEmoji } from "#lib/config.js";
+import { matchesEmoji } from "#lib/module/config.js";
 
 export interface EmojiCount {
   emoji: string;

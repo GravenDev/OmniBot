@@ -1,5 +1,5 @@
 import { type Client, Status } from "discord.js";
-import { withDeadline } from "#lib/deadline.js";
+import { withDeadline } from "#lib/time/deadline.js";
 import type { Health } from "./heartbeat.js";
 
 const DATABASE_TIMEOUT_MS = 5_000;

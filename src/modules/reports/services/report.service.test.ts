@@ -4,7 +4,7 @@ import { initTestI18n, makeTestConfig, silenceLogs } from "#lib/testing.js";
 import { reportsConfigSchema } from "#modules/reports/reports.config.js";
 import type { MessageSnapshot } from "./store.service.js";
 
-vi.mock("#lib/database.js", () => ({ default: {}, Prisma: {} }));
+vi.mock("#lib/runtime/database.js", () => ({ default: {}, Prisma: {} }));
 
 const db = vi.hoisted(() => {
   const reports: any[] = [];

@@ -3,9 +3,9 @@ import type {
   DMChannel,
   NonThreadGuildBasedChannel,
 } from "discord.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import type { ConfigProvider, ConfigSchema } from "./config.js";
 import { DeclarationType, type Declared } from "./declared.js";
-import { loggerMaker } from "./logger.js";
 
 /**
  * Represents a listener

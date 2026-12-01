@@ -1,7 +1,7 @@
 import { type Message, MessageFlags } from "discord.js";
-import type { TFunction } from "#lib/i18n.js";
-import { NO_MENTIONS } from "#lib/mentions.js";
-import { reportedMessage } from "#lib/reported-message.js";
+import { NO_MENTIONS } from "#lib/discord/mentions.js";
+import { reportedMessage } from "#lib/discord/reported-message.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import type { Tally } from "./tally.js";
 
 const ACCENT = 0xf5c518;

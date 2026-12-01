@@ -2,15 +2,15 @@ import type { REST } from "discord.js";
 import {
   searchGuildMessages,
   type SearchMessage,
-} from "#lib/discord-polyfills/guild-message-search.js";
-import { declareService, type Service } from "#lib/service.js";
+} from "#lib/discord/polyfills/guild-message-search.js";
+import { declareService, type Service } from "#lib/module/service.js";
 import {
   recordPage,
   type SearchProgress,
   type SearchState,
 } from "#modules/clash-of-code/history.js";
 
-// Discord's message search (#lib/discord-polyfills/guild-message-search.ts).
+// Discord's message search (#lib/discord/polyfills/guild-message-search.ts).
 // `link_hostname` takes the registrable domain: "codingame.com" matches the
 // www. links, the reverse finds nothing. Results come 25 at a time, oldest
 // first, and the next page starts after the last message seen (`min_id`),

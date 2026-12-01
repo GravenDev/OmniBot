@@ -34,7 +34,7 @@
 - **#18** — ~~Incohérence d'état dans les boutons enable/disable-module~~ ✅ _fixed in 9aea689_
 - **#19** — ~~Rejets de promesses silencieux dans listener-loader.ts~~ ✅ _fixed in ad80b2e_
 - **#20** — ~~`$` dans les remplacements regex — thread-creator.service.ts~~ ✅ _fixed in 7ae4e27_
-- **#27** — ~~Enum >25 options — troncature silencieuse~~ ✅ _fait : `findTruncatedEnums` dans `module-loader.ts` émet un `logger.warn` au chargement du module ; `MAX_SELECT_VALUES` vit désormais dans `#lib/config.js` ; limite documentée dans `docs/specs/module-config.md`. La pagination du select reste hors périmètre tant qu'aucun module n'en a besoin._
+- **#27** — ~~Enum >25 options — troncature silencieuse~~ ✅ _fait : `findTruncatedEnums` dans `module-loader.ts` émet un `logger.warn` au chargement du module ; `MAX_SELECT_VALUES` vit désormais dans `#lib/module/config.js` ; limite documentée dans `docs/specs/module-config.md`. La pagination du select reste hors périmètre tant qu'aucun module n'en a besoin._
 
 ---
 

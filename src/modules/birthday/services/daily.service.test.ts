@@ -6,8 +6,8 @@ import {
   type GuildMember,
 } from "discord.js";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ConfigData } from "#lib/config.js";
-import type { Module } from "#lib/module.js";
+import type { ConfigData } from "#lib/module/config.js";
+import type { Module } from "#lib/module/module.js";
 import {
   initTestI18n,
   makeTestConfig,
@@ -43,8 +43,8 @@ vi.mock("#core/services/mention.service.js", () => ({
 }));
 
 const renderCelebrationImage = vi.hoisted(() => vi.fn());
-vi.mock("#lib/celebration-card.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("#lib/celebration-card.js")>()),
+vi.mock("#lib/images/celebration-card.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#lib/images/celebration-card.js")>()),
   renderCelebrationImage,
 }));
 const renderBirthdayCalendar = vi.hoisted(() => vi.fn());
@@ -52,7 +52,7 @@ vi.mock("#modules/birthday/rendering/birthday-calendar.js", () => ({
   renderBirthdayCalendar,
   shownAvatars: (count: number) => count,
 }));
-vi.mock("#lib/imaging.js", () => ({ fetchAvatar: async () => null }));
+vi.mock("#lib/images/imaging.js", () => ({ fetchAvatar: async () => null }));
 
 const { default: daily } = await import("./daily.service.js");
 

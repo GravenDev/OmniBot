@@ -4,7 +4,7 @@ vi.mock("node:timers/promises", () => ({
   setTimeout: (ms: number) => new Promise((resolve) => setTimeout(resolve, ms)),
 }));
 
-import { SearchNotReadyError } from "#lib/discord-polyfills/guild-message-search.js";
+import { SearchNotReadyError } from "#lib/discord/polyfills/guild-message-search.js";
 import {
   newSearchState,
   type SearchProgress,

@@ -1,5 +1,5 @@
 import { GatewayIntentBits } from "discord.js";
-import { defineModule } from "#lib/module.js";
+import { defineModule } from "#lib/module/module.js";
 import { honeypotConfigSchema } from "./honeypot.config.js";
 import messageCreateListener from "./listeners/message-create.listener.js";
 

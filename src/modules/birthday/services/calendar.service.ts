@@ -3,11 +3,11 @@ import {
   type Collection,
   type GuildMember,
 } from "discord.js";
-import type { CalendarDay } from "#lib/calendar.js";
-import type { ConfigProvider } from "#lib/config.js";
-import { loggerMaker } from "#lib/logger.js";
-import { NO_MENTIONS } from "#lib/mentions.js";
-import { declareService, type Service } from "#lib/service.js";
+import { NO_MENTIONS } from "#lib/discord/mentions.js";
+import type { ConfigProvider } from "#lib/module/config.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
+import type { CalendarDay } from "#lib/time/calendar.js";
 import type { BirthdayConfigSchema } from "#modules/birthday/birthday.config.js";
 import {
   calendarAlt,

@@ -1,4 +1,4 @@
-import type { Version } from "#lib/version.js";
+import type { Version } from "#lib/module/version.js";
 
 export default function parseVersion(version: Version): {
   major: number;

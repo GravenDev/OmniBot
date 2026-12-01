@@ -1,17 +1,17 @@
 import { EmbedBuilder } from "discord.js";
 import {
+  SHOWN_PORTRAITS,
+  type CelebrationCard,
+} from "#lib/images/celebration-card.js";
+import { CELEBRATION_TEXT_LIMIT } from "#lib/images/post-card.js";
+import type { TFunction } from "#lib/text/i18n.js";
+import { stripLineMarkup, truncate } from "#lib/text/markdown.js";
+import {
   celebratesOn,
   formatDayOfYear,
   type CalendarDay,
   type DayOfYear,
-} from "#lib/calendar.js";
-import {
-  SHOWN_PORTRAITS,
-  type CelebrationCard,
-} from "#lib/celebration-card.js";
-import type { TFunction } from "#lib/i18n.js";
-import { CELEBRATION_TEXT_LIMIT } from "#lib/post-card.js";
-import { stripLineMarkup, truncate } from "#lib/text.js";
+} from "#lib/time/calendar.js";
 import {
   CERTAIN_GROUP_SIZE,
   collisionProbability,

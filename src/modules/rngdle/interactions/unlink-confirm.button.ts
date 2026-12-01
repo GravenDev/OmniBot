@@ -6,9 +6,9 @@ import {
   MessageFlags,
   type ButtonInteraction,
 } from "discord.js";
-import type { TFunction } from "#lib/i18n.js";
-import { declareInteractionHandler } from "#lib/interaction.js";
-import { loggerMaker } from "#lib/logger.js";
+import { declareInteractionHandler } from "#lib/module/interaction.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import store from "#modules/rngdle/services/store.service.js";
 import sync from "#modules/rngdle/services/sync.service.js";
 

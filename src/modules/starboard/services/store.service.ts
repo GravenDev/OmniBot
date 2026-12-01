@@ -1,5 +1,5 @@
-import prisma, { Prisma } from "#lib/database.js";
-import { declareService, type Service } from "#lib/service.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import prisma, { Prisma } from "#lib/runtime/database.js";
 import type { Tally } from "#modules/starboard/tally.js";
 
 export interface StarboardEntry {

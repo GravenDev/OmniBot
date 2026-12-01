@@ -1,6 +1,6 @@
 import type { GuildTextBasedChannel } from "discord.js";
 import { describe, expect, it } from "vitest";
-import { MAX_BAN_PURGE_SECONDS } from "#lib/moderation.js";
+import { MAX_BAN_PURGE_SECONDS } from "#lib/discord/moderation.js";
 import { makeTestConfig } from "#lib/testing.js";
 import { honeypotConfigSchema } from "./honeypot.config.js";
 import { isTrap, purgeSecondsOf, trapNameOf } from "./trap.js";

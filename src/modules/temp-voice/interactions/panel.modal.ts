@@ -1,6 +1,6 @@
 import { MessageFlags, type ModalSubmitInteraction } from "discord.js";
-import { declareInteractionHandler } from "#lib/interaction.js";
-import { NO_MENTIONS } from "#lib/mentions.js";
+import { NO_MENTIONS } from "#lib/discord/mentions.js";
+import { declareInteractionHandler } from "#lib/module/interaction.js";
 import { parseUserLimit } from "#modules/temp-voice/naming.js";
 import { MODAL_ID } from "#modules/temp-voice/panel.js";
 import actions from "#modules/temp-voice/services/actions.service.js";

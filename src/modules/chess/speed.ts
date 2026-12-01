@@ -1,4 +1,4 @@
-import type { TFunction } from "#lib/i18n.js";
+import type { TFunction } from "#lib/text/i18n.js";
 
 export type Speed = "bullet" | "blitz" | "courte" | "rapide" | "classique";
 

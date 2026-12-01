@@ -9,7 +9,7 @@ generator client {
 }
 
 // The connection URL lives in prisma.config.ts (for the CLI) and in the
-// driver adapter of src/lib/database.ts (for the bot).
+// driver adapter of src/lib/runtime/database.ts (for the bot).
 datasource db {
   provider = "postgresql"
 }

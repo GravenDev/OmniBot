@@ -8,10 +8,10 @@ import {
 } from "discord.js";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import en from "#core/i18n/en.json" with { type: "json" };
-import { COMPONENTS_TEXT_LIMIT } from "./format.js";
-import { createT } from "./i18n.js";
+import { componentCount, initTestI18n, textLength } from "#lib/testing.js";
+import { COMPONENTS_TEXT_LIMIT } from "#lib/text/format.js";
+import { createT } from "#lib/text/i18n.js";
 import { repliedTo, reportedMessage } from "./reported-message.js";
-import { componentCount, initTestI18n, textLength } from "./testing.js";
 
 const t = createT("en", "core");
 

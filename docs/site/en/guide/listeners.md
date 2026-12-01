@@ -7,7 +7,7 @@ Event listeners allow your module to react to Discord events in real time. The m
 ```typescript
 // src/modules/greeter/listeners/message-create.listener.ts
 
-import { declareEventListener } from "#lib/listener.js";
+import { declareEventListener } from "#lib/module/listener.js";
 
 export default declareEventListener({
   eventType: "messageCreate",
@@ -100,10 +100,10 @@ The guild's locale is configured via `/config core > locale`. See [Configuration
 
 ## Forgetting a Deleted Channel
 
-A module that keeps something per channel (a sticky message, an auto-reaction) forgets it when the channel is deleted. `removeOnChannelDelete` from `#lib/listener.js` builds that `channelDelete` listener: give it the module's id for the logs, what is removed, and the store call that deletes it and returns how many records went.
+A module that keeps something per channel (a sticky message, an auto-reaction) forgets it when the channel is deleted. `removeOnChannelDelete` from `#lib/module/listener.js` builds that `channelDelete` listener: give it the module's id for the logs, what is removed, and the store call that deletes it and returns how many records went.
 
 ```typescript
-import { removeOnChannelDelete } from "#lib/listener.js";
+import { removeOnChannelDelete } from "#lib/module/listener.js";
 import store from "#modules/sticky/services/store.service.js";
 
 export default removeOnChannelDelete("sticky", "Sticky", (guildId, channelId) =>

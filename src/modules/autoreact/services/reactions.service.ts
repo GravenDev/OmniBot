@@ -4,6 +4,7 @@ import {
   type GuildBasedChannel,
   type PermissionsString,
 } from "discord.js";
+import { missingBotPermissionNames } from "#lib/discord/permissions.js";
 import {
   fetchGuildEmojis,
   resolveEmoji,
@@ -11,10 +12,9 @@ import {
   type ChannelRecordContext,
   type ChannelRecordOutcome,
   type ChannelRecordSource,
-} from "#lib/config.js";
-import { loggerMaker } from "#lib/logger.js";
-import { missingBotPermissionNames } from "#lib/permissions.js";
-import { declareService, type Service } from "#lib/service.js";
+} from "#lib/module/config.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import store from "./store.service.js";
 
 const logger = loggerMaker("autoreact");

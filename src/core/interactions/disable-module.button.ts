@@ -6,7 +6,7 @@ import {
   disableAndRefresh,
   uninstallWarningOf,
 } from "#core/utils/disable-module.js";
-import { declareInteractionHandler } from "#lib/interaction.js";
+import { declareInteractionHandler } from "#lib/module/interaction.js";
 
 export default declareInteractionHandler({
   customId: "disable-module",

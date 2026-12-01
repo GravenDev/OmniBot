@@ -1,6 +1,6 @@
 import { GatewayIntentBits, Partials } from "discord.js";
-import { loggerMaker } from "#lib/logger.js";
-import { defineModule } from "#lib/module.js";
+import { defineModule } from "#lib/module/module.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import jd4hAdminCommand from "./commands/jd4h-admin.command.js";
 import jd4hCommand from "./commands/jd4h.command.js";
 import { fourHourGameConfigSchema } from "./four-hour-game.config.js";

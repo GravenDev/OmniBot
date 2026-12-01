@@ -16,7 +16,7 @@ import { mathjax } from "@mathjax/src/js/mathjax.js";
 import { SVG } from "@mathjax/src/js/output/svg.js";
 import "@mathjax/src/js/util/asyncLoad/esm.js";
 import { createCanvas, loadImage, type SKRSContext2D } from "@napi-rs/canvas";
-import { PALETTE, rgb, type Rgb } from "#lib/imaging.js";
+import { PALETTE, rgb, type Rgb } from "#lib/images/imaging.js";
 import { MACROS, PAIRED_DELIMITERS } from "./macros.js";
 
 export const FORMULA_MAX_LENGTH = 1000;
