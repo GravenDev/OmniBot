@@ -1,29 +1,9 @@
-import { MessageFlags, type ButtonInteraction } from "discord.js";
+import { MessageFlags } from "discord.js";
 import { getCoreT } from "#core/core-t.js";
+import { clickedModule } from "#core/guild-modules/clicked-module.js";
 import { disableAndRefresh } from "#core/guild-modules/disable-module.js";
 import { modulesPanel } from "#core/guild-modules/panel.js";
-import { modules } from "#core/runtime.js";
 import { declareInteractionHandler } from "#lib/module/interaction.js";
-import type { Module } from "#lib/module/module.js";
-import type { TFunction } from "#lib/text/i18n.js";
-
-async function moduleOf(
-  interaction: ButtonInteraction,
-  moduleId: string | undefined,
-  coreT: TFunction
-): Promise<Module | null> {
-  const module = moduleId && modules.find((mod) => mod.id === moduleId);
-  if (!module) {
-    await interaction.reply({
-      content: coreT(
-        moduleId ? "interaction.moduleNotFound" : "interaction.unavailable"
-      ),
-      flags: MessageFlags.Ephemeral,
-    });
-    return null;
-  }
-  return module;
-}
 
 /** Disables the module once the administrator confirmed its warning. */
 export const disableModuleConfirmButton = declareInteractionHandler({
@@ -32,7 +12,7 @@ export const disableModuleConfirmButton = declareInteractionHandler({
   check: (interaction) => interaction.isButton(),
   async execute(interaction, [moduleId]) {
     const coreT = await getCoreT(interaction.guildId!);
-    const module = await moduleOf(interaction, moduleId, coreT);
+    const module = await clickedModule(interaction, moduleId, coreT);
     if (module) {
       await disableAndRefresh(interaction, module, coreT);
     }

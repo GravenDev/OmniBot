@@ -1,17 +1,6 @@
-import {
-  ActionRowBuilder,
-  MessageFlags,
-  ModalBuilder,
-  TextInputBuilder,
-  TextInputStyle,
-  type ButtonInteraction,
-} from "discord.js";
-import {
-  resolveConfigurableModule,
-  saveConfigValue,
-} from "#core/config/config-edit.js";
+import { MessageFlags, type ButtonInteraction } from "discord.js";
+import { saveConfigValue } from "#core/config/config-edit.js";
 import configService from "#core/config/services/config.service.js";
-import { replyWithCoreT } from "#core/core-t.js";
 import {
   ConfigType,
   type ConfigProvider,
@@ -22,6 +11,7 @@ import type { Module } from "#lib/module/module.js";
 import type { Registry } from "#lib/module/registry.js";
 import { formatDuration, parseDuration } from "#lib/time/duration.js";
 import { ConfigTypeHandler } from "./config-handler.js";
+import { editedModule, showSavedPanel, valueModal } from "./value-modal.js";
 
 export default class DurationConfigHandler extends ConfigTypeHandler<ConfigType.DURATION> {
   constructor() {
@@ -37,26 +27,15 @@ export default class DurationConfigHandler extends ConfigTypeHandler<ConfigType.
   ): Promise<void> {
     const current = config.get(key);
 
-    const modal = new ModalBuilder()
-      .setCustomId(`set-config-duration-modal:${module.id}:${key.toString()}`)
-      .setTitle(config.t("setConfig.title", { key: key.toString() }))
-      .addComponents(
-        new ActionRowBuilder<TextInputBuilder>().addComponents(
-          new TextInputBuilder()
-            .setCustomId("value")
-            .setLabel(
-              config.t("setConfig.label", { type: config.t("type.duration") })
-            )
-            .setPlaceholder(config.t("config.duration.placeholder"))
-            .setValue(
-              typeof current === "number" ? formatDuration(current) : ""
-            )
-            .setStyle(TextInputStyle.Short)
-            .setRequired(true)
-        )
-      );
-
-    await interaction.showModal(modal);
+    await interaction.showModal(
+      valueModal({
+        customId: `set-config-duration-modal:${module.id}:${key.toString()}`,
+        title: config.t("setConfig.title", { key: key.toString() }),
+        label: config.t("setConfig.label", { type: config.t("type.duration") }),
+        value: typeof current === "number" ? formatDuration(current) : "",
+        placeholder: config.t("config.duration.placeholder"),
+      })
+    );
   }
 
   public override async registerEditionInteractionHandlers(
@@ -70,13 +49,12 @@ const handleModalSubmit = declareInteractionHandler({
   customId: "set-config-duration-modal",
   access: "admin",
   check: (interaction) => interaction.isModalSubmit(),
-  execute: async (interaction, [moduleId, configKey]) => {
-    const module = resolveConfigurableModule(moduleId);
-
-    if (!module || !configService.isConfigKey(module, configKey)) {
-      await replyWithCoreT(interaction, "interaction.configOptionNotFound");
+  execute: async (interaction, [moduleId, key]) => {
+    const edited = await editedModule(interaction, moduleId, key);
+    if (!edited) {
       return;
     }
+    const { module, configKey } = edited;
 
     const raw = interaction.fields.getTextInputValue("value");
     const seconds = parseDuration(raw);
@@ -108,16 +86,6 @@ const handleModalSubmit = declareInteractionHandler({
       seconds
     );
 
-    if (interaction.isFromMessage()) {
-      await interaction.update({
-        components,
-        flags: MessageFlags.IsComponentsV2,
-      });
-    } else {
-      await interaction.reply({
-        components,
-        flags: MessageFlags.Ephemeral + MessageFlags.IsComponentsV2,
-      });
-    }
+    await showSavedPanel(interaction, components);
   },
 });

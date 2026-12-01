@@ -1,9 +1,9 @@
 import { MessageFlags } from "discord.js";
 import { getCoreT } from "#core/core-t.js";
 import { errorMessageKey } from "#core/error-message.js";
+import { clickedModule } from "#core/guild-modules/clicked-module.js";
 import { installModule } from "#core/guild-modules/module-installer.js";
 import { modulesPanel } from "#core/guild-modules/panel.js";
-import { modules } from "#core/runtime.js";
 import { declareInteractionHandler } from "#lib/module/interaction.js";
 import { loggerMaker } from "#lib/runtime/logger.js";
 
@@ -13,24 +13,10 @@ export default declareInteractionHandler({
   customId: "enable-module",
   access: "admin",
   check: (interaction) => interaction.isButton(),
-  async execute(interaction, args) {
-    const moduleId = args[0];
+  async execute(interaction, [moduleId]) {
     const coreT = await getCoreT(interaction.guildId!);
-
-    if (!moduleId) {
-      await interaction.reply({
-        content: coreT("interaction.unavailable"),
-        flags: MessageFlags.Ephemeral,
-      });
-      return;
-    }
-
-    const module = modules.find((mod) => mod.id === moduleId);
+    const module = await clickedModule(interaction, moduleId, coreT);
     if (!module) {
-      await interaction.reply({
-        content: coreT("interaction.moduleNotFound"),
-        flags: MessageFlags.Ephemeral,
-      });
       return;
     }
 

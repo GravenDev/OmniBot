@@ -1,35 +1,21 @@
 import { MessageFlags } from "discord.js";
 import { getCoreT } from "#core/core-t.js";
+import { clickedModule } from "#core/guild-modules/clicked-module.js";
 import {
   disableAndRefresh,
   uninstallWarningOf,
 } from "#core/guild-modules/disable-module.js";
 import { disableConfirmationMessage } from "#core/guild-modules/messages.js";
-import { modules } from "#core/runtime.js";
 import { declareInteractionHandler } from "#lib/module/interaction.js";
 
 export default declareInteractionHandler({
   customId: "disable-module",
   access: "admin",
   check: (interaction) => interaction.isButton(),
-  async execute(interaction, args) {
-    const moduleId = args[0];
+  async execute(interaction, [moduleId]) {
     const coreT = await getCoreT(interaction.guildId!);
-
-    if (!moduleId) {
-      await interaction.reply({
-        content: coreT("interaction.unavailable"),
-        flags: MessageFlags.Ephemeral,
-      });
-      return;
-    }
-
-    const module = modules.find((mod) => mod.id === moduleId);
+    const module = await clickedModule(interaction, moduleId, coreT);
     if (!module) {
-      await interaction.reply({
-        content: coreT("interaction.moduleNotFound"),
-        flags: MessageFlags.Ephemeral,
-      });
       return;
     }
 

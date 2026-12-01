@@ -1,17 +1,5 @@
-import {
-  ActionRowBuilder,
-  ButtonInteraction,
-  MessageFlags,
-  ModalBuilder,
-  TextInputBuilder,
-  TextInputStyle,
-} from "discord.js";
-import {
-  resolveConfigurableModule,
-  saveConfigValue,
-} from "#core/config/config-edit.js";
-import configService from "#core/config/services/config.service.js";
-import { replyWithCoreT } from "#core/core-t.js";
+import { ButtonInteraction } from "discord.js";
+import { saveConfigValue } from "#core/config/config-edit.js";
 import {
   ConfigProvider,
   ConfigType,
@@ -23,6 +11,7 @@ import { declareInteractionHandler } from "#lib/module/interaction.js";
 import type { Module } from "#lib/module/module.js";
 import type { Registry } from "#lib/module/registry.js";
 import { ConfigTypeHandler } from "./config-handler.js";
+import { editedModule, showSavedPanel, valueModal } from "./value-modal.js";
 
 export default class StringConfigHandler extends ConfigTypeHandler<ConfigType.STRING> {
   constructor() {
@@ -36,21 +25,14 @@ export default class StringConfigHandler extends ConfigTypeHandler<ConfigType.ST
     key: string,
     _sourceMessageId: string
   ): Promise<void> {
-    const modal = new ModalBuilder()
-      .setCustomId(`set-string-config-modal:${module.id}:${key}`)
-      .setTitle(config.t("setConfig.title", { key }))
-      .addComponents(
-        new ActionRowBuilder<TextInputBuilder>().addComponents(
-          new TextInputBuilder()
-            .setCustomId("value")
-            .setLabel(config.t("setConfig.label", { type: "text" }))
-            .setStyle(TextInputStyle.Short)
-            .setValue((config.get(key) ?? "").toString())
-            .setRequired(true)
-        )
-      );
-
-    await interaction.showModal(modal);
+    await interaction.showModal(
+      valueModal({
+        customId: `set-string-config-modal:${module.id}:${key}`,
+        title: config.t("setConfig.title", { key }),
+        label: config.t("setConfig.label", { type: "text" }),
+        value: (config.get(key) ?? "").toString(),
+      })
+    );
   }
 
   public override async registerEditionInteractionHandlers(
@@ -64,13 +46,12 @@ const handleModalSubmit = declareInteractionHandler({
   customId: "set-string-config-modal",
   access: "admin",
   check: (interaction) => interaction.isModalSubmit(),
-  execute: async (interaction, [moduleId, configKey]) => {
-    const module = resolveConfigurableModule(moduleId);
-
-    if (!module || !configService.isConfigKey(module, configKey)) {
-      await replyWithCoreT(interaction, "interaction.configOptionNotFound");
+  execute: async (interaction, [moduleId, key]) => {
+    const edited = await editedModule(interaction, moduleId, key);
+    if (!edited) {
       return;
     }
+    const { module, configKey } = edited;
 
     const value = await expandTypedShortcodes(
       interaction.fields.getTextInputValue("value"),
@@ -84,16 +65,6 @@ const handleModalSubmit = declareInteractionHandler({
       value
     );
 
-    if (interaction.isFromMessage()) {
-      await interaction.update({
-        components,
-        flags: MessageFlags.IsComponentsV2,
-      });
-    } else {
-      await interaction.reply({
-        components,
-        flags: MessageFlags.Ephemeral + MessageFlags.IsComponentsV2,
-      });
-    }
+    await showSavedPanel(interaction, components);
   },
 });

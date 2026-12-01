@@ -13,10 +13,8 @@ import {
 import {
   getConfigEntry,
   refreshSourceConfigMessage,
-  resolveConfigurableModule,
 } from "#core/config/config-edit.js";
 import configService from "#core/config/services/config.service.js";
-import { replyWithCoreT } from "#core/core-t.js";
 import { Colors } from "#lib/discord/colors.js";
 import {
   ConfigType,
@@ -31,6 +29,7 @@ import { declareInteractionHandler } from "#lib/module/interaction.js";
 import type { Module } from "#lib/module/module.js";
 import type { Registry } from "#lib/module/registry.js";
 import type { TFunction } from "#lib/text/i18n.js";
+import { editedModule, showSavedPanel } from "./value-modal.js";
 
 /**
  * Editor for scalar list config values (STRING / NUMBER / BOOLEAN / EMOJI
@@ -196,12 +195,12 @@ const addListItem = declareInteractionHandler({
   customId: "add-list-item",
   access: "admin",
   check: (interaction) => interaction.isButton(),
-  execute: async (interaction, [moduleId, key, sourceMessageId]) => {
-    const module = resolveConfigurableModule(moduleId);
-    if (!module || !configService.isConfigKey(module, key)) {
-      await replyWithCoreT(interaction, "interaction.configOptionNotFound");
+  execute: async (interaction, [moduleId, rawKey, sourceMessageId]) => {
+    const edited = await editedModule(interaction, moduleId, rawKey);
+    if (!edited) {
       return;
     }
+    const { module, configKey: key } = edited;
 
     const entry = getConfigEntry(module, key)!;
     const type = baseType(entry);
@@ -271,12 +270,15 @@ const toggleListItem = declareInteractionHandler({
   customId: "toggle-list-item",
   access: "admin",
   check: (interaction) => interaction.isButton(),
-  execute: async (interaction, [moduleId, key, sourceMessageId, indexRaw]) => {
-    const module = resolveConfigurableModule(moduleId);
-    if (!module || !configService.isConfigKey(module, key)) {
-      await replyWithCoreT(interaction, "interaction.configOptionNotFound");
+  execute: async (
+    interaction,
+    [moduleId, rawKey, sourceMessageId, indexRaw]
+  ) => {
+    const edited = await editedModule(interaction, moduleId, rawKey);
+    if (!edited) {
       return;
     }
+    const { module, configKey: key } = edited;
 
     const provider = await configService.getConfigForModuleIn(
       module,
@@ -311,12 +313,12 @@ const addListItemModal = declareInteractionHandler({
   customId: "add-list-item-modal",
   access: "admin",
   check: (interaction) => interaction.isModalSubmit(),
-  execute: async (interaction, [moduleId, key, sourceMessageId]) => {
-    const module = resolveConfigurableModule(moduleId);
-    if (!module || !configService.isConfigKey(module, key)) {
-      await replyWithCoreT(interaction, "interaction.configOptionNotFound");
+  execute: async (interaction, [moduleId, rawKey, sourceMessageId]) => {
+    const edited = await editedModule(interaction, moduleId, rawKey);
+    if (!edited) {
       return;
     }
+    const { module, configKey: key } = edited;
 
     const type = baseType(getConfigEntry(module, key)!);
     const raw = interaction.fields.getTextInputValue("value").trim();
@@ -363,17 +365,7 @@ const addListItemModal = declareInteractionHandler({
       sourceMessageId!,
       provider.t
     );
-    if (interaction.isFromMessage()) {
-      await interaction.update({
-        components,
-        flags: MessageFlags.IsComponentsV2,
-      });
-    } else {
-      await interaction.reply({
-        components,
-        flags: MessageFlags.Ephemeral + MessageFlags.IsComponentsV2,
-      });
-    }
+    await showSavedPanel(interaction, components);
     await refreshSourceConfigMessage(interaction, module, sourceMessageId, key);
   },
 });
@@ -382,12 +374,15 @@ const removeListItem = declareInteractionHandler({
   customId: "remove-list-item",
   access: "admin",
   check: (interaction) => interaction.isButton(),
-  execute: async (interaction, [moduleId, key, sourceMessageId, indexRaw]) => {
-    const module = resolveConfigurableModule(moduleId);
-    if (!module || !configService.isConfigKey(module, key)) {
-      await replyWithCoreT(interaction, "interaction.configOptionNotFound");
+  execute: async (
+    interaction,
+    [moduleId, rawKey, sourceMessageId, indexRaw]
+  ) => {
+    const edited = await editedModule(interaction, moduleId, rawKey);
+    if (!edited) {
       return;
     }
+    const { module, configKey: key } = edited;
 
     const provider = await configService.getConfigForModuleIn(
       module,
