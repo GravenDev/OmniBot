@@ -30,7 +30,7 @@ import {
 import { botHealth, databaseProbe } from "#core/monitoring/health.js";
 import { startHeartbeat } from "#core/monitoring/heartbeat.js";
 import { uptimeKumaReporter } from "#core/monitoring/uptime-kuma.js";
-import { setRuntime } from "#core/runtime.js";
+import { dropFailedModules, setRuntime } from "#core/runtime.js";
 import prisma, { Prisma } from "#lib/runtime/database.js";
 import { isDevMode, uptimeKumaPushUrl } from "#lib/runtime/env.js";
 import logger from "#lib/runtime/logger.js";
@@ -116,11 +116,7 @@ client.once(Events.ClientReady, async (readyClient) => {
     startMaintenanceTasks(readyClient, module);
   }
 
-  // Dropped from the shared list so that nothing it registered before
-  // throwing (commands, interaction handlers) is dispatched or synced.
-  for (let i = modules.length - 1; i >= 0; i--) {
-    if (failed.has(modules[i]!.id)) modules.splice(i, 1);
-  }
+  dropFailedModules(failed);
 
   try {
     await registerCoreDeclarations(coreModule.registry);

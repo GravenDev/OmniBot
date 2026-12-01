@@ -7,13 +7,11 @@ const mocks = vi.hoisted(() => ({
   skipped: vi.fn(async () => {}),
 }));
 vi.mock("#core/runtime.js", () => ({
-  modules: [
+  everyModule: () => [
     { id: "server-stats", deleteMemberData: mocks.stats },
     { id: "autoreact" },
     { id: "rngdle", deleteMemberData: mocks.game },
-  ],
-  unavailableModules: [
-    { module: { id: "skipped", deleteMemberData: mocks.skipped } },
+    { id: "skipped", deleteMemberData: mocks.skipped },
   ],
 }));
 vi.mock("#core/pings/services/mention.service.js", () => ({
