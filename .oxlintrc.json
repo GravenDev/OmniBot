@@ -210,6 +210,10 @@
               {
                 "group": ["#core/runtime.js", "../**/core/runtime.js"],
                 "message": "A module gets the client from what calls it (run(client), onLoad(client), guild.client), not from the core's global state in #core/runtime.js."
+              },
+              {
+                "group": ["#lib/module/registry.js", "#lib/module/declared.js"],
+                "message": "A module declares itself through defineModule and the declare… helpers of #lib/module/; the registry and the Declared wrapper are what the core reads from them (tests may mount a fake registry)."
               }
             ]
           }
