@@ -1,4 +1,5 @@
 import type { Message } from "discord.js";
+import { truncate } from "#lib/text/markdown.js";
 
 /**
  * Génère un nom pour le fil de discussion en utilisant le template
@@ -6,10 +7,7 @@ import type { Message } from "discord.js";
 export function generateThreadName(template: string, message: Message): string {
   const variables = {
     messageAuthor: message.author.displayName || message.author.username,
-    messageContent: message.content
-      .substring(0, 50)
-      .replaceAll("\n", " ")
-      .trim(),
+    messageContent: truncate(message.content.replaceAll("\n", " ").trim(), 50),
     timestamp: new Date().toLocaleString("fr-FR", {
       day: "2-digit",
       month: "2-digit",
@@ -25,6 +23,6 @@ export function generateThreadName(template: string, message: Message): string {
     threadName = threadName.replaceAll(`{${key}}`, () => value);
   }
 
-  // Limiter à 100 caractères (limite Discord)
-  return threadName.substring(0, 100);
+  // Discord's limit; cut between characters, never inside an emoji.
+  return truncate(threadName, 100);
 }

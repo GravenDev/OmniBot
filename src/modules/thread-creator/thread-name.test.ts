@@ -32,7 +32,7 @@ describe("generateThreadName", () => {
       "{messageContent}",
       fakeMessage(longContent, "Bob")
     );
-    expect(result).toBe("a".repeat(50));
+    expect(result).toBe(`${"a".repeat(49)}…`);
   });
 
   it("truncates result to 100 chars (Discord limit)", () => {
@@ -41,6 +41,23 @@ describe("generateThreadName", () => {
       fakeMessage("x", "a".repeat(200))
     );
     expect(result).toHaveLength(100);
+  });
+
+  it("never cuts an emoji in half", () => {
+    const content = `${"a".repeat(49)}😀 and more`;
+    const name = generateThreadName(
+      "{messageContent}",
+      fakeMessage(content, "Bob")
+    );
+    const long = generateThreadName(
+      "{messageAuthor}",
+      fakeMessage("x", `${"a".repeat(98)}😀😀`)
+    );
+
+    for (const result of [name, long]) {
+      expect(result).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
+      expect(result.length).toBeLessThanOrEqual(100);
+    }
   });
 
   it("does not treat $& in user content as a backreference", () => {
