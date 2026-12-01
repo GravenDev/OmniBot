@@ -18,6 +18,7 @@ import coreModule from "#core/core.module.js";
 import configService from "#core/services/config.service.js";
 import moduleService from "#core/services/module.service.js";
 import { replyWithCoreT } from "#core/utils/core-config.js";
+import { Colors } from "#lib/discord/colors.js";
 import {
   ConfigType,
   fetchGuildEmojis,
@@ -39,7 +40,6 @@ import { preview } from "#lib/text/format.js";
 import { createT, type TFunction } from "#lib/text/i18n.js";
 import { truncate } from "#lib/text/markdown.js";
 import { withDeadline } from "#lib/time/deadline.js";
-import { Colors } from "#utils/colors.js";
 import {
   getConfigEntry,
   refreshSourceConfigMessage,

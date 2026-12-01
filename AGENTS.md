@@ -71,7 +71,7 @@ The docs are also published as a VitePress site (sources in `docs/site/`) — ru
 
 ## Shared helpers
 
-Shared code lives in `src/lib/` (imported as `#lib/…`), plus `src/core/utils/` for the core's own and `src/utils/colors.ts` for the palette. `src/lib/` holds helpers without features, grouped by theme, one folder each; `testing.ts` (test fakes) stays at its root. It imports neither `#core/…` nor `#modules/…`, which both build on it (`no-restricted-imports` in `.oxlintrc.json`; its tests may read `#core/i18n/`). A new helper goes in the theme it serves, not in a new folder of its own unless no theme fits. One line per file, so the right helper is found before a copy is written; `src/lib/agents-index.test.ts` fails when a file of `src/lib/` is missing here.
+Shared code lives in `src/lib/` (imported as `#lib/…`), plus `src/core/utils/` for the core's own. `src/lib/` holds helpers without features, grouped by theme, one folder each; `testing.ts` (test fakes) stays at its root. It imports neither `#core/…` nor `#modules/…`, which both build on it (`no-restricted-imports` in `.oxlintrc.json`; its tests may read `#core/i18n/`). A new helper goes in the theme it serves, not in a new folder of its own unless no theme fits. One line per file, so the right helper is found before a copy is written; `src/lib/agents-index.test.ts` fails when a file of `src/lib/` is missing here.
 
 ### module
 
@@ -92,11 +92,12 @@ Shared code lives in `src/lib/` (imported as `#lib/…`), plus `src/core/utils/`
 
 ### discord
 
-`#lib/discord/` — working with Discord: errors, mentions, members, messages, permissions, and the REST calls discord.js lacks.
+`#lib/discord/` — working with Discord: embed colours, errors, mentions, members, messages, permissions, and the REST calls discord.js lacks.
 
 | Import                             | What it gives                                                                                                  |
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `#lib/discord/channel-audience.js` | channels and categories a config excludes: `isExcluded`, `excludedIdsOf`, `isNsfw`                             |
+| `#lib/discord/colors.js`           | `Colors`: the embed colours shared by the core and the modules                                                 |
 | `#lib/discord/errors.js`           | `isDiscordApiError`, `isApiError`, `apiErrorCode`, `isGuildSetupError`                                         |
 | `#lib/discord/guild-members.js`    | `allMembers`, `loadAllMembers`: a whole guild's members, shared between modules                                |
 | `#lib/discord/member-presence.js`  | `sweepStoredMembers`, `memberPresence`: stored members checked against who is still on a guild                 |
