@@ -57,6 +57,20 @@ const birthdayModule = defineModule({
   // A failure cancels the uninstall: the module stays enabled with them.
   async onUninstall(_client, guild) {
     await birthdayService.clearGuild(guild.id);
+    // Last and best effort, like in deleteMemberData: the role must not keep
+    // the module installed, and is only taken back once nothing above failed.
+    try {
+      const config = await configService.getConfigForModuleIn(
+        birthdayModule,
+        guild.id
+      );
+      await roleService.dropAll(config, guild.id);
+    } catch (err) {
+      logFailure(
+        err,
+        `Failed to take back the birthday role on uninstall | guildId = ${guild.id}`
+      );
+    }
     logger.info(`Module uninstalled | guildId = ${guild.id}`);
   },
 
