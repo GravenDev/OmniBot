@@ -1,3 +1,4 @@
+import { loadAllMembers } from "#lib/discord/guild-members.js";
 import type { ConfigProvider } from "#lib/module/config.js";
 import { declareService, type Service } from "#lib/module/service.js";
 import type { BirthdayConfigSchema } from "#modules/birthday/birthday.config.js";
@@ -26,6 +27,40 @@ class RoleService implements Service {
           `Failed to take back the birthday role | guildId = ${guildId}`
         )
       );
+  }
+
+  /**
+   * Takes the birthday role back from everyone who holds it, when the module
+   * is uninstalled: no daily run will take it back afterwards.
+   */
+  async dropAll(
+    config: ConfigProvider<BirthdayConfigSchema>,
+    guildId: string
+  ): Promise<void> {
+    const role = config.get("role");
+    if (!role) {
+      return;
+    }
+    // role.members only lists cached members: after a restart, those who
+    // got the role before it would keep it for good. A failed load still
+    // leaves the cached ones to take it back from.
+    await loadAllMembers(role.guild).catch((err: unknown) =>
+      logFailure(
+        err,
+        `Failed to load every member to take back the birthday role | guildId = ${guildId}`
+      )
+    );
+    // In sequence: Discord rate limits role changes per guild.
+    for (const member of role.members.values()) {
+      await member.roles
+        .remove(role)
+        .catch((err: unknown) =>
+          logFailure(
+            err,
+            `Failed to take back the birthday role | guildId = ${guildId}`
+          )
+        );
+    }
   }
 }
 

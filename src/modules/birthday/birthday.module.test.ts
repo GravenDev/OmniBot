@@ -14,8 +14,9 @@ vi.mock("#core/config/services/config.service.js", () => ({
   default: { getConfigForModuleIn },
 }));
 const dropBirthdayRole = vi.hoisted(() => vi.fn(async () => undefined));
+const dropAllBirthdayRoles = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock("#modules/birthday/services/role.service.js", () => ({
-  default: { drop: dropBirthdayRole },
+  default: { drop: dropBirthdayRole, dropAll: dropAllBirthdayRoles },
 }));
 
 const { default: birthdayModule } = await import("./birthday.module.js");
@@ -46,6 +47,47 @@ describe("birthdayModule.onUninstall", () => {
         birthdayModule.registry
       )
     ).rejects.toThrow("database is down");
+  });
+
+  it("leaves the celebrants their role when the birthdays cannot be cleared", async () => {
+    service.clearGuild.mockRejectedValueOnce(new Error("database is down"));
+
+    await birthdayModule
+      .onUninstall?.(
+        {} as Client,
+        { id: "guild-1" } as Guild,
+        birthdayModule.registry
+      )
+      .catch(() => undefined);
+
+    expect(dropAllBirthdayRoles).not.toHaveBeenCalled();
+  });
+});
+
+describe("birthdayModule.onUninstall, the role", () => {
+  const uninstall = () =>
+    birthdayModule.onUninstall?.(
+      {} as Client,
+      { id: "guild-1" } as Guild,
+      birthdayModule.registry
+    );
+
+  it("takes the birthday role back from today's celebrants", async () => {
+    await uninstall();
+
+    expect(getConfigForModuleIn).toHaveBeenCalledWith(
+      birthdayModule,
+      "guild-1"
+    );
+    expect(dropAllBirthdayRoles).toHaveBeenCalledWith(config, "guild-1");
+    expect(service.clearGuild).toHaveBeenCalledWith("guild-1");
+  });
+
+  it("uninstalls even when the role cannot be taken back", async () => {
+    getConfigForModuleIn.mockRejectedValueOnce(new Error("database down"));
+
+    await expect(uninstall()).resolves.toBeUndefined();
+    expect(service.clearGuild).toHaveBeenCalledWith("guild-1");
   });
 });
 
