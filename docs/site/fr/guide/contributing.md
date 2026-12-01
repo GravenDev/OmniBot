@@ -107,8 +107,8 @@ Nous utilisons **Vitest** pour les tests. Les tests sont co-localisés avec les 
 ```
 src/lib/module/config.ts            # Source
 src/lib/module/config.test.ts       # Tests
-src/core/services/module.service.ts
-src/core/services/module.service.test.ts
+src/core/guild-modules/services/module.service.ts
+src/core/guild-modules/services/module.service.test.ts
 ```
 
 ### Exécuter les tests

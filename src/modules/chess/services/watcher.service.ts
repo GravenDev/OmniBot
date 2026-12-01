@@ -1,6 +1,6 @@
 import { RESTJSONErrorCodes, type Client } from "discord.js";
-import configService from "#core/services/config.service.js";
-import moduleService from "#core/services/module.service.js";
+import configService from "#core/config/services/config.service.js";
+import moduleService from "#core/guild-modules/services/module.service.js";
 import { isApiError } from "#lib/discord/errors.js";
 import type { Module } from "#lib/module/module.js";
 import { declareService, type Service } from "#lib/module/service.js";

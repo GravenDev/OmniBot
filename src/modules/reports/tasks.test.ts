@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   delete: vi.fn(async () => {}),
   reports: new Map<number, unknown>(),
 }));
-vi.mock("#core/services/config.service.js", () => ({
+vi.mock("#core/config/services/config.service.js", () => ({
   default: {
     getFullConfigForGuild: async () => ({
       reports: { retention: mocks.retention },

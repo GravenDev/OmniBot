@@ -15,7 +15,7 @@ Légende statut : [ ] à faire · [x] fait
 
 ### [x] #1 — `loadDevGuildCommands` ne fait pas `await` sur le `rest.put`
 
-- **Fichier :** `src/core/loaders/command-loader.ts` (`loadDevGuildCommands`, et
+- **Fichier :** `src/core/boot/command-loader.ts` (`loadDevGuildCommands`, et
   même pattern dans `loadGlobalCommands`)
 - **Problème :** la fonction est `async` et est `await`ée par `index.ts`, mais elle
   chaîne `rest.put(...).then().catch()` sans `await`/`return`. Elle résout donc
@@ -30,7 +30,7 @@ Légende statut : [ ] à faire · [x] fait
 
 ### [x] #2 — Le test d'intégration n'assert pas la présence des commandes core
 
-- **Fichier :** `src/core/loaders/command-loader.integration.test.ts`
+- **Fichier :** `src/core/boot/command-loader.integration.test.ts`
 - **Problème :** `putBodyNames()` ne vérifiait que les commandes de module ; aucun
   test n'assertait que les commandes du core sont incluses dans le body du PUT dev.
 - **Scénario :** une régression retirant `coreModule.registry.commands` de
@@ -45,7 +45,7 @@ Légende statut : [ ] à faire · [x] fait
 
 ### [ ] #3 — Requêtes d'état des modules séquentielles
 
-- **Fichier :** `src/core/loaders/command-loader.ts` (`loadDevGuildCommands`)
+- **Fichier :** `src/core/boot/command-loader.ts` (`loadDevGuildCommands`)
 - **Problème :** `getModuleStateFromGuildIdIn` est `await`é par module dans la
   boucle → N requêtes DB en série au démarrage.
 - **Fix :** paralléliser via `Promise.all` sur les états, puis filtrer. Impact
@@ -53,7 +53,7 @@ Légende statut : [ ] à faire · [x] fait
 
 ### [ ] #4 — Duplication REST + logging entre `loadGlobalCommands` et `loadDevGuildCommands`
 
-- **Fichier :** `src/core/loaders/command-loader.ts`
+- **Fichier :** `src/core/boot/command-loader.ts`
 - **Problème :** construction du client REST + bloc `.then/.catch` de logging par
   commande dupliqués.
 - **Fix :** extraire `registerCommands(rest, route, body, label)` pour éviter la

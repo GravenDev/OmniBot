@@ -8,7 +8,7 @@ vi.mock("./services/daily.service.js", () => ({
   default: { runAllGuildDays: vi.fn() },
 }));
 const getActivatedGuildIds = vi.hoisted(() => vi.fn(async () => ["g"]));
-vi.mock("#core/services/module.service.js", () => ({
+vi.mock("#core/guild-modules/services/module.service.js", () => ({
   default: { getActivatedGuildIds },
 }));
 

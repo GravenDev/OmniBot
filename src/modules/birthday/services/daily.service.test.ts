@@ -29,13 +29,13 @@ const service = vi.hoisted(() => ({
 vi.mock("./birthday.service.js", () => ({ default: service }));
 
 const getConfigForModuleIn = vi.hoisted(() => vi.fn());
-vi.mock("#core/services/config.service.js", () => ({
+vi.mock("#core/config/services/config.service.js", () => ({
   default: { getConfigForModuleIn },
 }));
-vi.mock("#core/services/module.service.js", () => ({
+vi.mock("#core/guild-modules/services/module.service.js", () => ({
   default: { getActivatedGuildIds: async () => ["guild-1"] },
 }));
-vi.mock("#core/services/mention.service.js", () => ({
+vi.mock("#core/pings/services/mention.service.js", () => ({
   default: {
     mentionable: async (_guildId: string, ids: string[]) =>
       ids.filter((id) => id !== "quiet"),

@@ -8,7 +8,7 @@ import {
   type ChatInputCommandInteraction,
   type SlashCommandSubcommandBuilder,
 } from "discord.js";
-import mentionService from "#core/services/mention.service.js";
+import mentionService from "#core/pings/services/mention.service.js";
 import { NO_MENTIONS } from "#lib/discord/mentions.js";
 import { declareCommand } from "#lib/module/command.js";
 import type { ConfigProvider } from "#lib/module/config.js";

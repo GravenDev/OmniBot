@@ -23,7 +23,7 @@ vi.mock("./store.service.js", () => ({ default: mocks.store }));
 vi.mock("./views.service.js", () => ({
   default: { resultImage: vi.fn(async () => Buffer.from("png")) },
 }));
-vi.mock("#core/services/module.service.js", () => ({
+vi.mock("#core/guild-modules/services/module.service.js", () => ({
   default: {
     getModuleStateFromGuildIdIn: async () => ({
       activated: mocks.activated(),
@@ -31,7 +31,7 @@ vi.mock("#core/services/module.service.js", () => ({
     getActivatedGuildIds: mocks.activatedGuildIds,
   },
 }));
-vi.mock("#core/services/config.service.js", () => ({
+vi.mock("#core/config/services/config.service.js", () => ({
   default: {
     getConfigForModuleIn: async () => ({
       t: (key: string, vars?: Record<string, unknown>) =>

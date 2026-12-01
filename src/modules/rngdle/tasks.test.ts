@@ -11,7 +11,7 @@ const { send, syncAll, pendingReminders, mentionable } = vi.hoisted(() => ({
 }));
 const pruneCards = vi.hoisted(() => vi.fn());
 
-vi.mock("#core/services/config.service.js", () => ({
+vi.mock("#core/config/services/config.service.js", () => ({
   default: {
     getConfigForModuleIn: async () => ({
       t: (key: string) => key,
@@ -20,10 +20,10 @@ vi.mock("#core/services/config.service.js", () => ({
     }),
   },
 }));
-vi.mock("#core/services/mention.service.js", () => ({
+vi.mock("#core/pings/services/mention.service.js", () => ({
   default: { mentionable },
 }));
-vi.mock("#core/services/module.service.js", () => ({
+vi.mock("#core/guild-modules/services/module.service.js", () => ({
   default: { getActivatedGuildIds: async () => ["guild"] },
 }));
 vi.mock("./services/sync.service.js", () => ({ default: { syncAll } }));

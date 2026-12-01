@@ -51,7 +51,7 @@ Au démarrage du bot (`src/index.ts`), la séquence suivante est exécutée :
 
 ## Auto-découverte des modules
 
-Les modules ne sont **pas enregistrés manuellement**. Le chargeur (`src/core/loaders/module-loader.ts`) les découvre automatiquement :
+Les modules ne sont **pas enregistrés manuellement**. Le chargeur (`src/core/boot/module-loader.ts`) les découvre automatiquement :
 
 1. Liste tous les sous-dossiers de `src/modules/`
 2. Pour chaque dossier, trouve un fichier `*.module.ts` (ou `*.module.js`)
@@ -86,7 +86,7 @@ export enum DeclarationType {
 
 ## Dispatch centralisé des interactions
 
-Un seul écouteur `interactionCreate` (`src/core/listeners/interaction-create.listener.ts`) gère toutes les interactions utilisateur. Il ne fait qu'aiguiller chaque interaction selon son type vers son gestionnaire dans `src/core/listeners/interaction-create/` (`commands.ts`, `autocomplete.ts`, `components.ts`), qui enchaînent les étapes communes : `routing.ts` (trouver la cible), `gates.ts` (activation du module), `access.ts` (qui peut s'en servir), et répondent par `replyEphemeral` (`src/lib/discord/reply.ts`, réponses éphémères).
+Un seul écouteur `interactionCreate` (`src/core/dispatch/listeners/interaction-create.listener.ts`) gère toutes les interactions utilisateur. Il ne fait qu'aiguiller chaque interaction selon son type vers son gestionnaire dans `src/core/listeners/interaction-create/` (`commands.ts`, `autocomplete.ts`, `components.ts`), qui enchaînent les étapes communes : `routing.ts` (trouver la cible), `gates.ts` (activation du module), `access.ts` (qui peut s'en servir), et répondent par `replyEphemeral` (`src/lib/discord/reply.ts`, réponses éphémères).
 
 ```
 interactionCreate

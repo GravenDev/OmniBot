@@ -1,31 +1,31 @@
 import { GatewayIntentBits } from "discord.js";
-import { defineModule } from "#lib/module/module.js";
-import configCommand from "./commands/config.command.js";
-import moduleCommand from "./commands/module.command.js";
-import pingsCommand from "./commands/pings.command.js";
-import privacyCommand from "./commands/privacy.command.js";
-import { registerChannelRecordsEditorHandlers } from "./config/channel-records-editor.js";
-import configTypeHandlers from "./config/config-handler-registry.js";
-import { registerScalarListEditorHandlers } from "./config/scalar-list-editor.js";
-import type { CoreConfig } from "./core.config.js";
-import { coreConfigSchema } from "./core.config.js";
-import configPageButton from "./interactions/config-page.button.js";
-import configureModuleButton from "./interactions/configure-module.button.js";
-import {
-  disableModuleCancelButton,
-  disableModuleConfirmButton,
-} from "./interactions/disable-module-confirm.button.js";
-import disableModuleButton from "./interactions/disable-module.button.js";
-import enableModuleButton from "./interactions/enable-module.button.js";
-import modulesPageButton from "./interactions/modules-page.button.js";
-import privacyDeleteButton from "./interactions/privacy-delete.button.js";
+import configCommand from "#core/config/commands/config.command.js";
+import configPageButton from "#core/config/interactions/config-page.button.js";
+import configureModuleButton from "#core/config/interactions/configure-module.button.js";
 import {
   resetConfigButton,
   resetConfigSelect,
-} from "./interactions/reset-config.js";
-import toggleOptionButton from "./interactions/toggle-option.button.js";
-import guildCreateListener from "./listeners/guild-create.listener.js";
-import commandListener from "./listeners/interaction-create.listener.js";
+} from "#core/config/interactions/reset-config.js";
+import toggleOptionButton from "#core/config/interactions/toggle-option.button.js";
+import { registerChannelRecordsEditorHandlers } from "#core/config/values/channel-records-editor.js";
+import configTypeHandlers from "#core/config/values/config-handler-registry.js";
+import { registerScalarListEditorHandlers } from "#core/config/values/scalar-list-editor.js";
+import commandListener from "#core/dispatch/listeners/interaction-create.listener.js";
+import moduleCommand from "#core/guild-modules/commands/module.command.js";
+import {
+  disableModuleCancelButton,
+  disableModuleConfirmButton,
+} from "#core/guild-modules/interactions/disable-module-confirm.button.js";
+import disableModuleButton from "#core/guild-modules/interactions/disable-module.button.js";
+import enableModuleButton from "#core/guild-modules/interactions/enable-module.button.js";
+import modulesPageButton from "#core/guild-modules/interactions/modules-page.button.js";
+import guildCreateListener from "#core/onboarding/listeners/guild-create.listener.js";
+import pingsCommand from "#core/pings/commands/pings.command.js";
+import privacyCommand from "#core/privacy/commands/privacy.command.js";
+import privacyDeleteButton from "#core/privacy/interactions/privacy-delete.button.js";
+import { defineModule } from "#lib/module/module.js";
+import type { CoreConfig } from "./core.config.js";
+import { coreConfigSchema } from "./core.config.js";
 
 export default defineModule({
   id: "core",

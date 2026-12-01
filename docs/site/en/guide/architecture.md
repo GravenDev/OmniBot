@@ -51,7 +51,7 @@ When the bot starts (`src/index.ts`), it follows this sequence:
 
 ## Module Auto-Discovery
 
-Modules are **not registered manually**. The loader (`src/core/loaders/module-loader.ts`) discovers them automatically:
+Modules are **not registered manually**. The loader (`src/core/boot/module-loader.ts`) discovers them automatically:
 
 1. Lists all subdirectories in `src/modules/`
 2. For each directory, finds a file matching `*.module.ts` (or `*.module.js`)
@@ -86,7 +86,7 @@ export enum DeclarationType {
 
 ## Centralized Interaction Dispatch
 
-A single `interactionCreate` listener (`src/core/listeners/interaction-create.listener.ts`) handles all user interactions. It only routes each interaction by type to its handler in `src/core/listeners/interaction-create/` (`commands.ts`, `autocomplete.ts`, `components.ts`), which chain the shared steps: `routing.ts` (find the target), `gates.ts` (module activation), `access.ts` (who may use it), and answer through `replyEphemeral` (`src/lib/discord/reply.ts`, ephemeral answers).
+A single `interactionCreate` listener (`src/core/dispatch/listeners/interaction-create.listener.ts`) handles all user interactions. It only routes each interaction by type to its handler in `src/core/listeners/interaction-create/` (`commands.ts`, `autocomplete.ts`, `components.ts`), which chain the shared steps: `routing.ts` (find the target), `gates.ts` (module activation), `access.ts` (who may use it), and answer through `replyEphemeral` (`src/lib/discord/reply.ts`, ephemeral answers).
 
 ```
 interactionCreate

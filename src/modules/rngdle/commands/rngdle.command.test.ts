@@ -30,7 +30,7 @@ vi.mock("#modules/rngdle/services/store.service.js", () => ({
     setReminder: mocks.setReminder,
   },
 }));
-vi.mock("#core/services/mention.service.js", () => ({
+vi.mock("#core/pings/services/mention.service.js", () => ({
   default: { mentionable: mocks.mentionable },
 }));
 vi.mock("#modules/rngdle/services/sync.service.js", () => ({

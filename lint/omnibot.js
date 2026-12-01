@@ -584,7 +584,7 @@ const noCrossModuleImport = {
     type: "problem",
     docs: {
       description:
-        "A module imports its own files, #lib/ and #core/services/, never another module's: modules are installed per guild and loaded on their own.",
+        "A module imports its own files, #lib/ and the services the core exposes, never another module's: modules are installed per guild and loaded on their own.",
     },
     messages: {
       crossModule:

@@ -344,11 +344,11 @@ vi.mock("#lib/runtime/database.js", () => ({
 // For a guild that comes back, which goes through round-sync and the daily
 // close.
 const getConfigForModuleIn = vi.hoisted(() => vi.fn());
-vi.mock("#core/services/config.service.js", () => ({
+vi.mock("#core/config/services/config.service.js", () => ({
   default: { getConfigForModuleIn },
 }));
 const getModuleStateFromGuildIdIn = vi.hoisted(() => vi.fn());
-vi.mock("#core/services/module.service.js", () => ({
+vi.mock("#core/guild-modules/services/module.service.js", () => ({
   default: { getModuleStateFromGuildIdIn },
 }));
 const announcePoint = vi.hoisted(() => vi.fn());

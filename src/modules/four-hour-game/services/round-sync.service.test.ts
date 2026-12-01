@@ -9,12 +9,12 @@ let delay = 14_400;
 const config = { get: (key: string) => (key === "delay" ? delay : channel) };
 
 const getConfigForModuleIn = vi.hoisted(() => vi.fn());
-vi.mock("#core/services/config.service.js", () => ({
+vi.mock("#core/config/services/config.service.js", () => ({
   default: { getConfigForModuleIn },
 }));
 
 const getActivatedGuildIds = vi.hoisted(() => vi.fn());
-vi.mock("#core/services/module.service.js", () => ({
+vi.mock("#core/guild-modules/services/module.service.js", () => ({
   default: { getActivatedGuildIds },
 }));
 // The service runs `load`, replays (resyncLastMessage stands for it), then

@@ -152,7 +152,7 @@
     {
       "files": [
         "src/lib/discord/polyfills/**",
-        "src/core/loaders/**",
+        "src/core/boot/**",
         "src/**/*.test.ts"
       ],
       "rules": {
@@ -204,8 +204,13 @@
                 "message": "Import across directories with a #… subpath import (#lib/…, #core/…, #modules/<module>/…), not ../: same-directory imports stay ./x.js."
               },
               {
-                "group": ["#core/**", "!#core/services/**"],
-                "message": "A module reaches the core through #core/services/ only: the loaders, listeners, utils and the rest are the core's own; shared helpers live in #lib/."
+                "group": [
+                  "#core/**",
+                  "!#core/config/services/config.service.js",
+                  "!#core/guild-modules/services/module.service.js",
+                  "!#core/pings/services/mention.service.js"
+                ],
+                "message": "A module reaches the core only through the services the core exposes to modules, listed by name in the groups of this rule in .oxlintrc.json (exposing another one means adding it there); the rest of the core is its own, and shared helpers live in #lib/."
               },
               {
                 "group": ["#core/runtime.js", "../**/core/runtime.js"],
@@ -232,8 +237,14 @@
                 "message": "Import across directories with a #… subpath import (#lib/…, #core/…, #modules/<module>/…), not ../: same-directory imports stay ./x.js."
               },
               {
-                "group": ["#core/**", "!#core/services/**", "!#core/i18n/**"],
-                "message": "A module reaches the core through #core/services/ only: the loaders, listeners, utils and the rest are the core's own; shared helpers live in #lib/."
+                "group": [
+                  "#core/**",
+                  "!#core/config/services/config.service.js",
+                  "!#core/guild-modules/services/module.service.js",
+                  "!#core/pings/services/mention.service.js",
+                  "!#core/i18n/**"
+                ],
+                "message": "A module reaches the core only through the services the core exposes to modules, listed by name in the groups of this rule in .oxlintrc.json (exposing another one means adding it there); the rest of the core is its own, and shared helpers live in #lib/."
               },
               {
                 "group": ["#core/runtime.js", "../**/core/runtime.js"],

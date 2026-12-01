@@ -160,7 +160,7 @@ const CROSS_MODULE_ALLOWED = [
   'import parent from "../parent.js";',
   'import { truncate } from "#lib/text/markdown.js";',
   'import { truncate as t } from "../../../lib/text.js";',
-  'import config from "#core/services/config.service.js";',
+  'import config from "#core/config/services/config.service.js";',
   'vi.mock("#modules/probe/x.js");',
   'vi.mock("#lib/runtime/logger.js");',
   'type Own = typeof import("#modules/probe/cards.js");',

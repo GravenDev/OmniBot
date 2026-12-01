@@ -6,9 +6,9 @@ import type {
   MessageCreateOptions,
   SendableChannels,
 } from "discord.js";
-import configService from "#core/services/config.service.js";
-import mentionService from "#core/services/mention.service.js";
-import moduleService from "#core/services/module.service.js";
+import configService from "#core/config/services/config.service.js";
+import moduleService from "#core/guild-modules/services/module.service.js";
+import mentionService from "#core/pings/services/mention.service.js";
 import { isGuildSetupError } from "#lib/discord/errors.js";
 import { allMembers } from "#lib/discord/guild-members.js";
 import { celebrationMessage, postCard } from "#lib/images/post-card.js";
