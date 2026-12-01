@@ -1,4 +1,4 @@
-import { RESTJSONErrorCodes, type Client } from "discord.js";
+import { MessageFlags, RESTJSONErrorCodes, type Client } from "discord.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Module } from "#lib/module/module.js";
 import { discordRefusal } from "#lib/testing.js";
@@ -137,6 +137,9 @@ describe("postReport", () => {
       name: "server-stats.png",
     });
     expect(message.allowedMentions).toEqual({ parse: [] });
+    expect(send.mock.calls[0]![0]).toMatchObject({
+      flags: MessageFlags.SuppressNotifications,
+    });
   });
 
   it("compares the day with the days counted before it, skipping those without data", async () => {

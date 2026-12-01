@@ -1,5 +1,6 @@
 import {
   AttachmentBuilder,
+  MessageFlags,
   PermissionFlagsBits,
   type Client,
 } from "discord.js";
@@ -54,6 +55,8 @@ export async function postReport(
   const message = {
     content: report.content,
     allowedMentions: NO_MENTIONS,
+    // An automatic announcement, like the other modules' daily posts: no push.
+    flags: MessageFlags.SuppressNotifications,
   } as const;
   const posted = await postCard(
     logger,
