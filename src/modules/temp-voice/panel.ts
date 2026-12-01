@@ -8,9 +8,9 @@ import {
   StringSelectMenuBuilder,
   type VoiceBasedChannel,
 } from "discord.js";
+import { Colors } from "#lib/discord/colors.js";
 import { NO_MENTIONS } from "#lib/discord/mentions.js";
 import type { TFunction } from "#lib/text/i18n.js";
-import { Colors } from "#utils/colors.js";
 import { ACCESS_MODES, accessMode, type AccessMode } from "./access-mode.js";
 import type { TempChannel } from "./services/store.service.js";
 

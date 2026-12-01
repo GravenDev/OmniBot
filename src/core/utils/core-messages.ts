@@ -7,6 +7,7 @@ import {
 } from "discord.js";
 import { portalNames } from "#core/loaders/intent-guard.js";
 import type moduleService from "#core/services/module.service.js";
+import { Colors } from "#lib/discord/colors.js";
 import {
   ConfigType,
   formatConfigValue,
@@ -19,7 +20,6 @@ import {
 } from "#lib/module/config.js";
 import type { Module } from "#lib/module/module.js";
 import type { TFunction } from "#lib/text/i18n.js";
-import { Colors } from "#utils/colors.js";
 
 /**
  * Replaces the `/modules` panel while an administrator confirms disabling a

@@ -1,4 +1,4 @@
-import { Colors } from "#utils/colors.js";
+import { Colors } from "#lib/discord/colors.js";
 
 /** The module's accent: message containers and the live board. */
 export const ACCENT = 0x4a90e2;

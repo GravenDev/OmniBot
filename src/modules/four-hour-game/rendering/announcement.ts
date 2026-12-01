@@ -1,9 +1,9 @@
 import { EmbedBuilder, MessageFlags } from "discord.js";
+import { Colors } from "#lib/discord/colors.js";
 import { NO_MENTIONS } from "#lib/discord/mentions.js";
 import type { TFunction } from "#lib/text/i18n.js";
 import { formatRank } from "#modules/four-hour-game/formatting.js";
 import type { PlayerRank } from "#modules/four-hour-game/services/four-hour-game.service.js";
-import { Colors } from "#utils/colors.js";
 
 // Announcements credit the winner by name without pinging anyone.
 export const ANNOUNCEMENT_OPTIONS = {

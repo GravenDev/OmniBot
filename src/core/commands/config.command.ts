@@ -10,8 +10,8 @@ import { modules } from "#core/runtime.js";
 import configService from "#core/services/config.service.js";
 import moduleService from "#core/services/module.service.js";
 import { configurationMessage } from "#core/utils/core-messages.js";
+import { Colors } from "#lib/discord/colors.js";
 import { declareCommand } from "#lib/module/command.js";
-import { Colors } from "#utils/colors.js";
 
 export default declareCommand({
   data: new SlashCommandBuilder()

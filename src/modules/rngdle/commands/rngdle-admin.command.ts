@@ -8,6 +8,7 @@ import {
   TimestampStyles,
   type ChatInputCommandInteraction,
 } from "discord.js";
+import { Colors } from "#lib/discord/colors.js";
 import { NO_MENTIONS } from "#lib/discord/mentions.js";
 import { declareCommand } from "#lib/module/command.js";
 import type { ConfigProvider } from "#lib/module/config.js";
@@ -18,7 +19,6 @@ import store from "#modules/rngdle/services/store.service.js";
 import sync, {
   FullSyncCooldownError,
 } from "#modules/rngdle/services/sync.service.js";
-import { Colors } from "#utils/colors.js";
 
 const USERNAME_MAX_LENGTH = 64;
 

@@ -12,6 +12,7 @@ import {
 } from "discord.js";
 import configService from "#core/services/config.service.js";
 import { replyWithCoreT } from "#core/utils/core-config.js";
+import { Colors } from "#lib/discord/colors.js";
 import {
   ConfigType,
   ConfigValidator,
@@ -25,7 +26,6 @@ import { declareInteractionHandler } from "#lib/module/interaction.js";
 import type { Module } from "#lib/module/module.js";
 import type { Registry } from "#lib/module/registry.js";
 import type { TFunction } from "#lib/text/i18n.js";
-import { Colors } from "#utils/colors.js";
 import {
   getConfigEntry,
   refreshSourceConfigMessage,
