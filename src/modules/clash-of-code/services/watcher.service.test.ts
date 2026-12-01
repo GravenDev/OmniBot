@@ -218,6 +218,89 @@ describe("watch", () => {
     expect(mocks.fetchClashReport).toHaveBeenCalledTimes(1 + MAX_FAILURES);
   });
 
+  it("keeps a guild stopped when it is uninstalled while a link is checked", async () => {
+    let answer!: (value: ClashReport) => void;
+    mocks.fetchClashReport
+      .mockImplementationOnce(
+        () => new Promise<ClashReport>((resolve) => (answer = resolve))
+      )
+      .mockResolvedValue(report({ finished: false }));
+    const watching = watch();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(mocks.fetchClashReport).toHaveBeenCalledOnce();
+
+    watcher.stopGuild("guild-1");
+    answer(report({ finished: false }));
+    await watching;
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS * 3);
+
+    expect(mocks.fetchClashReport).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops polling a guild's games once the module is uninstalled there", async () => {
+    mocks.fetchClashReport.mockResolvedValue(report({ finished: false }));
+    await watch();
+
+    watcher.stopGuild("guild-1");
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS * 3);
+
+    expect(mocks.fetchClashReport).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not re-arm a poll that was waiting on CodinGame during the uninstall", async () => {
+    let answer!: (value: ClashReport) => void;
+    mocks.fetchClashReport
+      .mockResolvedValueOnce(report({ finished: false }))
+      .mockImplementationOnce(
+        () => new Promise<ClashReport>((resolve) => (answer = resolve))
+      )
+      .mockResolvedValue(report({ finished: false }));
+    await watch();
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS);
+
+    watcher.stopGuild("guild-1");
+    answer(report({ finished: false }));
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS * 3);
+
+    expect(mocks.fetchClashReport).toHaveBeenCalledTimes(2);
+  });
+
+  it("stops a game re-armed by a resume that read the guild list before the uninstall", async () => {
+    mocks.fetchClashReport.mockResolvedValue(report({ finished: false }));
+    mocks.store.watchedGames.mockResolvedValue([
+      {
+        guildId: "guild-1",
+        handle: HANDLE,
+        channelId: "channel-1",
+        messageId: "msg-1",
+        watchUntil: new Date(Date.now() + POLL_INTERVAL_MS * 100),
+      },
+    ]);
+    let listed!: (ids: string[]) => void;
+    mocks.activatedGuildIds.mockReturnValueOnce(
+      new Promise<string[]>((resolve) => (listed = resolve))
+    );
+    const resuming = watcher.resume();
+
+    watcher.stopGuild("guild-1");
+    mocks.activated.mockReturnValue(false);
+    listed(["guild-1"]);
+    await resuming;
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS * 3);
+
+    expect(mocks.fetchClashReport).not.toHaveBeenCalled();
+  });
+
+  it("follows the guild's new games after a reinstall", async () => {
+    mocks.fetchClashReport.mockResolvedValue(report({ finished: false }));
+    watcher.stopGuild("guild-1");
+
+    await watch();
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS);
+
+    expect(mocks.fetchClashReport).toHaveBeenCalledTimes(2);
+  });
+
   it("stops watching a game that outlasts the watch", async () => {
     mocks.fetchClashReport.mockResolvedValue(report({ finished: false }));
     await watch();

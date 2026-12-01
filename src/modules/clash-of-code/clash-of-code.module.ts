@@ -45,6 +45,7 @@ const clashOfCodeModule = defineModule({
   },
 
   onUninstall(_client, guild) {
+    watcher.stopGuild(guild.id);
     logger.info(`Module uninstalled | guildId = ${guild.id}`);
   },
 
