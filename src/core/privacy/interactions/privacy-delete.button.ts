@@ -1,6 +1,6 @@
 import mentionService from "#core/pings/services/mention.service.js";
 import { PRIVACY_DELETE_ID } from "#core/privacy/commands/privacy.command.js";
-import { modules, unavailableModules } from "#core/runtime.js";
+import { everyModule } from "#core/runtime.js";
 import { declareInteractionHandler } from "#lib/module/interaction.js";
 import { loggerMaker } from "#lib/runtime/logger.js";
 
@@ -15,11 +15,10 @@ export async function deleteMemberData(
       moduleId: "core",
       run: () => mentionService.setMentionable(guildId, userId, true),
     },
-    ...[...modules, ...unavailableModules.map(({ module }) => module)].flatMap(
-      ({ id, deleteMemberData }) =>
-        deleteMemberData
-          ? [{ moduleId: id, run: () => deleteMemberData(guildId, userId) }]
-          : []
+    ...everyModule().flatMap(({ id, deleteMemberData }) =>
+      deleteMemberData
+        ? [{ moduleId: id, run: () => deleteMemberData(guildId, userId) }]
+        : []
     ),
   ];
   const results = await Promise.allSettled(deletions.map(({ run }) => run()));
