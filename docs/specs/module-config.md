@@ -86,7 +86,7 @@ async execute(interaction, config) {
 Typage des valeurs : un champ **avec** `defaultValue` est toujours présent ; un
 champ **sans** défaut peut être `undefined` (jamais défini). `null` est réservé à
 une valeur effacée intentionnellement. Voir `ConfigEntryValue` dans
-`src/lib/config.ts`.
+`src/lib/module/config.ts`.
 
 ### Type `ENUM` (choix fixe)
 
@@ -208,7 +208,7 @@ s'affiche `—`.
 
 ## Validation
 
-`ConfigValidator` (dans `src/lib/config.ts`) fournit un prédicat par type, exposé
+`ConfigValidator` (dans `src/lib/module/config.ts`) fournit un prédicat par type, exposé
 via `ConfigTypeHandler.validate(value)` :
 
 - `NUMBER` : chaîne convertible en nombre fini ;

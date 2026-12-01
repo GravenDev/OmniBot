@@ -4,9 +4,9 @@ import {
   TextDisplayBuilder,
   type AttachmentBuilder,
 } from "discord.js";
-import { isDiscordApiError } from "./discord-errors.js";
-import { COMPONENTS_TEXT_LIMIT } from "./format.js";
-import type { Logger } from "./logger.js";
+import { isDiscordApiError } from "#lib/discord/errors.js";
+import type { Logger } from "#lib/runtime/logger.js";
+import { COMPONENTS_TEXT_LIMIT } from "#lib/text/format.js";
 
 /**
  * Draws a card and posts it. False when it could not be drawn or Discord

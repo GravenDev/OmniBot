@@ -7,7 +7,7 @@ const actions = vi.hoisted(() => ({
   withChannel: vi.fn(),
 }));
 
-vi.mock("#lib/database.js", () => ({ default: {} }));
+vi.mock("#lib/runtime/database.js", () => ({ default: {} }));
 vi.mock("#modules/temp-voice/services/actions.service.js", () => ({
   default: actions,
 }));

@@ -1,6 +1,6 @@
 import type { Message } from "discord.js";
-import { declareEventListener } from "#lib/listener.js";
-import { loggerMaker } from "#lib/logger.js";
+import { declareEventListener } from "#lib/module/listener.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import type { ClashOfCodeConfigSchema } from "#modules/clash-of-code/clash-of-code.config.js";
 import { parseClashLinks } from "#modules/clash-of-code/links.js";
 import watcher from "#modules/clash-of-code/services/watcher.service.js";

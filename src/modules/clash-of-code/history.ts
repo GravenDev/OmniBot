@@ -1,4 +1,4 @@
-import type { SearchMessage } from "#lib/discord-polyfills/guild-message-search.js";
+import type { SearchMessage } from "#lib/discord/polyfills/guild-message-search.js";
 import { parseClashLinks } from "./links.js";
 
 export interface LinkedClash {

@@ -1,8 +1,8 @@
-import { formatInteger, formatPercentage } from "#lib/format.js";
-import type { TFunction } from "#lib/i18n.js";
-import { PALETTE } from "#lib/imaging.js";
-import type { Player } from "#lib/players.js";
-import { TREND_COLORS } from "#lib/stat-card.js";
+import type { Player } from "#lib/discord/players.js";
+import { PALETTE } from "#lib/images/imaging.js";
+import { TREND_COLORS } from "#lib/images/stat-card.js";
+import { formatInteger, formatPercentage } from "#lib/text/format.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import type { RollBadges } from "./parsing/roll-badges.js";
 import type { Placement, SharedRoll } from "./parsing/share.js";
 import type {

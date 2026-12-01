@@ -11,10 +11,10 @@ import { modules } from "#core/runtime.js";
 import configService from "#core/services/config.service.js";
 import moduleService from "#core/services/module.service.js";
 import { guildWelcomeMessage } from "#core/utils/core-messages.js";
-import { apiErrorCode, isApiError } from "#lib/discord-errors.js";
-import { createT, type TFunction } from "#lib/i18n.js";
-import { declareEventListener } from "#lib/listener.js";
-import { loggerMaker } from "#lib/logger.js";
+import { apiErrorCode, isApiError } from "#lib/discord/errors.js";
+import { declareEventListener } from "#lib/module/listener.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
+import { createT, type TFunction } from "#lib/text/i18n.js";
 
 const logger = loggerMaker("guild");
 

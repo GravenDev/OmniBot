@@ -1,5 +1,5 @@
-import type { ConfigProvider } from "#lib/config.js";
-import { declareService, type Service } from "#lib/service.js";
+import type { ConfigProvider } from "#lib/module/config.js";
+import { declareService, type Service } from "#lib/module/service.js";
 import type { BirthdayConfigSchema } from "#modules/birthday/birthday.config.js";
 import { logFailure } from "#modules/birthday/failures.js";
 

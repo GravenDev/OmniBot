@@ -30,10 +30,10 @@ import { botHealth, databaseProbe } from "#core/monitoring/health.js";
 import { startHeartbeat } from "#core/monitoring/heartbeat.js";
 import { uptimeKumaReporter } from "#core/monitoring/uptime-kuma.js";
 import { setRuntime } from "#core/runtime.js";
-import prisma, { Prisma } from "#lib/database.js";
-import { isDevMode, uptimeKumaPushUrl } from "#lib/env.js";
-import { initI18n } from "#lib/i18n.js";
-import logger from "#lib/logger.js";
+import prisma, { Prisma } from "#lib/runtime/database.js";
+import { isDevMode, uptimeKumaPushUrl } from "#lib/runtime/env.js";
+import logger from "#lib/runtime/logger.js";
+import { initI18n } from "#lib/text/i18n.js";
 import sql = Prisma.sql;
 
 try {

@@ -72,7 +72,7 @@ Légende statut : [ ] à faire · [x] fait
 
 ### [ ] #6 — Littéral `"development"` dupliqué
 
-- **Fichiers :** `bootstrap/validate-env-vars.mjs` et `src/lib/env.ts`
+- **Fichiers :** `bootstrap/validate-env-vars.mjs` et `src/lib/runtime/env.ts`
   (`isDevMode`)
 - **Problème :** la définition du mode dev (`NODE_ENV === "development"`) existe à
   deux endroits ; le `.mjs` bootstrap ne peut pas importer le `.ts` facilement.

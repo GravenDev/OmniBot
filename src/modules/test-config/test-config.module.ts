@@ -3,9 +3,9 @@ import {
   ConfigType,
   type ChannelRecord,
   type ChannelRecordSource,
-} from "#lib/config.js";
-import logger from "#lib/logger.js";
-import { defineModule } from "#lib/module.js";
+} from "#lib/module/config.js";
+import { defineModule } from "#lib/module/module.js";
+import logger from "#lib/runtime/logger.js";
 
 const records = new Map<string, Map<string, ChannelRecord>>();
 

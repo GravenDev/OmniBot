@@ -4,9 +4,9 @@ import {
   PermissionFlagsBits,
   SlashCommandBuilder,
 } from "discord.js";
-import { declareCommand } from "#lib/command.js";
-import { loggerMaker } from "#lib/logger.js";
-import { NO_MENTIONS } from "#lib/mentions.js";
+import { NO_MENTIONS } from "#lib/discord/mentions.js";
+import { declareCommand } from "#lib/module/command.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import type { BirthdayConfigSchema } from "#modules/birthday/birthday.config.js";
 import birthdayService from "#modules/birthday/services/birthday.service.js";
 import roleService from "#modules/birthday/services/role.service.js";

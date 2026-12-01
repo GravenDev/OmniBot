@@ -1,5 +1,5 @@
 import { GatewayIntentBits, Partials } from "discord.js";
-import { defineModule } from "#lib/module.js";
+import { defineModule } from "#lib/module/module.js";
 import messageDeleteBulkListener from "./listeners/message-delete-bulk.listener.js";
 import messageDeleteListener from "./listeners/message-delete.listener.js";
 import messageUpdateListener from "./listeners/message-update.listener.js";

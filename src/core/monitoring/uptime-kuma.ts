@@ -1,4 +1,4 @@
-import { loggerMaker } from "#lib/logger.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import type { Health, Reporter } from "./heartbeat.js";
 
 const logger = loggerMaker("monitoring");

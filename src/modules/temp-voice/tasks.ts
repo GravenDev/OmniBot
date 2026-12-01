@@ -1,9 +1,9 @@
 import configService from "#core/services/config.service.js";
 import moduleService from "#core/services/module.service.js";
-import { forEachGuild } from "#lib/guild-loop.js";
-import { loggerMaker } from "#lib/logger.js";
-import type { Module } from "#lib/module.js";
-import { declareTask } from "#lib/task.js";
+import type { Module } from "#lib/module/module.js";
+import { declareTask } from "#lib/module/task.js";
+import { forEachGuild } from "#lib/runtime/guild-loop.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import lifecycle from "./services/lifecycle.service.js";
 import store from "./services/store.service.js";
 import type { TempVoiceConfigSchema } from "./temp-voice.config.js";

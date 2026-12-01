@@ -63,7 +63,7 @@ This means adding a new module is as simple as creating a folder with a `*.modul
 
 ## Registry & Declared Pattern
 
-Each module has its own **Registry** instance (`src/lib/registry.ts`) that collects three kinds of artifacts:
+Each module has its own **Registry** instance (`src/lib/module/registry.ts`) that collects three kinds of artifacts:
 
 - `commands: Declared<Command>[]`
 - `listeners: Declared<EventListener>[]`
@@ -86,7 +86,7 @@ export enum DeclarationType {
 
 ## Centralized Interaction Dispatch
 
-A single `interactionCreate` listener (`src/core/listeners/interaction-create.listener.ts`) handles all user interactions. It only routes each interaction by type to its handler in `src/core/listeners/interaction-create/` (`commands.ts`, `autocomplete.ts`, `components.ts`), which chain the shared steps: `routing.ts` (find the target), `gates.ts` (module activation), `access.ts` (who may use it), and answer through `replyEphemeral` (`src/lib/reply.ts`, ephemeral answers).
+A single `interactionCreate` listener (`src/core/listeners/interaction-create.listener.ts`) handles all user interactions. It only routes each interaction by type to its handler in `src/core/listeners/interaction-create/` (`commands.ts`, `autocomplete.ts`, `components.ts`), which chain the shared steps: `routing.ts` (find the target), `gates.ts` (module activation), `access.ts` (who may use it), and answer through `replyEphemeral` (`src/lib/discord/reply.ts`, ephemeral answers).
 
 ```
 interactionCreate

@@ -1,8 +1,8 @@
 import type { GuildMember, Message } from "discord.js";
-import type { ConfigProvider } from "#lib/config.js";
-import { loggerMaker } from "#lib/logger.js";
-import { fetchMember, isBanned } from "#lib/moderation.js";
-import { declareService, type Service } from "#lib/service.js";
+import { fetchMember, isBanned } from "#lib/discord/moderation.js";
+import type { ConfigProvider } from "#lib/module/config.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import type { HoneypotConfigSchema } from "#modules/honeypot/honeypot.config.js";
 import {
   isExempt,

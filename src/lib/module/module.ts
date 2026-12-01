@@ -4,9 +4,9 @@ import {
   type Guild,
   type Partials,
 } from "discord.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import type { ConfigSchema } from "./config.js";
 import { DeclarationType, type Declared } from "./declared.js";
-import type { TFunction } from "./i18n.js";
 import { Registry } from "./registry.js";
 import type { ScheduledTask } from "./task.js";
 import type { Version } from "./version.js";

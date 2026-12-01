@@ -1,4 +1,4 @@
-import { declareService, type Service } from "#lib/service.js";
+import { declareService, type Service } from "#lib/module/service.js";
 
 const RENAME_WINDOW_MS = 10 * 60_000;
 const RENAMES_PER_WINDOW = 2;

@@ -17,8 +17,8 @@ The starboard follows it: `eligibility.ts` (which messages may reach the board),
 ```typescript
 // src/modules/greeter/services/user.service.ts
 
-import prisma from "#lib/database.js";
-import { declareService, type Service } from "#lib/service.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import prisma from "#lib/runtime/database.js";
 
 class UserService implements Service {
   async createUser(userId: string, username: string) {

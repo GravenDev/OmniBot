@@ -1,8 +1,8 @@
 import type { Client } from "discord.js";
-import prisma from "#lib/database.js";
-import { loggerMaker } from "#lib/logger.js";
-import { sweepStoredMembers } from "#lib/member-presence.js";
-import { declareService, type Service } from "#lib/service.js";
+import { sweepStoredMembers } from "#lib/discord/member-presence.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import prisma from "#lib/runtime/database.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import birthdayService from "./birthday.service.js";
 
 const logger = loggerMaker("birthday");

@@ -6,10 +6,10 @@ import {
   SlashCommandBuilder,
   type ChatInputCommandInteraction,
 } from "discord.js";
-import { declareCommand } from "#lib/command.js";
-import type { ConfigProvider } from "#lib/config.js";
-import { loggerMaker } from "#lib/logger.js";
-import { NO_MENTIONS } from "#lib/mentions.js";
+import { NO_MENTIONS } from "#lib/discord/mentions.js";
+import { declareCommand } from "#lib/module/command.js";
+import type { ConfigProvider } from "#lib/module/config.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import { CLASH_MODES, isClashMode } from "#modules/clash-of-code/api.js";
 import type { ClashOfCodeConfigSchema } from "#modules/clash-of-code/clash-of-code.config.js";
 import { leaderboardMessage } from "#modules/clash-of-code/interactions/leaderboard-page.button.js";

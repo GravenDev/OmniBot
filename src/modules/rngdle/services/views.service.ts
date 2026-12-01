@@ -1,10 +1,10 @@
 import type { Image } from "@napi-rs/canvas";
 import type { Client, Guild } from "discord.js";
-import type { TFunction } from "#lib/i18n.js";
-import { fetchImage } from "#lib/imaging.js";
-import { resolvePlayers } from "#lib/players.js";
-import { RevisionCache } from "#lib/revision-cache.js";
-import { declareService, type Service } from "#lib/service.js";
+import { resolvePlayers } from "#lib/discord/players.js";
+import { fetchImage } from "#lib/images/imaging.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import { RevisionCache } from "#lib/runtime/revision-cache.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import { DAY_MS, utcDayNumber } from "#modules/rngdle/days.js";
 import {
   monthsBetween,

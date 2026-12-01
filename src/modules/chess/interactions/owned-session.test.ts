@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NO_MENTIONS_REPLY } from "#lib/mentions.js";
+import { NO_MENTIONS_REPLY } from "#lib/discord/mentions.js";
 import type { ChessSession } from "#modules/chess/types.js";
 
 const mocks = vi.hoisted(() => ({
@@ -8,7 +8,9 @@ const mocks = vi.hoisted(() => ({
   stop: vi.fn(),
 }));
 
-vi.mock("#lib/reply.js", () => ({ replyEphemeral: mocks.replyEphemeral }));
+vi.mock("#lib/discord/reply.js", () => ({
+  replyEphemeral: mocks.replyEphemeral,
+}));
 vi.mock("#modules/chess/services/session.service.js", () => ({
   default: { get: mocks.get },
 }));

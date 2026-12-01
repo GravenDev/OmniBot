@@ -14,8 +14,8 @@ const release = vi.hoisted(() => vi.fn());
 const createSession = vi.hoisted(() => vi.fn());
 const missingNames = vi.hoisted(() => vi.fn());
 
-vi.mock("#lib/reply.js", () => ({ replyEphemeral }));
-vi.mock("#lib/permissions.js", () => ({
+vi.mock("#lib/discord/reply.js", () => ({ replyEphemeral }));
+vi.mock("#lib/discord/permissions.js", () => ({
   missingBotPermissionNames: missingNames,
 }));
 vi.mock("#modules/chess/services/sites.service.js", () => ({

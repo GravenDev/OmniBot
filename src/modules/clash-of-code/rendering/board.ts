@@ -1,6 +1,6 @@
 import type { Image } from "@napi-rs/canvas";
-import { loadMedals } from "#lib/imaging.js";
-import { PANEL_PADDING, renderStatCard } from "#lib/stat-card.js";
+import { loadMedals } from "#lib/images/imaging.js";
+import { PANEL_PADDING, renderStatCard } from "#lib/images/stat-card.js";
 import {
   drawCellText,
   drawTable,
@@ -8,7 +8,7 @@ import {
   tableHeight,
   type RankedPlayer,
   type TableColumn,
-} from "#lib/table.js";
+} from "#lib/images/table.js";
 import { ACCENT } from "./theme.js";
 
 const WIDTH = 800;

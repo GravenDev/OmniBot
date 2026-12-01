@@ -1,6 +1,6 @@
 import type { Guild } from "discord.js";
-import { loadAllMembers } from "#lib/guild-members.js";
-import { declareService, type Service } from "#lib/service.js";
+import { loadAllMembers } from "#lib/discord/guild-members.js";
+import { declareService, type Service } from "#lib/module/service.js";
 import {
   cachedGroup,
   membersCacheComplete,

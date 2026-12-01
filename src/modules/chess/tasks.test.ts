@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   ensureRatingEmojis: vi.fn(async () => true),
 }));
 
-vi.mock("#lib/task.js", () => ({ declareTask: mocks.declareTask }));
+vi.mock("#lib/module/task.js", () => ({ declareTask: mocks.declareTask }));
 vi.mock("#modules/chess/services/rating-emojis.service.js", () => ({
   default: { ensure: mocks.ensureRatingEmojis },
 }));

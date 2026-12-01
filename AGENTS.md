@@ -61,69 +61,69 @@ The docs are also published as a VitePress site (sources in `docs/site/`) — ru
 - A module's scheduled tasks go in its `tasks.ts`, at its root; purges of stored data are returned by the module's `maintenanceTasks`, not registered from `onLoad` ([docs/site/en/guide/tasks.md](docs/site/en/guide/tasks.md)).
 - A service (`services/<name>.service.ts`, a class declared with `declareService`) is code that holds state or dependencies (database, Discord, an external API). Pure functions are not services: plain exported functions in a file at the module's root named after their job (`rules.ts`), grouped in a folder named after their role once there are many (like `rendering/`), with no `domain/` folder nor layers; a file mixing both gets split ([docs/site/en/guide/services.md](docs/site/en/guide/services.md)). Most existing modules predate this rule: apply it to new code and to a module a change reworks, not as renames or splits inside an unrelated fix.
 - Run `pnpm prisma:generate` before building after any schema change.
-- Fetch a whole guild's members with `allMembers(guild)` (or `loadAllMembers(guild)` to only fill the cache) from `#lib/guild-members.js`, never `guild.members.fetch()` or a direct API call: Discord rate limits those requests per guild, and the helper shares one between modules. The `omnibot/no-whole-guild-member-fetch` lint rule (`lint/omnibot.js`) enforces it across `src/`.
-- Reach Discord through discord.js's methods. A call to Discord's REST API (`client.rest` with `Routes`) for what discord.js does not implement yet goes in `src/lib/discord-polyfills/`, one file per feature, with a test that fails once discord.js ships it, so the polyfill gets deleted then. The `omnibot/discord-rest-in-polyfills` lint rule (`lint/omnibot.js`) rejects such a call, a route or a Discord API URL anywhere else in `src/`; only the core loaders (command registration, the intent check before login) and tests are exempt.
-- Recognise a Discord API error with `isDiscordApiError(err)`, `isApiError(err, …codes)` or `apiErrorCode(err)` from `#lib/discord-errors.js`, and name codes with `RESTJSONErrorCodes`: never `instanceof DiscordAPIError` nor a number written by hand. Silence mentions with `NO_MENTIONS` / `NO_MENTIONS_REPLY` from `#lib/mentions.js`. The `omnibot/discord-error-codes` and `omnibot/shared-no-mentions` lint rules enforce both.
+- Fetch a whole guild's members with `allMembers(guild)` (or `loadAllMembers(guild)` to only fill the cache) from `#lib/discord/guild-members.js`, never `guild.members.fetch()` or a direct API call: Discord rate limits those requests per guild, and the helper shares one between modules. The `omnibot/no-whole-guild-member-fetch` lint rule (`lint/omnibot.js`) enforces it across `src/`.
+- Reach Discord through discord.js's methods. A call to Discord's REST API (`client.rest` with `Routes`) for what discord.js does not implement yet goes in `src/lib/discord/polyfills/`, one file per feature, with a test that fails once discord.js ships it, so the polyfill gets deleted then. The `omnibot/discord-rest-in-polyfills` lint rule (`lint/omnibot.js`) rejects such a call, a route or a Discord API URL anywhere else in `src/`; only the core loaders (command registration, the intent check before login) and tests are exempt.
+- Recognise a Discord API error with `isDiscordApiError(err)`, `isApiError(err, …codes)` or `apiErrorCode(err)` from `#lib/discord/errors.js`, and name codes with `RESTJSONErrorCodes`: never `instanceof DiscordAPIError` nor a number written by hand. Silence mentions with `NO_MENTIONS` / `NO_MENTIONS_REPLY` from `#lib/discord/mentions.js`. The `omnibot/discord-error-codes` and `omnibot/shared-no-mentions` lint rules enforce both.
 - Before writing a function, look for one that already does the job, or would with a small change (a parameter, a move to `src/lib/`), and extend it rather than writing a second one: a function copied into a module drifts from the original, and the next fix lands in one copy only. Start with the Shared helpers table below, search the other modules by what the function does, and run `pnpm find-similar <file>` on the file you changed. Claude Code runs it after every Write and Edit (`.claude/settings.json`) and asks, for a new function with look-alikes, to reuse one or say why none fits. `pnpm copy-check` refuses lines copied from another module, in the pre-commit hook and in CI; a copy kept on purpose takes a `// copy-check: allow — <reason>` comment.
 - An `await` inside a loop over a collection with no fixed bound (guilds, members, messages, database rows) gets a one-line comment saying why it runs in sequence: message order, a per-key queue, a Discord rate limit, a transaction, shared state. Without such a reason, run the iterations together (`Promise.allSettled`, keeping each failure apart). A database lookup per item becomes one query (`findMany` with `in`), whatever the loop does next. SonarCloud's S9382 is off (`sonar-project.properties`): its fix, `Promise.all`, breaks most of the loops it flags here.
 - A module reaches the core through `#core/services/` only: the loaders, listeners, utils and `#core/runtime.js` are the core's own (a module gets the client from what calls it: `run(client)`, `onLoad(client)`, `guild.client`), and a helper modules share goes in `src/lib/`. `no-restricted-imports` in `.oxlintrc.json` refuses any other `#core/…` import in `src/modules/`, dynamic `import()` included, tests included (they may also read `#core/i18n/`); `lint/core-boundary.test.ts` checks it. A module never imports another module (`omnibot/no-cross-module-import`, `vi.mock` included): what two modules need goes in `src/lib/`, which in turn imports neither `#core/…` nor `#modules/…` (its tests may read `#core/i18n/`).
-- Import across directories with `#…` subpath imports (e.g. `#lib/config.js`, `#core/…`, `#modules/<module>/…`), never a relative path to a parent (`../…`), which `no-restricted-imports` refuses in `src/` and `omnibot/no-parent-mock-path` in `vi.mock` and its kin; keep same-directory imports relative (`./x.js`). Always keep the `.js` extension (NodeNext). Scripts in `scripts/`, which node runs without a build, import their siblings with `.ts`.
+- Import across directories with `#…` subpath imports (e.g. `#lib/module/config.js`, `#core/…`, `#modules/<module>/…`), never a relative path to a parent (`../…`), which `no-restricted-imports` refuses in `src/` and `omnibot/no-parent-mock-path` in `vi.mock` and its kin; keep same-directory imports relative (`./x.js`). Always keep the `.js` extension (NodeNext). Scripts in `scripts/`, which node runs without a build, import their siblings with `.ts`.
 
 ## Shared helpers
 
 Shared code lives in `src/lib/` (imported as `#lib/…`), plus `src/core/utils/` for the core's own and `src/utils/colors.ts` for the palette. One line per file, so the right helper is found before a copy is written; `src/lib/agents-index.test.ts` fails when a file of `src/lib/` is missing here.
 
-| Import                     | What it gives                                                                                                          |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `#lib/avatars.js`          | `firstAvatars`: the first few members' avatars a picture draws, null for the others                                    |
-| `#lib/calendar.js`         | guild-local days and times: `localTime`, `dayKey`, `dueDay`, `upcoming`, `formatDate`, `addDays`, `anniversaryYears`   |
-| `#lib/celebration-card.js` | the festive card of birthday and seniority, confetti included                                                          |
-| `#lib/channel-audience.js` | channels and categories a config excludes: `isExcluded`, `excludedIdsOf`, `isNsfw`                                     |
-| `#lib/command.js`          | `declareCommand` for slash commands                                                                                    |
-| `#lib/concurrency.js`      | `eachLimited`: run a task on each item, a few at once                                                                  |
-| `#lib/confetti-3d.js`      | animated 3D confetti over a card                                                                                       |
-| `#lib/config.js`           | config types, emoji resolution, channel records (`ChannelRecord…`), `formatConfigValue`                                |
-| `#lib/database.js`         | the Prisma client (default export `prisma`) and the `Prisma` namespace                                                 |
-| `#lib/deadline.js`         | `withDeadline`: wait for a promise at most so long                                                                     |
-| `#lib/declared.js`         | the `Declared` type behind every `declare…`                                                                            |
-| `#lib/discord-errors.js`   | `isDiscordApiError`, `isApiError`, `apiErrorCode`, `isGuildSetupError`                                                 |
-| `#lib/discord-polyfills/`  | REST calls discord.js lacks, one file per feature                                                                      |
-| `#lib/duration.js`         | `parseDuration`, `formatDuration`                                                                                      |
-| `#lib/emoji-shortcodes.js` | `:name:` shortcodes to emojis                                                                                          |
-| `#lib/env.js`              | `isDevMode`, `devGuildId`, `uptimeKumaPushUrl`                                                                         |
-| `#lib/format.js`           | numbers and previews: `formatInteger`, `formatPercentage`, `preview`, `describeLines`, `COMPONENTS_TEXT_LIMIT`         |
-| `#lib/guild-members.js`    | `allMembers`, `loadAllMembers`: a whole guild's members, shared between modules                                        |
-| `#lib/guild-loop.js`       | `forEachGuild`, `presentGuilds`: a task over a list of guilds (a module's activated ones), skipping those the bot left |
-| `#lib/hidden-text.js`      | `stripHiddenText`: drop code and spoilers before reading links                                                         |
-| `#lib/http.js`             | `fetchWithRetry` (429 and 5xx retried after `Retry-After`), `retryAfterMs`, `USER_AGENT` for other sites               |
-| `#lib/i18n.js`             | `createT`, `TFunction`                                                                                                 |
-| `#lib/imaging.js`          | canvas basics: fonts, palette, avatars, portraits, centred text                                                        |
-| `#lib/interaction.js`      | `declareInteractionHandler` for buttons, menus and modals, with who may use them                                       |
-| `#lib/keyed-queue.js`      | `KeyedQueue`: run tasks one at a time per key                                                                          |
-| `#lib/listener.js`         | `declareEventListener`, `removeOnChannelDelete`: forget a module's records of a deleted channel                        |
-| `#lib/log-throttle.js`     | `LogThrottle`: the same warning once, then at debug level                                                              |
-| `#lib/logger.js`           | `loggerMaker(name)`, the shared pino logger                                                                            |
-| `#lib/member-presence.js`  | `sweepStoredMembers`, `memberPresence`: stored members checked against who is still on a guild                         |
-| `#lib/mentions.js`         | `NO_MENTIONS`, `NO_MENTIONS_REPLY`                                                                                     |
-| `#lib/message-content.js`  | what a Components V2 message reads and shows: `componentsText`, `componentsMedia`                                      |
-| `#lib/moderation.js`       | `fetchMember` (null when gone), `isBanned`                                                                             |
-| `#lib/module.js`           | `defineModule`                                                                                                         |
-| `#lib/pagination.js`       | `pageRow`: previous / next buttons                                                                                     |
-| `#lib/permissions.js`      | `missingBotPermissions`, `missingBotPermissionNames` (named for a refusal), `canReplyWithFile`                         |
-| `#lib/players.js`          | `resolvePlayers`: member names and avatars for leaderboards                                                            |
-| `#lib/post-card.js`        | `postCard` (image, text if refused), `celebrationMessage`                                                              |
-| `#lib/preview.js`          | sample images for `pnpm render-preview`                                                                                |
-| `#lib/registry.js`         | a module's declarations                                                                                                |
-| `#lib/reply.js`            | `replyEphemeral`: answer only the member, by reply or follow-up                                                        |
-| `#lib/reported-message.js` | a message quoted elsewhere (message-quote, starboard): `reportedMessage`, `repliedTo`, `sendWithMediaFallback`         |
-| `#lib/revision-cache.js`   | `RevisionCache`, `RevisionCounter`: caches invalidated by key                                                          |
-| `#lib/service.js`          | `declareService`                                                                                                       |
-| `#lib/stat-card.js`        | stat cards: panels, trends, fitted text                                                                                |
-| `#lib/table.js`            | leaderboard tables drawn on a canvas                                                                                   |
-| `#lib/task.js`             | `declareTask` for scheduled tasks                                                                                      |
-| `#lib/testing.js`          | test fakes: guilds, channels, messages, config, silenced logs                                                          |
-| `#lib/text.js`             | `truncate`, `quoteEachLine` (Markdown quote), `stripLineMarkup` (headings, small text, quotes)                         |
-| `#lib/version.js`          | the `Version` type                                                                                                     |
+| Import                             | What it gives                                                                                                          |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `#lib/images/avatars.js`           | `firstAvatars`: the first few members' avatars a picture draws, null for the others                                    |
+| `#lib/time/calendar.js`            | guild-local days and times: `localTime`, `dayKey`, `dueDay`, `upcoming`, `formatDate`, `addDays`, `anniversaryYears`   |
+| `#lib/images/celebration-card.js`  | the festive card of birthday and seniority, confetti included                                                          |
+| `#lib/discord/channel-audience.js` | channels and categories a config excludes: `isExcluded`, `excludedIdsOf`, `isNsfw`                                     |
+| `#lib/module/command.js`           | `declareCommand` for slash commands                                                                                    |
+| `#lib/runtime/concurrency.js`      | `eachLimited`: run a task on each item, a few at once                                                                  |
+| `#lib/images/confetti-3d.js`       | animated 3D confetti over a card                                                                                       |
+| `#lib/module/config.js`            | config types, emoji resolution, channel records (`ChannelRecord…`), `formatConfigValue`                                |
+| `#lib/runtime/database.js`         | the Prisma client (default export `prisma`) and the `Prisma` namespace                                                 |
+| `#lib/time/deadline.js`            | `withDeadline`: wait for a promise at most so long                                                                     |
+| `#lib/module/declared.js`          | the `Declared` type behind every `declare…`                                                                            |
+| `#lib/discord/errors.js`           | `isDiscordApiError`, `isApiError`, `apiErrorCode`, `isGuildSetupError`                                                 |
+| `#lib/discord/polyfills/`          | REST calls discord.js lacks, one file per feature                                                                      |
+| `#lib/time/duration.js`            | `parseDuration`, `formatDuration`                                                                                      |
+| `#lib/text/emoji-shortcodes.js`    | `:name:` shortcodes to emojis                                                                                          |
+| `#lib/runtime/env.js`              | `isDevMode`, `devGuildId`, `uptimeKumaPushUrl`                                                                         |
+| `#lib/text/format.js`              | numbers and previews: `formatInteger`, `formatPercentage`, `preview`, `describeLines`, `COMPONENTS_TEXT_LIMIT`         |
+| `#lib/discord/guild-members.js`    | `allMembers`, `loadAllMembers`: a whole guild's members, shared between modules                                        |
+| `#lib/runtime/guild-loop.js`       | `forEachGuild`, `presentGuilds`: a task over a list of guilds (a module's activated ones), skipping those the bot left |
+| `#lib/text/hidden-text.js`         | `stripHiddenText`: drop code and spoilers before reading links                                                         |
+| `#lib/runtime/http.js`             | `fetchWithRetry` (429 and 5xx retried after `Retry-After`), `retryAfterMs`, `USER_AGENT` for other sites               |
+| `#lib/text/i18n.js`                | `createT`, `TFunction`                                                                                                 |
+| `#lib/images/imaging.js`           | canvas basics: fonts, palette, avatars, portraits, centred text                                                        |
+| `#lib/module/interaction.js`       | `declareInteractionHandler` for buttons, menus and modals, with who may use them                                       |
+| `#lib/runtime/keyed-queue.js`      | `KeyedQueue`: run tasks one at a time per key                                                                          |
+| `#lib/module/listener.js`          | `declareEventListener`, `removeOnChannelDelete`: forget a module's records of a deleted channel                        |
+| `#lib/runtime/log-throttle.js`     | `LogThrottle`: the same warning once, then at debug level                                                              |
+| `#lib/runtime/logger.js`           | `loggerMaker(name)`, the shared pino logger                                                                            |
+| `#lib/discord/member-presence.js`  | `sweepStoredMembers`, `memberPresence`: stored members checked against who is still on a guild                         |
+| `#lib/discord/mentions.js`         | `NO_MENTIONS`, `NO_MENTIONS_REPLY`                                                                                     |
+| `#lib/discord/message-content.js`  | what a Components V2 message reads and shows: `componentsText`, `componentsMedia`                                      |
+| `#lib/discord/moderation.js`       | `fetchMember` (null when gone), `isBanned`                                                                             |
+| `#lib/module/module.js`            | `defineModule`                                                                                                         |
+| `#lib/discord/pagination.js`       | `pageRow`: previous / next buttons                                                                                     |
+| `#lib/discord/permissions.js`      | `missingBotPermissions`, `missingBotPermissionNames` (named for a refusal), `canReplyWithFile`                         |
+| `#lib/discord/players.js`          | `resolvePlayers`: member names and avatars for leaderboards                                                            |
+| `#lib/images/post-card.js`         | `postCard` (image, text if refused), `celebrationMessage`                                                              |
+| `#lib/images/preview.js`           | sample images for `pnpm render-preview`                                                                                |
+| `#lib/module/registry.js`          | a module's declarations                                                                                                |
+| `#lib/discord/reply.js`            | `replyEphemeral`: answer only the member, by reply or follow-up                                                        |
+| `#lib/discord/reported-message.js` | a message quoted elsewhere (message-quote, starboard): `reportedMessage`, `repliedTo`, `sendWithMediaFallback`         |
+| `#lib/runtime/revision-cache.js`   | `RevisionCache`, `RevisionCounter`: caches invalidated by key                                                          |
+| `#lib/module/service.js`           | `declareService`                                                                                                       |
+| `#lib/images/stat-card.js`         | stat cards: panels, trends, fitted text                                                                                |
+| `#lib/images/table.js`             | leaderboard tables drawn on a canvas                                                                                   |
+| `#lib/module/task.js`              | `declareTask` for scheduled tasks                                                                                      |
+| `#lib/testing.js`                  | test fakes: guilds, channels, messages, config, silenced logs                                                          |
+| `#lib/text/markdown.js`            | `truncate`, `quoteEachLine` (Markdown quote), `stripLineMarkup` (headings, small text, quotes)                         |
+| `#lib/module/version.js`           | the `Version` type                                                                                                     |
 
 ## Commits
 

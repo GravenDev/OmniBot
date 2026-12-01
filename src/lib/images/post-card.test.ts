@@ -1,8 +1,8 @@
 import { AttachmentBuilder, DiscordAPIError, MessageFlags } from "discord.js";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { loggerMaker } from "./logger.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
+import { silenceLogs } from "#lib/testing.js";
 import { celebrationMessage, postCard } from "./post-card.js";
-import { silenceLogs } from "./testing.js";
 
 const logger = loggerMaker("test");
 const refused = new DiscordAPIError(

@@ -1,6 +1,6 @@
 import { MessageFlags, type EmbedBuilder, type Message } from "discord.js";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ConfigProvider } from "#lib/config.js";
+import type { ConfigProvider } from "#lib/module/config.js";
 import { initTestI18n, makeTestConfig, silenceLogs } from "#lib/testing.js";
 import {
   fourHourGameConfigSchema,

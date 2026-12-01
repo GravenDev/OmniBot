@@ -5,7 +5,7 @@ import {
   type Message,
   type PermissionsString,
 } from "discord.js";
-import type { TFunction } from "./i18n.js";
+import type { TFunction } from "#lib/text/i18n.js";
 
 // Whether the bot can reply to a message with a file: see the channel, post
 // in it (or in the thread), attach the file and read the message it replies

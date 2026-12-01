@@ -4,12 +4,15 @@ import {
   type PartialMessage,
   RESTJSONErrorCodes,
 } from "discord.js";
-import { type ConfigProvider, matchesEmoji } from "#lib/config.js";
-import { isApiError, isDiscordApiError } from "#lib/discord-errors.js";
-import { KeyedQueue } from "#lib/keyed-queue.js";
-import { loggerMaker } from "#lib/logger.js";
-import { repliedTo, sendWithMediaFallback } from "#lib/reported-message.js";
-import { declareService, type Service } from "#lib/service.js";
+import { isApiError, isDiscordApiError } from "#lib/discord/errors.js";
+import {
+  repliedTo,
+  sendWithMediaFallback,
+} from "#lib/discord/reported-message.js";
+import { type ConfigProvider, matchesEmoji } from "#lib/module/config.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import { KeyedQueue } from "#lib/runtime/keyed-queue.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import {
   type Ineligibility,
   ineligibility,

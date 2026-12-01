@@ -1,5 +1,5 @@
 import { GatewayIntentBits, Partials } from "discord.js";
-import { defineModule } from "#lib/module.js";
+import { defineModule } from "#lib/module/module.js";
 import serverStatsCommand from "./commands/server-stats.command.js";
 import memberAddListener from "./listeners/member-add.listener.js";
 import memberRemoveListener from "./listeners/member-remove.listener.js";

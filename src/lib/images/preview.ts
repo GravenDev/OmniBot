@@ -1,4 +1,9 @@
-import { addTranslations, createT, initI18n, type TFunction } from "./i18n.js";
+import {
+  addTranslations,
+  createT,
+  initI18n,
+  type TFunction,
+} from "#lib/text/i18n.js";
 
 /**
  * Named renderers of sample images, one per `*.preview.ts` file, drawn by

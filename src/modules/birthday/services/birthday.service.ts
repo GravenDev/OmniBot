@@ -1,7 +1,7 @@
-import type { DayOfYear } from "#lib/calendar.js";
-import prisma from "#lib/database.js";
-import type { TFunction } from "#lib/i18n.js";
-import { declareService, type Service } from "#lib/service.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import prisma from "#lib/runtime/database.js";
+import type { TFunction } from "#lib/text/i18n.js";
+import type { DayOfYear } from "#lib/time/calendar.js";
 import type { Milestone } from "#modules/birthday/paradox.js";
 
 export interface BirthdayEntry extends DayOfYear {

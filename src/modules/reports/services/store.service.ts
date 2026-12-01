@@ -1,5 +1,5 @@
-import prisma, { Prisma } from "#lib/database.js";
-import { declareService, type Service } from "#lib/service.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import prisma, { Prisma } from "#lib/runtime/database.js";
 
 export type ReportStatus = "open" | "resolved" | "dismissed" | "abusive";
 export type MessageState = "present" | "edited" | "deleted";

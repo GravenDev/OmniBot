@@ -9,7 +9,7 @@ const deleteMany = vi.hoisted(() => vi.fn(async () => ({ count: 0 })));
 const findUnique = vi.hoisted(() => vi.fn());
 const findMany = vi.hoisted(() => vi.fn());
 const count = vi.hoisted(() => vi.fn(async () => 2));
-vi.mock("#lib/database.js", () => ({
+vi.mock("#lib/runtime/database.js", () => ({
   default: {
     chessLiveGame: {
       upsert,

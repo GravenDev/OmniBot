@@ -2,10 +2,10 @@ import { type Client, type Guild, REST, Routes } from "discord.js";
 import coreModule from "#core/core.module.js";
 import moduleService from "#core/services/module.service.js";
 import { compareVersions } from "#core/utils/version-parser.js";
-import { devGuildId, isDevMode } from "#lib/env.js";
-import { loggerMaker } from "#lib/logger.js";
-import type { Module } from "#lib/module.js";
-import type { Version } from "#lib/version.js";
+import type { Module } from "#lib/module/module.js";
+import type { Version } from "#lib/module/version.js";
+import { devGuildId, isDevMode } from "#lib/runtime/env.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 
 const logger = loggerMaker("commands");
 

@@ -36,7 +36,7 @@ datasource db {
 }
 ```
 
-The schema holds no connection URL. The Prisma CLI reads `DATABASE_URL` through `prisma.config.ts` (which loads `.env` when there is one), and the bot connects through the node-postgres driver adapter in `src/lib/database.ts`.
+The schema holds no connection URL. The Prisma CLI reads `DATABASE_URL` through `prisma.config.ts` (which loads `.env` when there is one), and the bot connects through the node-postgres driver adapter in `src/lib/runtime/database.ts`.
 
 ## Adding a Model to Your Module
 
@@ -120,7 +120,7 @@ Stores all module configurations as a single JSON blob per guild. The `data` fie
 ## Using Prisma in Code
 
 ```typescript
-import prisma from "#lib/database.js";
+import prisma from "#lib/runtime/database.js";
 
 // Query examples
 const activations = await prisma.moduleActivation.findMany({
@@ -142,7 +142,7 @@ await prisma.moduleActivation.create({
 });
 ```
 
-The Prisma client is a singleton exported from `#lib/database.js`. It's initialized once at startup and goes through `@prisma/adapter-pg`, so the connection pool is node-postgres's (10 connections).
+The Prisma client is a singleton exported from `#lib/runtime/database.js`. It's initialized once at startup and goes through `@prisma/adapter-pg`, so the connection pool is node-postgres's (10 connections).
 
 ## Best Practices
 

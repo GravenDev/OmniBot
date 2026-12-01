@@ -3,10 +3,10 @@ import {
   type GuildTextBasedChannel,
   PermissionFlagsBits,
 } from "discord.js";
-import { excludedIdsOf, isExcluded } from "#lib/channel-audience.js";
-import type { ConfigProvider } from "#lib/config.js";
-import { LogThrottle } from "#lib/log-throttle.js";
-import { loggerMaker } from "#lib/logger.js";
+import { excludedIdsOf, isExcluded } from "#lib/discord/channel-audience.js";
+import type { ConfigProvider } from "#lib/module/config.js";
+import { LogThrottle } from "#lib/runtime/log-throttle.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import type { MessageLogConfigSchema } from "./message-log.config.js";
 
 const logger = loggerMaker("message-log");

@@ -151,7 +151,7 @@
     },
     {
       "files": [
-        "src/lib/discord-polyfills/**",
+        "src/lib/discord/polyfills/**",
         "src/core/loaders/**",
         "src/**/*.test.ts"
       ],
@@ -161,7 +161,7 @@
     },
     {
       "files": [
-        "src/lib/mentions.ts",
+        "src/lib/discord/mentions.ts",
         "src/**/*.test.ts",
         "src/modules/latex/**"
       ],
@@ -171,7 +171,7 @@
       }
     },
     {
-      "files": ["src/lib/guild-members.ts"],
+      "files": ["src/lib/discord/guild-members.ts"],
       "rules": {
         "omnibot/no-whole-guild-member-fetch": "off"
       }

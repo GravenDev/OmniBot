@@ -1,5 +1,5 @@
-import { formatInteger } from "#lib/format.js";
-import type { TFunction } from "#lib/i18n.js";
+import { formatInteger } from "#lib/text/format.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import { formatPercent } from "#modules/rngdle/scoring/score-table.js";
 import { RANKING_PRIOR } from "#modules/rngdle/scoring/stats.js";
 import type { ProfileLabels, ServerStatsLabels } from "./cards.js";

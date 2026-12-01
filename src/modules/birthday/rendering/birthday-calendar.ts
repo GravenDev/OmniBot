@@ -8,7 +8,7 @@ import {
   font,
   PALETTE,
   rgb,
-} from "#lib/imaging.js";
+} from "#lib/images/imaging.js";
 import {
   drawFittedText,
   drawText,
@@ -16,7 +16,7 @@ import {
   fitText,
   PANEL_RADIUS,
   strokePanel,
-} from "#lib/stat-card.js";
+} from "#lib/images/stat-card.js";
 import { ACCENT } from "./theme.js";
 
 const WIDTH = 1000;

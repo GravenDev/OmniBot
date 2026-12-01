@@ -1,8 +1,8 @@
 import { PRIVACY_DELETE_ID } from "#core/commands/privacy.command.js";
 import { modules, unavailableModules } from "#core/runtime.js";
 import mentionService from "#core/services/mention.service.js";
-import { declareInteractionHandler } from "#lib/interaction.js";
-import { loggerMaker } from "#lib/logger.js";
+import { declareInteractionHandler } from "#lib/module/interaction.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 
 const logger = loggerMaker("core");
 

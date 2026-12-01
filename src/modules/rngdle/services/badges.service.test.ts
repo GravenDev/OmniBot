@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("#lib/logger.js", () => {
+vi.mock("#lib/runtime/logger.js", () => {
   const logger = { warn: vi.fn() };
   return { loggerMaker: () => logger };
 });

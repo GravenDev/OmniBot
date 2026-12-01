@@ -1,5 +1,5 @@
-import type { Previews } from "#lib/preview.js";
-import { previewT } from "#lib/preview.js";
+import type { Previews } from "#lib/images/preview.js";
+import { previewT } from "#lib/images/preview.js";
 import fr from "#modules/birthday/i18n/fr.json" with { type: "json" };
 import type { BirthdayEntry } from "#modules/birthday/services/birthday.service.js";
 import {

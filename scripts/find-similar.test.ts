@@ -198,9 +198,13 @@ describe("similarTo", () => {
 
   it("finds a function of the same meaningful name elsewhere", () => {
     const target = info("addDays", "src/modules/a/x.ts");
-    const corpus = [...filler, target, info("addDays", "src/lib/calendar.ts")];
+    const corpus = [
+      ...filler,
+      target,
+      info("addDays", "src/lib/time/calendar.ts"),
+    ];
     expect(similarTo(target, corpus).map((c) => c.fn.file)).toEqual([
-      "src/lib/calendar.ts",
+      "src/lib/time/calendar.ts",
     ]);
   });
 
@@ -295,7 +299,7 @@ describe("hookReason", () => {
         fn,
         candidates: [
           {
-            fn: { ...info("addDays", "src/lib/calendar.ts"), line: 111 },
+            fn: { ...info("addDays", "src/lib/time/calendar.ts"), line: 111 },
             sharedWords: ["add", "day"],
             sharedCalls: [],
             score: 1,
@@ -305,7 +309,7 @@ describe("hookReason", () => {
     ]);
     expect(reason).toContain(
       "`addDays` (src/modules/a/x.ts:3) looks like existing code:\n" +
-        "  - addDays  src/lib/calendar.ts:111  name: add, day"
+        "  - addDays  src/lib/time/calendar.ts:111  name: add, day"
     );
     expect(reason).toMatch(/say in one sentence why none fits/);
   });
@@ -335,10 +339,10 @@ describe("hook", () => {
   function fixture(content: string) {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "find-similar-"));
     spawnSync("git", ["init", "-q"], { cwd: dir, env });
-    fs.mkdirSync(path.join(dir, "src/lib"), { recursive: true });
+    fs.mkdirSync(path.join(dir, "src/lib/time"), { recursive: true });
     fs.mkdirSync(path.join(dir, "src/modules/a"), { recursive: true });
     fs.writeFileSync(
-      path.join(dir, "src/lib/calendar.ts"),
+      path.join(dir, "src/lib/time/calendar.ts"),
       "export function addDays(day: string, n: number) {\n  return shift(day, n);\n}\n"
     );
     fs.writeFileSync(path.join(dir, "src/modules/a/x.ts"), content);
@@ -369,7 +373,7 @@ describe("hook", () => {
         },
         elsewhere
       );
-      expect(r.stdout).toContain("addDays  src/lib/calendar.ts:1");
+      expect(r.stdout).toContain("addDays  src/lib/time/calendar.ts:1");
     } finally {
       fs.rmSync(elsewhere, { recursive: true, force: true });
     }
@@ -387,16 +391,16 @@ describe("hook", () => {
       },
       dir
     );
-    expect(r.stdout).toContain("addDays  src/lib/calendar.ts:1");
+    expect(r.stdout).toContain("addDays  src/lib/time/calendar.ts:1");
   });
 
   it("blocks once per session with the candidates, then stays quiet", () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "find-similar-"));
     spawnSync("git", ["init", "-q"], { cwd: dir, env });
-    fs.mkdirSync(path.join(dir, "src/lib"), { recursive: true });
+    fs.mkdirSync(path.join(dir, "src/lib/time"), { recursive: true });
     fs.mkdirSync(path.join(dir, "src/modules/a"), { recursive: true });
     fs.writeFileSync(
-      path.join(dir, "src/lib/calendar.ts"),
+      path.join(dir, "src/lib/time/calendar.ts"),
       "export function addDays(day: string, n: number) {\n  return shift(day, n);\n}\n"
     );
     const content =
@@ -415,7 +419,7 @@ describe("hook", () => {
       reason: string;
     };
     expect(out.decision).toBe("block");
-    expect(out.reason).toContain("addDays  src/lib/calendar.ts:1");
+    expect(out.reason).toContain("addDays  src/lib/time/calendar.ts:1");
 
     const second = hook(payload);
     expect(second.stdout).toBe("");
@@ -461,7 +465,7 @@ describe("hook", () => {
     const r = captureOutput(() => command(["src/modules/a/x.ts"], dir));
     expect(r.status).toBe(0);
     expect(r.stdout).toContain("addDays  src/modules/a/x.ts:1");
-    expect(r.stdout).toContain("addDays  src/lib/calendar.ts:1");
+    expect(r.stdout).toContain("addDays  src/lib/time/calendar.ts:1");
   });
 
   it("refuses a function the file does not declare, or no file", () => {

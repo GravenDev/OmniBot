@@ -8,8 +8,8 @@ import configHandlers from "#core/config/config-handler-registry.js";
 import { openScalarListEditor } from "#core/config/scalar-list-editor.js";
 import configService from "#core/services/config.service.js";
 import { replyWithCoreT } from "#core/utils/core-config.js";
-import { ConfigType, isChannelRecordsEntry } from "#lib/config.js";
-import { declareInteractionHandler } from "#lib/interaction.js";
+import { ConfigType, isChannelRecordsEntry } from "#lib/module/config.js";
+import { declareInteractionHandler } from "#lib/module/interaction.js";
 
 export default declareInteractionHandler({
   customId: "configure-module",

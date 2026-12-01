@@ -1,5 +1,5 @@
-import { TIME_ZONES } from "#lib/calendar.js";
-import { ConfigType, type ConfigSchema } from "#lib/config.js";
+import { ConfigType, type ConfigSchema } from "#lib/module/config.js";
+import { TIME_ZONES } from "#lib/time/calendar.js";
 
 export const seniorityConfigSchema = {
   channel: {

@@ -1,5 +1,5 @@
 import type { Guild } from "discord.js";
-import { declareService, type Service } from "#lib/service.js";
+import { declareService, type Service } from "#lib/module/service.js";
 
 class WinnerAvatarService implements Service {
   async fetchWinnerAvatar(

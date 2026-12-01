@@ -1,11 +1,11 @@
 import type { Client } from "discord.js";
 import configService from "#core/services/config.service.js";
-import { eachLimited } from "#lib/concurrency.js";
-import { GUILD_CONCURRENCY } from "#lib/guild-loop.js";
-import { createT } from "#lib/i18n.js";
-import { loggerMaker } from "#lib/logger.js";
-import type { Module } from "#lib/module.js";
-import { declareTask } from "#lib/task.js";
+import type { Module } from "#lib/module/module.js";
+import { declareTask } from "#lib/module/task.js";
+import { eachLimited } from "#lib/runtime/concurrency.js";
+import { GUILD_CONCURRENCY } from "#lib/runtime/guild-loop.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
+import { createT } from "#lib/text/i18n.js";
 import { purgedMessage } from "./alert-view.js";
 import {
   MAX_RETENTION_SECONDS,

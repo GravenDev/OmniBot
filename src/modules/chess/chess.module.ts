@@ -1,5 +1,5 @@
 import { GatewayIntentBits } from "discord.js";
-import { defineModule } from "#lib/module.js";
+import { defineModule } from "#lib/module/module.js";
 import chessCommand from "#modules/chess/commands/chess.command.js";
 import actionButton from "#modules/chess/interactions/action.button.js";
 import autoplayButton from "#modules/chess/interactions/autoplay.button.js";

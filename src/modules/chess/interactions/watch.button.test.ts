@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("./common.js", () => ({
   ownedSession: mocks.ownedSession,
 }));
-vi.mock("#lib/logger.js", () => ({
+vi.mock("#lib/runtime/logger.js", () => ({
   loggerMaker: () => ({
     debug: vi.fn(),
     info: vi.fn(),
@@ -33,7 +33,9 @@ vi.mock(
     default: { start: mocks.watchesStart, reserve: mocks.watchesReserve },
   })
 );
-vi.mock("#lib/reply.js", () => ({ replyEphemeral: mocks.replyEphemeral }));
+vi.mock("#lib/discord/reply.js", () => ({
+  replyEphemeral: mocks.replyEphemeral,
+}));
 
 import { WatchNotSavedError } from "#modules/chess/services/watches.service.js";
 import watchButton from "./watch.button.js";

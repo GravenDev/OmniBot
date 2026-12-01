@@ -1,6 +1,6 @@
 import { GatewayIntentBits } from "discord.js";
-import logger from "#lib/logger.js";
-import { defineModule } from "#lib/module.js";
+import { defineModule } from "#lib/module/module.js";
+import logger from "#lib/runtime/logger.js";
 import messageCreateListener from "./listeners/message-create.listener.js";
 import { threadCreatorConfigSchema } from "./thread-creator.config.js";
 

@@ -9,7 +9,9 @@ const mocks = vi.hoisted(() => ({
   editButtonMessage: vi.fn(),
 }));
 
-vi.mock("#lib/reply.js", () => ({ replyEphemeral: mocks.replyEphemeral }));
+vi.mock("#lib/discord/reply.js", () => ({
+  replyEphemeral: mocks.replyEphemeral,
+}));
 vi.mock("#modules/chess/services/session.service.js", () => ({
   default: { update: mocks.update },
 }));

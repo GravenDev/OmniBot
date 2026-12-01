@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { removeOnChannelDelete } from "./listener.js";
 
 const info = vi.hoisted(() => vi.fn());
-vi.mock("./logger.js", () => ({ loggerMaker: () => ({ info }) }));
+vi.mock("#lib/runtime/logger.js", () => ({ loggerMaker: () => ({ info }) }));
 
 function fakeChannel(dm = false) {
   return {

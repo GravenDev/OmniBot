@@ -1,4 +1,4 @@
-import { stripHiddenText } from "#lib/hidden-text.js";
+import { stripHiddenText } from "#lib/text/hidden-text.js";
 
 export const MAX_LINKS = 3;
 

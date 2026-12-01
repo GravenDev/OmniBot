@@ -4,7 +4,7 @@ import type {
   ReadonlyCollection,
   Snowflake,
 } from "discord.js";
-import { declareEventListener } from "#lib/listener.js";
+import { declareEventListener } from "#lib/module/listener.js";
 import type { LatexConfigSchema } from "#modules/latex/latex.config.js";
 import { removeReply } from "#modules/latex/services/chat.js";
 

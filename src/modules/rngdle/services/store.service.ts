@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
-import prisma from "#lib/database.js";
-import { RevisionCounter } from "#lib/revision-cache.js";
-import { declareService, type Service } from "#lib/service.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import prisma from "#lib/runtime/database.js";
+import { RevisionCounter } from "#lib/runtime/revision-cache.js";
 import type { RemoteRoll } from "#modules/rngdle/parsing/remote-rolls.js";
 import {
   isPlausibleTable,

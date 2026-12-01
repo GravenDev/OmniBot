@@ -6,13 +6,13 @@ import {
   type PartialMessage,
   RESTJSONErrorCodes,
 } from "discord.js";
-import type { ConfigProvider } from "#lib/config.js";
-import { isApiError } from "#lib/discord-errors.js";
-import { KeyedQueue } from "#lib/keyed-queue.js";
-import { LogThrottle } from "#lib/log-throttle.js";
-import { loggerMaker } from "#lib/logger.js";
-import { NO_MENTIONS_REPLY } from "#lib/mentions.js";
-import { canReplyWithFile } from "#lib/permissions.js";
+import { isApiError } from "#lib/discord/errors.js";
+import { NO_MENTIONS_REPLY } from "#lib/discord/mentions.js";
+import { canReplyWithFile } from "#lib/discord/permissions.js";
+import type { ConfigProvider } from "#lib/module/config.js";
+import { KeyedQueue } from "#lib/runtime/keyed-queue.js";
+import { LogThrottle } from "#lib/runtime/log-throttle.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import type { LatexConfigSchema } from "#modules/latex/latex.config.js";
 import {
   FormulaError,

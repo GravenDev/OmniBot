@@ -5,13 +5,13 @@ import {
   MessageFlags,
   PermissionFlagsBits,
 } from "discord.js";
-import type { Command } from "#lib/command.js";
-import type { TFunction } from "#lib/i18n.js";
+import type { Command } from "#lib/module/command.js";
 import type {
   CompatibleInteraction,
   InteractionAccess,
-} from "#lib/interaction.js";
-import { loggerMaker } from "#lib/logger.js";
+} from "#lib/module/interaction.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
+import type { TFunction } from "#lib/text/i18n.js";
 
 const logger = loggerMaker("core");
 

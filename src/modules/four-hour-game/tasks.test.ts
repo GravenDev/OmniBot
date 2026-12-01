@@ -1,6 +1,6 @@
 import type { Client } from "discord.js";
 import { describe, expect, it, vi } from "vitest";
-import type { Module } from "#lib/module.js";
+import type { Module } from "#lib/module/module.js";
 import type { FourHourGameConfigSchema } from "./four-hour-game.config.js";
 
 const closeAllDays = vi.hoisted(() => vi.fn());

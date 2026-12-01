@@ -1,5 +1,5 @@
 import { GatewayIntentBits, Partials } from "discord.js";
-import { defineModule } from "#lib/module.js";
+import { defineModule } from "#lib/module/module.js";
 import latexCommand from "./commands/latex.command.js";
 import { latexConfigSchema } from "./latex.config.js";
 import messageCreateListener from "./listeners/message-create.listener.js";

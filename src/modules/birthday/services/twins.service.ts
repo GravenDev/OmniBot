@@ -2,8 +2,8 @@ import type {
   ButtonInteraction,
   ChatInputCommandInteraction,
 } from "discord.js";
-import { loggerMaker } from "#lib/logger.js";
-import { declareService, type Service } from "#lib/service.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import type { BirthdayEntry } from "./birthday.service.js";
 
 // Discord answers a member request for 100 users at most.

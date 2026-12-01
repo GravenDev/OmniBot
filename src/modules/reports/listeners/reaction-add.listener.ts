@@ -1,6 +1,6 @@
-import { matchesEmoji } from "#lib/config.js";
-import { declareEventListener } from "#lib/listener.js";
-import { loggerMaker } from "#lib/logger.js";
+import { matchesEmoji } from "#lib/module/config.js";
+import { declareEventListener } from "#lib/module/listener.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import { canPost, ineligibility } from "#modules/reports/eligibility.js";
 import type { ReportsConfigSchema } from "#modules/reports/reports.config.js";
 import reportService from "#modules/reports/services/report.service.js";

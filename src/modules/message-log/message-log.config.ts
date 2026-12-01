@@ -1,4 +1,4 @@
-import { ConfigType, type ConfigSchema } from "#lib/config.js";
+import { ConfigType, type ConfigSchema } from "#lib/module/config.js";
 
 export const messageLogConfigSchema = {
   logChannel: {

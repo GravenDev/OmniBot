@@ -3,10 +3,10 @@ import type {
   ButtonInteraction,
   ChatInputCommandInteraction,
 } from "discord.js";
-import type { TFunction } from "#lib/i18n.js";
-import { loggerMaker } from "#lib/logger.js";
-import { missingBotPermissionNames } from "#lib/permissions.js";
-import { declareService, type Service } from "#lib/service.js";
+import { missingBotPermissionNames } from "#lib/discord/permissions.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import type { LiveGame, LiveSnapshot } from "#modules/chess/live/types.js";
 import { liveMessage } from "#modules/chess/live/views.js";
 import { editable, type ChessEditMessage } from "#modules/chess/views.js";

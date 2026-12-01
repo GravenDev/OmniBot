@@ -1,8 +1,8 @@
 import type { Interaction } from "discord.js";
-import { createT } from "#lib/i18n.js";
-import { declareEventListener } from "#lib/listener.js";
-import logger from "#lib/logger.js";
-import { replyEphemeral } from "#lib/reply.js";
+import { replyEphemeral } from "#lib/discord/reply.js";
+import { declareEventListener } from "#lib/module/listener.js";
+import logger from "#lib/runtime/logger.js";
+import { createT } from "#lib/text/i18n.js";
 import { handleComplete } from "./interaction-create/autocomplete.js";
 import { handleCommand } from "./interaction-create/commands.js";
 import { handleInteraction } from "./interaction-create/components.js";

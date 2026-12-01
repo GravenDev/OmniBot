@@ -10,8 +10,8 @@ import {
   type Guild,
   type VoiceBasedChannel,
 } from "discord.js";
-import { MAX_SELECT_VALUES } from "#lib/config.js";
-import type { TFunction } from "#lib/i18n.js";
+import { MAX_SELECT_VALUES } from "#lib/module/config.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import { CHANNEL_NAME_MAX } from "./naming.js";
 import { MODAL_ID, panelButton, PICK_ID, USERS_ID } from "./panel.js";
 import type { Outcome } from "./services/actions.service.js";

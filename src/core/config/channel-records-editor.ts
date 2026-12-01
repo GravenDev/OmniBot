@@ -27,18 +27,18 @@ import {
   type ChannelRecordOutcome,
   type ChannelRecordsConfigEntry,
   expandTypedShortcodes,
-} from "#lib/config.js";
-import { withDeadline } from "#lib/deadline.js";
-import { preview } from "#lib/format.js";
-import { createT, type TFunction } from "#lib/i18n.js";
+} from "#lib/module/config.js";
 import {
   declareInteractionHandler,
   type CompatibleInteraction,
-} from "#lib/interaction.js";
-import { loggerMaker } from "#lib/logger.js";
-import type { Module } from "#lib/module.js";
-import type { Registry } from "#lib/registry.js";
-import { truncate } from "#lib/text.js";
+} from "#lib/module/interaction.js";
+import type { Module } from "#lib/module/module.js";
+import type { Registry } from "#lib/module/registry.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
+import { preview } from "#lib/text/format.js";
+import { createT, type TFunction } from "#lib/text/i18n.js";
+import { truncate } from "#lib/text/markdown.js";
+import { withDeadline } from "#lib/time/deadline.js";
 import { Colors } from "#utils/colors.js";
 import {
   getConfigEntry,

@@ -1,4 +1,4 @@
-import { declareService, type Service } from "#lib/service.js";
+import { declareService, type Service } from "#lib/module/service.js";
 import type { ChessSession, GameAnalysis } from "#modules/chess/types.js";
 import engines, {
   AnalysisBusyError,

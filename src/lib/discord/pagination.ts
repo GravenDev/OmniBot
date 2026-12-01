@@ -1,5 +1,5 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
-import type { TFunction } from "./i18n.js";
+import type { TFunction } from "#lib/text/i18n.js";
 
 function pageButton(customId: string, label: string, disabled: boolean) {
   return new ButtonBuilder()

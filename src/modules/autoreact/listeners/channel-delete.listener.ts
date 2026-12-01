@@ -1,4 +1,4 @@
-import { removeOnChannelDelete } from "#lib/listener.js";
+import { removeOnChannelDelete } from "#lib/module/listener.js";
 import store from "#modules/autoreact/services/store.service.js";
 
 export default removeOnChannelDelete(

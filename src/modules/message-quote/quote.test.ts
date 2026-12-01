@@ -6,9 +6,7 @@ import {
 } from "discord.js";
 import { beforeAll, describe, expect, it } from "vitest";
 import core from "#core/i18n/en.json" with { type: "json" };
-import { COMPONENTS_TEXT_LIMIT } from "#lib/format.js";
-import { createT } from "#lib/i18n.js";
-import { NO_MENTIONS_REPLY } from "#lib/mentions.js";
+import { NO_MENTIONS_REPLY } from "#lib/discord/mentions.js";
 import {
   COMPONENTS_LIMIT,
   componentCount,
@@ -16,6 +14,8 @@ import {
   silenceLogs,
   textLength,
 } from "#lib/testing.js";
+import { COMPONENTS_TEXT_LIMIT } from "#lib/text/format.js";
+import { createT } from "#lib/text/i18n.js";
 import en from "./i18n/en.json" with { type: "json" };
 import { alone, fakeQuoted, member } from "./quote.fakes.js";
 import {

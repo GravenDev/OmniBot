@@ -1,6 +1,5 @@
 import type { Image } from "@napi-rs/canvas";
-import { formatInteger } from "#lib/format.js";
-import { loadMedals, PALETTE } from "#lib/imaging.js";
+import { loadMedals, PALETTE } from "#lib/images/imaging.js";
 import {
   drawText,
   GAP,
@@ -8,14 +7,15 @@ import {
   renderStatCard,
   type StatBox,
   type Trend,
-} from "#lib/stat-card.js";
+} from "#lib/images/stat-card.js";
 import {
   drawCellText,
   drawTable,
   playerColumn,
   tableHeight,
   type RankedPlayer,
-} from "#lib/table.js";
+} from "#lib/images/table.js";
+import { formatInteger } from "#lib/text/format.js";
 import {
   TIER_COLORS,
   type TierOrError,

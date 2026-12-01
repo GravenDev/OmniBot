@@ -1,5 +1,4 @@
 import type { Image, SKRSContext2D } from "@napi-rs/canvas";
-import { formatPercentage } from "#lib/format.js";
 import {
   fillTextCentered,
   font,
@@ -7,9 +6,10 @@ import {
   PALETTE,
   registerFont,
   rgb,
-} from "#lib/imaging.js";
-import { drawTrendArrow, TREND_COLORS } from "#lib/stat-card.js";
-import { drawCellText } from "#lib/table.js";
+} from "#lib/images/imaging.js";
+import { drawTrendArrow, TREND_COLORS } from "#lib/images/stat-card.js";
+import { drawCellText } from "#lib/images/table.js";
+import { formatPercentage } from "#lib/text/format.js";
 import {
   formatPercent,
   TIER_COLORS,

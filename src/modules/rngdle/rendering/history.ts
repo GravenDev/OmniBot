@@ -1,7 +1,7 @@
 import type { Image } from "@napi-rs/canvas";
-import { PALETTE } from "#lib/imaging.js";
-import { PANEL_PADDING, renderStatCard } from "#lib/stat-card.js";
-import { drawCellText, drawTable, tableHeight } from "#lib/table.js";
+import { PALETTE } from "#lib/images/imaging.js";
+import { PANEL_PADDING, renderStatCard } from "#lib/images/stat-card.js";
+import { drawCellText, drawTable, tableHeight } from "#lib/images/table.js";
 import {
   TIER_COLORS,
   type TierOrError,

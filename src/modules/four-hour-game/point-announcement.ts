@@ -1,5 +1,5 @@
 import type { EmbedBuilder } from "discord.js";
-import type { ConfigProvider } from "#lib/config.js";
+import type { ConfigProvider } from "#lib/module/config.js";
 import { buildAnnouncementEmbed } from "#modules/four-hour-game/rendering/announcement.js";
 import type {
   DailyPoint,

@@ -28,7 +28,9 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock("#lib/reply.js", () => ({ replyEphemeral: mocks.replyEphemeral }));
+vi.mock("#lib/discord/reply.js", () => ({
+  replyEphemeral: mocks.replyEphemeral,
+}));
 vi.mock("#modules/chess/services/session.service.js", () => ({
   default: { get: mocks.get, update: mocks.update },
 }));

@@ -1,4 +1,4 @@
-import { loggerMaker } from "#lib/logger.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 
 const logger = loggerMaker("monitoring");
 

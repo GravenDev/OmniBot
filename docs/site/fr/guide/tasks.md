@@ -8,8 +8,8 @@ Un module peut exécuter du code à heure fixe (un rapport nocturne, une synchro
 // src/modules/my-module/tasks.ts
 
 import moduleService from "#core/services/module.service.js";
-import type { Module } from "#lib/module.js";
-import { declareTask } from "#lib/task.js";
+import type { Module } from "#lib/module/module.js";
+import { declareTask } from "#lib/module/task.js";
 import type { MyModuleConfigSchema } from "./my-module.config.js";
 
 export function myModuleTasks(module: Module<MyModuleConfigSchema>) {
@@ -52,7 +52,7 @@ Les tâches qui purgent des données stockées ne s'enregistrent pas là : expor
 
 ## Comportement
 
-- **Globale, pas par serveur.** Une tâche s'exécute une seule fois pour tout le bot, quel que soit le nombre de serveurs. Pour agir sur les serveurs où le module est activé, passez `moduleService.getActivatedGuildIds(module.id)` à `forEachGuild` (`#lib/guild-loop.js`) et chargez la configuration de chacun avec `configService.getConfigForModuleIn(module, guild.id)`. Le module reste activé sur un serveur que le bot a quitté, pour que sa configuration revienne avec une nouvelle invitation : `forEachGuild` saute ce serveur, traite quelques serveurs à la fois et journalise l'échec d'un serveur sans arrêter les autres.
+- **Globale, pas par serveur.** Une tâche s'exécute une seule fois pour tout le bot, quel que soit le nombre de serveurs. Pour agir sur les serveurs où le module est activé, passez `moduleService.getActivatedGuildIds(module.id)` à `forEachGuild` (`#lib/runtime/guild-loop.js`) et chargez la configuration de chacun avec `configService.getConfigForModuleIn(module, guild.id)`. Le module reste activé sur un serveur que le bot a quitté, pour que sa configuration revienne avec une nouvelle invitation : `forEachGuild` saute ce serveur, traite quelques serveurs à la fois et journalise l'échec d'un serveur sans arrêter les autres.
 
   ```typescript
   run: async (client) =>

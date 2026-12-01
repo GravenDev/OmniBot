@@ -8,7 +8,7 @@ import {
   type User,
 } from "discord.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ConfigProvider } from "#lib/config.js";
+import type { ConfigProvider } from "#lib/module/config.js";
 import type { ServerStatsConfigSchema } from "#modules/server-stats/server-stats.config.js";
 
 const store = vi.hoisted(() => ({

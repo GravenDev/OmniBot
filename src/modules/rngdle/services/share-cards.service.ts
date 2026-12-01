@@ -4,13 +4,13 @@ import {
   type Client,
   type Message,
 } from "discord.js";
-import type { ConfigProvider } from "#lib/config.js";
-import type { TFunction } from "#lib/i18n.js";
-import { loggerMaker } from "#lib/logger.js";
-import { NO_MENTIONS_REPLY } from "#lib/mentions.js";
-import { canReplyWithFile } from "#lib/permissions.js";
-import { resolvePlayers } from "#lib/players.js";
-import { declareService, type Service } from "#lib/service.js";
+import { NO_MENTIONS_REPLY } from "#lib/discord/mentions.js";
+import { canReplyWithFile } from "#lib/discord/permissions.js";
+import { resolvePlayers } from "#lib/discord/players.js";
+import type { ConfigProvider } from "#lib/module/config.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import {
   DAY_MS,
   nextUtcMidnight,

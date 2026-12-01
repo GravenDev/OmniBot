@@ -1,5 +1,5 @@
-import { ConfigType, type ConfigSchema } from "#lib/config.js";
-import { MAX_BAN_PURGE_SECONDS } from "#lib/moderation.js";
+import { MAX_BAN_PURGE_SECONDS } from "#lib/discord/moderation.js";
+import { ConfigType, type ConfigSchema } from "#lib/module/config.js";
 
 export const honeypotConfigSchema = {
   trapChannels: {

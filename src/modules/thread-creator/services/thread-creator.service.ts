@@ -1,7 +1,7 @@
 import type { Message } from "discord.js";
-import type { ConfigProvider } from "#lib/config.js";
-import { loggerMaker } from "#lib/logger.js";
-import { declareService, type Service } from "#lib/service.js";
+import type { ConfigProvider } from "#lib/module/config.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import type { ThreadCreatorConfigSchema } from "#modules/thread-creator/thread-creator.config.js";
 import { generateThreadName } from "#modules/thread-creator/thread-name.js";
 import queue from "./thread-creation-queue.service.js";

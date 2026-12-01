@@ -4,7 +4,7 @@ const log = vi.hoisted(() => ({
   warn: vi.fn(),
   error: vi.fn(),
 }));
-vi.mock("#lib/logger.js", () => ({ loggerMaker: () => log }));
+vi.mock("#lib/runtime/logger.js", () => ({ loggerMaker: () => log }));
 
 const { startHeartbeat } = await import("./heartbeat.js");
 type Health = import("./heartbeat.js").Health;

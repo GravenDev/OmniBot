@@ -1,7 +1,7 @@
-import type { ConfigProvider } from "#lib/config.js";
-import { KeyedQueue } from "#lib/keyed-queue.js";
-import { NO_MENTIONS } from "#lib/mentions.js";
-import { declareService, type Service } from "#lib/service.js";
+import { NO_MENTIONS } from "#lib/discord/mentions.js";
+import type { ConfigProvider } from "#lib/module/config.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import { KeyedQueue } from "#lib/runtime/keyed-queue.js";
 import { milestoneEmbed } from "#modules/birthday/announcements.js";
 import type { BirthdayConfigSchema } from "#modules/birthday/birthday.config.js";
 import { logFailure } from "#modules/birthday/failures.js";

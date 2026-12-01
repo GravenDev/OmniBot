@@ -1,8 +1,8 @@
 import type { Client } from "discord.js";
 import { describe, expect, it, vi } from "vitest";
-import type { Registry } from "#lib/registry.js";
+import type { Registry } from "#lib/module/registry.js";
 
-vi.mock("#lib/database.js", () => ({ default: {}, Prisma: {} }));
+vi.mock("#lib/runtime/database.js", () => ({ default: {}, Prisma: {} }));
 vi.mock("#core/runtime.js", () => ({ modules: [], client: {} }));
 
 const registerEditionInteractionHandlers = vi.hoisted(() =>

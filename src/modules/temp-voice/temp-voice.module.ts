@@ -1,5 +1,5 @@
 import { GatewayIntentBits } from "discord.js";
-import { defineModule } from "#lib/module.js";
+import { defineModule } from "#lib/module/module.js";
 import accessSelect from "./interactions/access.select.js";
 import panelButton from "./interactions/panel.button.js";
 import panelModal from "./interactions/panel.modal.js";

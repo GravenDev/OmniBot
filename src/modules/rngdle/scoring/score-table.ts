@@ -1,5 +1,5 @@
-import { formatPercentage } from "#lib/format.js";
-import type { Rgb } from "#lib/imaging.js";
+import type { Rgb } from "#lib/images/imaging.js";
+import { formatPercentage } from "#lib/text/format.js";
 
 export const TIERS = [
   "TRASH",

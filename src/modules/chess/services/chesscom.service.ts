@@ -1,5 +1,5 @@
 import { parseVariant } from "chessops/pgn";
-import { declareService, type Service } from "#lib/service.js";
+import { declareService, type Service } from "#lib/module/service.js";
 import { parseGame, resultFromTag } from "#modules/chess/games/pgn.js";
 import {
   gameSummaryFromPgn,

@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-const SRC = join(dirname(fileURLToPath(import.meta.url)), "..");
+const SRC = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 const bundles = readdirSync(SRC, { recursive: true, encoding: "utf8" })
   .map((path) => path.replaceAll("\\", "/"))

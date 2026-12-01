@@ -5,7 +5,7 @@ import type {
   ReadonlyCollection,
   Snowflake,
 } from "discord.js";
-import { declareEventListener } from "#lib/listener.js";
+import { declareEventListener } from "#lib/module/listener.js";
 import type { FourHourGameConfigSchema } from "#modules/four-hour-game/four-hour-game.config.js";
 import deletionsService from "#modules/four-hour-game/services/deletions.service.js";
 

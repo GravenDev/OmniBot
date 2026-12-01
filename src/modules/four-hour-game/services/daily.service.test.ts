@@ -1,6 +1,6 @@
 import { MessageFlags, type Client } from "discord.js";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Module } from "#lib/module.js";
+import type { Module } from "#lib/module/module.js";
 import { initTestI18n, makeTestConfig, silenceLogs } from "#lib/testing.js";
 import {
   fourHourGameConfigSchema,

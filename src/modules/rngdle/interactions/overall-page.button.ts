@@ -3,8 +3,8 @@ import {
   MessageFlags,
   type ButtonInteraction,
 } from "discord.js";
-import { declareInteractionHandler } from "#lib/interaction.js";
-import { pageRow } from "#lib/pagination.js";
+import { pageRow } from "#lib/discord/pagination.js";
+import { declareInteractionHandler } from "#lib/module/interaction.js";
 import { DAY_MS } from "#modules/rngdle/days.js";
 import {
   parsePeriod,

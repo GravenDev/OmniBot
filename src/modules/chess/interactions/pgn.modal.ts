@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { type ModalSubmitInteraction } from "discord.js";
-import { declareInteractionHandler } from "#lib/interaction.js";
-import { loggerMaker } from "#lib/logger.js";
-import { replyEphemeral } from "#lib/reply.js";
+import { replyEphemeral } from "#lib/discord/reply.js";
+import { declareInteractionHandler } from "#lib/module/interaction.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import {
   PGN_FIELD_IDS,
   PGN_MODAL_ID,

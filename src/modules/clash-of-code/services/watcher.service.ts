@@ -8,11 +8,11 @@ import {
 } from "discord.js";
 import configService from "#core/services/config.service.js";
 import moduleService from "#core/services/module.service.js";
-import { presentGuilds } from "#lib/guild-loop.js";
-import { loggerMaker } from "#lib/logger.js";
-import { NO_MENTIONS } from "#lib/mentions.js";
-import type { Module } from "#lib/module.js";
-import { declareService, type Service } from "#lib/service.js";
+import { NO_MENTIONS } from "#lib/discord/mentions.js";
+import type { Module } from "#lib/module/module.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import { presentGuilds } from "#lib/runtime/guild-loop.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import {
   ClashNotFoundError,
   type ClashReport,

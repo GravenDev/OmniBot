@@ -20,11 +20,11 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("#lib/logger.js", () => {
+vi.mock("#lib/runtime/logger.js", () => {
   const logger = { error: vi.fn(), warn: vi.fn() };
   return { loggerMaker: () => logger };
 });
-vi.mock("#lib/players.js", () => ({
+vi.mock("#lib/discord/players.js", () => ({
   resolvePlayers: async () => new Map(),
 }));
 vi.mock("#modules/rngdle/rendering/roll-card.js", () => ({

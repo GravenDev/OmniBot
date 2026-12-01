@@ -7,7 +7,7 @@ import {
   PermissionsBitField,
 } from "discord.js";
 import { describe, expect, it, vi } from "vitest";
-import type { ConfigProvider } from "#lib/config.js";
+import type { ConfigProvider } from "#lib/module/config.js";
 import type { MessageLogConfigSchema } from "#modules/message-log/message-log.config.js";
 import deleterFinder from "./audit.service.js";
 import messageLog from "./message-log.service.js";
@@ -18,8 +18,8 @@ const logger = vi.hoisted(() => ({
   warn: vi.fn(),
   error: vi.fn(),
 }));
-vi.mock("#lib/logger.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("#lib/logger.js")>()),
+vi.mock("#lib/runtime/logger.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#lib/runtime/logger.js")>()),
   loggerMaker: () => logger,
 }));
 

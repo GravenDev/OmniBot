@@ -3,9 +3,9 @@ import {
   RESTJSONErrorCodes,
   type ModalSubmitInteraction,
 } from "discord.js";
-import { isApiError } from "#lib/discord-errors.js";
-import { declareInteractionHandler } from "#lib/interaction.js";
-import { loggerMaker } from "#lib/logger.js";
+import { isApiError } from "#lib/discord/errors.js";
+import { declareInteractionHandler } from "#lib/module/interaction.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import { REPORT_MODAL_ID } from "#modules/reports/commands/report-message.command.js";
 import { canPost, ineligibility } from "#modules/reports/eligibility.js";
 import type { ReportsConfigSchema } from "#modules/reports/reports.config.js";

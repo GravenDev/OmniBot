@@ -10,7 +10,7 @@ const prisma = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("#lib/database.js", () => ({
+vi.mock("#lib/runtime/database.js", () => ({
   default: prisma,
   Prisma: { DbNull: "DbNull" },
 }));

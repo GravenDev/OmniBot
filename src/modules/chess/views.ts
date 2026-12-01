@@ -10,10 +10,10 @@ import {
 } from "discord.js";
 import type { Evaluation } from "wintrchess/engine";
 import { getWinPercent } from "wintrchess/engine";
-import type { TFunction } from "#lib/i18n.js";
-import { NO_MENTIONS } from "#lib/mentions.js";
-import { pageRow } from "#lib/pagination.js";
-import { truncate } from "#lib/text.js";
+import { NO_MENTIONS } from "#lib/discord/mentions.js";
+import { pageRow } from "#lib/discord/pagination.js";
+import type { TFunction } from "#lib/text/i18n.js";
+import { truncate } from "#lib/text/markdown.js";
 import { renderBoard } from "#modules/chess/rendering/board.js";
 import { ACCENT, ERROR_COLOR } from "#modules/chess/rendering/theme.js";
 import type { RatingEmojis } from "#modules/chess/services/rating-emojis.service.js";

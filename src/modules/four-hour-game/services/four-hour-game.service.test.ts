@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import type { Guild, TextBasedChannel } from "discord.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Module } from "#lib/module.js";
+import type { Module } from "#lib/module/module.js";
 import type { FourHourGameConfigSchema } from "#modules/four-hour-game/four-hour-game.config.js";
 import type { HistoryReader } from "#modules/four-hour-game/types.js";
 import type { ScoredPoint } from "./four-hour-game.service.js";
@@ -40,7 +40,7 @@ const key = (guildId: string, userId: string) => `${guildId}:${userId}`;
 // Whether an interactive transaction is running, to tell writes made in it.
 const transaction = vi.hoisted(() => ({ open: false }));
 
-vi.mock("#lib/database.js", () => ({
+vi.mock("#lib/runtime/database.js", () => ({
   default: {
     fourHourGameLastMessage: {
       async findUnique({ where }: { where: { guildId: string } }) {
@@ -356,7 +356,7 @@ vi.mock("./point-announcement.service.js", () => ({
   default: { announcePoint },
 }));
 
-const { default: prisma } = await import("#lib/database.js");
+const { default: prisma } = await import("#lib/runtime/database.js");
 const { default: service } = await import("./four-hour-game.service.js");
 const { default: channelHistoryService } =
   await import("./channel-history.service.js");

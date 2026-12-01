@@ -6,7 +6,7 @@ import {
   type ChatInputCommandInteraction,
 } from "discord.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ConfigProvider } from "#lib/config.js";
+import type { ConfigProvider } from "#lib/module/config.js";
 import { RETENTION_DAYS } from "#modules/server-stats/day.js";
 import type { ServerStatsConfigSchema } from "#modules/server-stats/server-stats.config.js";
 

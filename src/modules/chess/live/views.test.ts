@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { TFunction } from "#lib/i18n.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import { PUBLIC_FLAGS } from "#modules/chess/views.js";
 import type { LiveGame } from "./types.js";
 import { liveMessage } from "./views.js";

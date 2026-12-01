@@ -3,7 +3,7 @@ import {
   ConfigType,
   type ConfigProvider,
   type ConfigSchema,
-} from "#lib/config.js";
+} from "#lib/module/config.js";
 import hubRecords from "./services/hubs.service.js";
 
 export const tempVoiceConfigSchema = {

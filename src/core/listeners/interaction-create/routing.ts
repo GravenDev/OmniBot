@@ -1,8 +1,8 @@
 import type { ApplicationCommandType } from "discord.js";
 import coreModule from "#core/core.module.js";
 import { modules } from "#core/runtime.js";
-import { commandType } from "#lib/command.js";
-import logger from "#lib/logger.js";
+import { commandType } from "#lib/module/command.js";
+import logger from "#lib/runtime/logger.js";
 
 // The command an interaction targets, by name and type, among the loaded
 // modules and the core, with the module declaring it.

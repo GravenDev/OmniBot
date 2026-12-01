@@ -1,4 +1,4 @@
-import { declareService, type Service } from "#lib/service.js";
+import { declareService, type Service } from "#lib/module/service.js";
 import type { GameAnalysis, ParsedGame } from "#modules/chess/types.js";
 import stockfish from "./stockfish.service.js";
 

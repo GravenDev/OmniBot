@@ -2,7 +2,7 @@ import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ConfigType, MAX_SELECT_VALUES } from "#lib/config.js";
+import { ConfigType, MAX_SELECT_VALUES } from "#lib/module/config.js";
 
 const { loadModule, findDuplicateDeclarations, findTruncatedEnums } =
   await import("./module-loader.js");

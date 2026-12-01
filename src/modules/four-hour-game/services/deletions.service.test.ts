@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   error: vi.fn(),
 }));
 
-vi.mock("#lib/logger.js", () => ({
+vi.mock("#lib/runtime/logger.js", () => ({
   loggerMaker: () => ({ error: mocks.error }),
 }));
 vi.mock("./four-hour-game.service.js", () => ({

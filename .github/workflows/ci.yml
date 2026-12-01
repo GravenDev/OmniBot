@@ -55,7 +55,7 @@ jobs:
         run: pnpm exec oxfmt --check .
       - name: Run linter
         run: pnpm exec oxlint --deny-warnings
-      # knip follows src/lib/database.ts into the generated client, which is
+      # knip follows src/lib/runtime/database.ts into the generated client, which is
       # not committed: without it, the import stays unresolved and knip fails.
       - name: Generate the Prisma client
         run: pnpm prisma:generate

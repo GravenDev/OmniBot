@@ -1,6 +1,6 @@
 import { constants } from "node:fs";
 import { open, rm } from "node:fs/promises";
-import { loggerMaker } from "#lib/logger.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import type { Reporter } from "./heartbeat.js";
 
 const logger = loggerMaker("monitoring");

@@ -1,6 +1,6 @@
 import { ChannelType, type Message } from "discord.js";
-import { declareEventListener } from "#lib/listener.js";
-import { loggerMaker } from "#lib/logger.js";
+import { declareEventListener } from "#lib/module/listener.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import threadCreatorService from "#modules/thread-creator/services/thread-creator.service.js";
 import type { ThreadCreatorConfigSchema } from "#modules/thread-creator/thread-creator.config.js";
 

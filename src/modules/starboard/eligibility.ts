@@ -4,8 +4,12 @@ import {
   type Message,
   PermissionFlagsBits,
 } from "discord.js";
-import { excludedIdsOf, isExcluded, isNsfw } from "#lib/channel-audience.js";
-import type { ConfigProvider } from "#lib/config.js";
+import {
+  excludedIdsOf,
+  isExcluded,
+  isNsfw,
+} from "#lib/discord/channel-audience.js";
+import type { ConfigProvider } from "#lib/module/config.js";
 import type { StarboardConfigSchema } from "./starboard.config.js";
 
 type Config = ConfigProvider<StarboardConfigSchema>;

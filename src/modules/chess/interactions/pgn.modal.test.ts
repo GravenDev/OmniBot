@@ -28,7 +28,9 @@ const mocks = vi.hoisted(() => ({
   errorMessage: vi.fn(() => ({ marker: "error" })),
 }));
 
-vi.mock("#lib/reply.js", () => ({ replyEphemeral: mocks.replyEphemeral }));
+vi.mock("#lib/discord/reply.js", () => ({
+  replyEphemeral: mocks.replyEphemeral,
+}));
 vi.mock(
   "#modules/chess/services/analyses.service.js",
   async (importOriginal) => ({

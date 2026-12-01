@@ -1,6 +1,6 @@
 import type { Client } from "discord.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Module } from "#lib/module.js";
+import type { Module } from "#lib/module/module.js";
 import { silenceLogs } from "#lib/testing.js";
 import type { FourHourGameConfigSchema } from "#modules/four-hour-game/four-hour-game.config.js";
 

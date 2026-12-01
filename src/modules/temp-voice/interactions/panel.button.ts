@@ -1,6 +1,6 @@
 import { MessageFlags, type ButtonInteraction } from "discord.js";
-import { declareInteractionHandler } from "#lib/interaction.js";
-import { NO_MENTIONS } from "#lib/mentions.js";
+import { NO_MENTIONS } from "#lib/discord/mentions.js";
+import { declareInteractionHandler } from "#lib/module/interaction.js";
 import { isPanelAction, PANEL_ID } from "#modules/temp-voice/panel.js";
 import actions, {
   type ActionContext,

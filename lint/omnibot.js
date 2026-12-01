@@ -142,11 +142,11 @@ const noWholeGuildMemberFetch = {
     type: "problem",
     docs: {
       description:
-        "Fetch a whole guild's members through #lib/guild-members.js, which shares the request between modules, never around it.",
+        "Fetch a whole guild's members through #lib/discord/guild-members.js, which shares the request between modules, never around it.",
     },
     messages: {
       shared:
-        "Use allMembers(guild) or loadAllMembers(guild) from #lib/guild-members.js: Discord rate limits whole-guild member requests (about one per 30 s per guild), so modules must share them.",
+        "Use allMembers(guild) or loadAllMembers(guild) from #lib/discord/guild-members.js: Discord rate limits whole-guild member requests (about one per 30 s per guild), so modules must share them.",
     },
     schema: [],
   },
@@ -360,11 +360,11 @@ const discordRestInPolyfills = {
     type: "problem",
     docs: {
       description:
-        "Reach Discord through discord.js's methods; a call to its REST API, for what discord.js lacks, goes in src/lib/discord-polyfills/, to be deleted once discord.js ships it.",
+        "Reach Discord through discord.js's methods; a call to its REST API, for what discord.js lacks, goes in src/lib/discord/polyfills/, to be deleted once discord.js ships it.",
     },
     messages: {
       polyfill:
-        "Direct call to Discord's REST API: use discord.js's methods, or, for what they lack, a polyfill in src/lib/discord-polyfills/ with a test that fails once discord.js ships it.",
+        "Direct call to Discord's REST API: use discord.js's methods, or, for what they lack, a polyfill in src/lib/discord/polyfills/ with a test that fails once discord.js ships it.",
     },
     schema: [],
   },
@@ -459,11 +459,11 @@ const discordErrorCodes = {
     type: "suggestion",
     docs: {
       description:
-        "Recognise a Discord error through #lib/discord-errors.js and RESTJSONErrorCodes, never with instanceof or a number written by hand.",
+        "Recognise a Discord error through #lib/discord/errors.js and RESTJSONErrorCodes, never with instanceof or a number written by hand.",
     },
     messages: {
       helper:
-        "Use isDiscordApiError(err), isApiError(err, …codes) or apiErrorCode(err) from #lib/discord-errors.js instead of instanceof DiscordAPIError.",
+        "Use isDiscordApiError(err), isApiError(err, …codes) or apiErrorCode(err) from #lib/discord/errors.js instead of instanceof DiscordAPIError.",
       named:
         "Name the Discord error code with RESTJSONErrorCodes: a number written by hand is easily the wrong one (160004 is ThreadAlreadyCreatedForMessage, not a deleted message).",
     },
@@ -520,11 +520,11 @@ const sharedNoMentions = {
     type: "suggestion",
     docs: {
       description:
-        "Silence mentions with NO_MENTIONS or NO_MENTIONS_REPLY from #lib/mentions.js, not an object written on the spot.",
+        "Silence mentions with NO_MENTIONS or NO_MENTIONS_REPLY from #lib/discord/mentions.js, not an object written on the spot.",
     },
     messages: {
       shared:
-        "Use NO_MENTIONS (or NO_MENTIONS_REPLY with repliedUser: false) from #lib/mentions.js.",
+        "Use NO_MENTIONS (or NO_MENTIONS_REPLY with repliedUser: false) from #lib/discord/mentions.js.",
     },
     schema: [],
   },

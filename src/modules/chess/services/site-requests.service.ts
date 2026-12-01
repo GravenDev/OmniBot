@@ -1,6 +1,6 @@
-import { retryAfterMs, USER_AGENT } from "#lib/http.js";
-import { KeyedQueue } from "#lib/keyed-queue.js";
-import { declareService, type Service } from "#lib/service.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import { retryAfterMs, USER_AGENT } from "#lib/runtime/http.js";
+import { KeyedQueue } from "#lib/runtime/keyed-queue.js";
 
 const REQUEST_TIMEOUT_MS = 15_000;
 const RATE_LIMIT_PAUSE_MS = 60_000;

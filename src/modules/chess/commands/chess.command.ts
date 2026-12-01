@@ -10,11 +10,11 @@ import {
   TextInputStyle,
   type ChatInputCommandInteraction,
 } from "discord.js";
-import { declareCommand } from "#lib/command.js";
-import type { ConfigProvider } from "#lib/config.js";
-import type { TFunction } from "#lib/i18n.js";
-import { loggerMaker } from "#lib/logger.js";
-import { replyEphemeral } from "#lib/reply.js";
+import { replyEphemeral } from "#lib/discord/reply.js";
+import { declareCommand } from "#lib/module/command.js";
+import type { ConfigProvider } from "#lib/module/config.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import type { LiveSource } from "#modules/chess/live/types.js";
 import store from "#modules/chess/services/session.service.js";
 import sites from "#modules/chess/services/sites.service.js";

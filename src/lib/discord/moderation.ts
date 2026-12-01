@@ -1,5 +1,5 @@
 import { RESTJSONErrorCodes, type Guild, type GuildMember } from "discord.js";
-import { isApiError } from "./discord-errors.js";
+import { isApiError } from "./errors.js";
 
 export const MAX_BAN_PURGE_SECONDS = 7 * 24 * 60 * 60;
 

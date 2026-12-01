@@ -7,8 +7,8 @@ import {
   SeparatorSpacingSize,
   TextDisplayBuilder,
 } from "discord.js";
-import { formatDayOfYear } from "#lib/calendar.js";
-import type { ConfigProvider } from "#lib/config.js";
+import type { ConfigProvider } from "#lib/module/config.js";
+import { formatDayOfYear } from "#lib/time/calendar.js";
 import type { BirthdayConfigSchema } from "./birthday.config.js";
 import { ACCENT_COLOR } from "./rendering/theme.js";
 import type { BirthdayEntry } from "./services/birthday.service.js";

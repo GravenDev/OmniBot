@@ -8,8 +8,8 @@ import {
   type PartialMessage,
   type ReadonlyCollection,
 } from "discord.js";
-import type { TFunction } from "#lib/i18n.js";
-import { quoteEachLine, truncate } from "#lib/text.js";
+import type { TFunction } from "#lib/text/i18n.js";
+import { quoteEachLine, truncate } from "#lib/text/markdown.js";
 
 const DELETED_COLOR = 0xed4245;
 const EDITED_COLOR = 0xfaa61a;

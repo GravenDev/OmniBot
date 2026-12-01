@@ -8,11 +8,11 @@ import {
   ConfigType,
   type ConfigProvider,
   type ConfigSchema,
-} from "#lib/config.js";
-import type { Declared } from "#lib/declared.js";
-import type { InteractionHandler } from "#lib/interaction.js";
-import type { Module } from "#lib/module.js";
-import type { Registry } from "#lib/registry.js";
+} from "#lib/module/config.js";
+import type { Declared } from "#lib/module/declared.js";
+import type { InteractionHandler } from "#lib/module/interaction.js";
+import type { Module } from "#lib/module/module.js";
+import type { Registry } from "#lib/module/registry.js";
 
 // Mock the persistence boundary so importing the handlers stays in memory.
 vi.mock("#core/core.module.js", () => ({

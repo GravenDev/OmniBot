@@ -1,4 +1,4 @@
-import type { TFunction } from "#lib/i18n.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import { DAY_MS } from "./days.js";
 import type { TimelineMonth } from "./rendering/timeline.js";
 import type { DateRange } from "./services/store.service.js";

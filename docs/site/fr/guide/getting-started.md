@@ -146,14 +146,14 @@ Les fichiers utilisent des suffixes pour identifier leur rôle :
 Les imports entre répertoires utilisent des **subpath imports** avec le préfixe `#`. L'extension `.js` est toujours présente (résolution NodeNext) :
 
 ```typescript
-import { declareCommand } from "#lib/command.js";
-import { ConfigType } from "#lib/config.js";
-import prisma from "#lib/database.js";
-import { declareInteractionHandler } from "#lib/interaction.js";
-import { declareEventListener } from "#lib/listener.js";
-import logger from "#lib/logger.js";
-import { defineModule } from "#lib/module.js";
-import { declareService } from "#lib/service.js";
+import { declareCommand } from "#lib/module/command.js";
+import { ConfigType } from "#lib/module/config.js";
+import { declareInteractionHandler } from "#lib/module/interaction.js";
+import { declareEventListener } from "#lib/module/listener.js";
+import { defineModule } from "#lib/module/module.js";
+import { declareService } from "#lib/module/service.js";
+import prisma from "#lib/runtime/database.js";
+import logger from "#lib/runtime/logger.js";
 ```
 
 Les imports vers le dossier du module et ses sous-dossiers restent relatifs ; tout le reste passe par `#…`, jamais par `../` :

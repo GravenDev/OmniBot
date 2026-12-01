@@ -1,8 +1,8 @@
 import type { Image } from "@napi-rs/canvas";
 import { ChannelType, type Guild, type GuildBasedChannel } from "discord.js";
-import { formatPercentage } from "#lib/format.js";
-import type { TFunction } from "#lib/i18n.js";
-import type { Player } from "#lib/players.js";
+import type { Player } from "#lib/discord/players.js";
+import { formatPercentage } from "#lib/text/format.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import {
   type BoxNote,
   type ChannelEntry,

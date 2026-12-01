@@ -1,8 +1,8 @@
 import type { Image } from "@napi-rs/canvas";
 import type { GuildMember } from "discord.js";
-import { firstAvatars } from "#lib/avatars.js";
-import { SHOWN_PORTRAITS } from "#lib/celebration-card.js";
-import { declareService, type Service } from "#lib/service.js";
+import { firstAvatars } from "#lib/images/avatars.js";
+import { SHOWN_PORTRAITS } from "#lib/images/celebration-card.js";
+import { declareService, type Service } from "#lib/module/service.js";
 import { shownAvatars } from "#modules/birthday/rendering/birthday-calendar.js";
 
 /** The pictures the birthday card and calendar draw, from Discord's CDN. */

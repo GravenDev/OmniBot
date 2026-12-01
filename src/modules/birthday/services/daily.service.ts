@@ -9,15 +9,15 @@ import {
 import configService from "#core/services/config.service.js";
 import mentionService from "#core/services/mention.service.js";
 import moduleService from "#core/services/module.service.js";
-import { dueDay, localTime, type CalendarDay } from "#lib/calendar.js";
-import { renderCelebrationImage } from "#lib/celebration-card.js";
-import type { ConfigProvider } from "#lib/config.js";
-import { forEachGuild } from "#lib/guild-loop.js";
-import { allMembers } from "#lib/guild-members.js";
-import { loggerMaker } from "#lib/logger.js";
-import type { Module } from "#lib/module.js";
-import { celebrationMessage, postCard } from "#lib/post-card.js";
-import { declareService, type Service } from "#lib/service.js";
+import { allMembers } from "#lib/discord/guild-members.js";
+import { renderCelebrationImage } from "#lib/images/celebration-card.js";
+import { celebrationMessage, postCard } from "#lib/images/post-card.js";
+import type { ConfigProvider } from "#lib/module/config.js";
+import type { Module } from "#lib/module/module.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import { forEachGuild } from "#lib/runtime/guild-loop.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
+import { dueDay, localTime, type CalendarDay } from "#lib/time/calendar.js";
 import {
   announcedCelebrants,
   birthdayCard,

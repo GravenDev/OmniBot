@@ -1,5 +1,5 @@
-import { loggerMaker } from "#lib/logger.js";
-import { declareTask } from "#lib/task.js";
+import { declareTask } from "#lib/module/task.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import ratingEmojis from "#modules/chess/services/rating-emojis.service.js";
 import store from "#modules/chess/services/session.service.js";
 import watcher from "#modules/chess/services/watcher.service.js";

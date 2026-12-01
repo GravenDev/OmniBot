@@ -1,10 +1,6 @@
 import { DiscordAPIError, RESTJSONErrorCodes } from "discord.js";
 import { describe, expect, it } from "vitest";
-import {
-  apiErrorCode,
-  isApiError,
-  isDiscordApiError,
-} from "./discord-errors.js";
+import { apiErrorCode, isApiError, isDiscordApiError } from "./errors.js";
 
 function apiError(code: unknown): DiscordAPIError {
   return new DiscordAPIError(

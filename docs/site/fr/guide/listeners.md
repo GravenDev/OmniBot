@@ -7,7 +7,7 @@ Les écouteurs d'événements (listeners) permettent à votre module de réagir 
 ```typescript
 // src/modules/salut/listeners/message-create.listener.ts
 
-import { declareEventListener } from "#lib/listener.js";
+import { declareEventListener } from "#lib/module/listener.js";
 
 export default declareEventListener({
   eventType: "messageCreate",
@@ -100,10 +100,10 @@ La locale du serveur est configurée via `/config core > locale`. Voir [Configur
 
 ## Oublier un salon supprimé
 
-Un module qui garde quelque chose par salon (un message épinglé, une réaction automatique) l'oublie quand le salon est supprimé. `removeOnChannelDelete` de `#lib/listener.js` construit cet écouteur `channelDelete` : donnez-lui l'id du module pour les logs, ce qui est retiré, et l'appel au store qui le supprime et renvoie le nombre d'enregistrements retirés.
+Un module qui garde quelque chose par salon (un message épinglé, une réaction automatique) l'oublie quand le salon est supprimé. `removeOnChannelDelete` de `#lib/module/listener.js` construit cet écouteur `channelDelete` : donnez-lui l'id du module pour les logs, ce qui est retiré, et l'appel au store qui le supprime et renvoie le nombre d'enregistrements retirés.
 
 ```typescript
-import { removeOnChannelDelete } from "#lib/listener.js";
+import { removeOnChannelDelete } from "#lib/module/listener.js";
 import store from "#modules/sticky/services/store.service.js";
 
 export default removeOnChannelDelete("sticky", "Sticky", (guildId, channelId) =>

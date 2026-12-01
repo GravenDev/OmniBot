@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("node:timers/promises", () => ({ setTimeout: mocks.sleep }));
-vi.mock("#lib/logger.js", () => ({ loggerMaker: () => mocks.logger }));
+vi.mock("#lib/runtime/logger.js", () => ({ loggerMaker: () => mocks.logger }));
 vi.mock("#core/services/module.service.js", () => ({
   default: { getActivatedGuildIds: mocks.activated },
 }));

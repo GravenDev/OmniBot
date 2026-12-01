@@ -8,13 +8,13 @@ import {
   type VoiceBasedChannel,
   type VoiceChannel,
 } from "discord.js";
-import { isApiError } from "#lib/discord-errors.js";
-import type { TFunction } from "#lib/i18n.js";
-import { KeyedQueue } from "#lib/keyed-queue.js";
-import { loggerMaker } from "#lib/logger.js";
-import { fetchMember } from "#lib/moderation.js";
-import { missingBotPermissions } from "#lib/permissions.js";
-import { declareService, type Service } from "#lib/service.js";
+import { isApiError } from "#lib/discord/errors.js";
+import { fetchMember } from "#lib/discord/moderation.js";
+import { missingBotPermissions } from "#lib/discord/permissions.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import { KeyedQueue } from "#lib/runtime/keyed-queue.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import { renderName } from "#modules/temp-voice/naming.js";
 import {
   managedMembers,

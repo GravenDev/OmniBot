@@ -7,13 +7,13 @@ import {
   Role,
   type User,
 } from "discord.js";
-import { formatDuration, parseDuration } from "./duration.js";
 import {
   CUSTOM_EMOJI_SOURCE,
   emojiFromShortcode,
   expandShortcodes,
-} from "./emoji-shortcodes.js";
-import { createT, type TFunction } from "./i18n.js";
+} from "#lib/text/emoji-shortcodes.js";
+import { createT, type TFunction } from "#lib/text/i18n.js";
+import { formatDuration, parseDuration } from "#lib/time/duration.js";
 import type { Module } from "./module.js";
 
 function ucfirst(s: string): string {

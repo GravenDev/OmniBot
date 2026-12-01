@@ -6,7 +6,7 @@ import {
   type REST,
   type RESTGetAPIGuildMessagesSearchResult,
 } from "discord.js";
-import { isApiError } from "#lib/discord-errors.js";
+import { isApiError } from "#lib/discord/errors.js";
 
 // POLYFILL — delete this file once discord.js ships `Guild#searchMessages`
 // (discordjs/discord.js#11459): `guild-message-search.test.ts` fails on the

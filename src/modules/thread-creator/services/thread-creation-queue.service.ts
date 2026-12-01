@@ -1,8 +1,8 @@
 import type { Message } from "discord.js";
-import { apiErrorCode, isGuildSetupError } from "#lib/discord-errors.js";
-import { LogThrottle } from "#lib/log-throttle.js";
-import { loggerMaker } from "#lib/logger.js";
-import { declareService, type Service } from "#lib/service.js";
+import { apiErrorCode, isGuildSetupError } from "#lib/discord/errors.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import { LogThrottle } from "#lib/runtime/log-throttle.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import { creationFailure } from "#modules/thread-creator/creation-failures.js";
 
 const logger = loggerMaker("thread-creator");

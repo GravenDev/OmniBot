@@ -13,8 +13,8 @@ Config field `name` and `description` must be in English in the TypeScript schem
 ```typescript
 // src/modules/my-module/my-module.module.ts
 
-import { ConfigType } from "#lib/config.js";
-import { defineModule } from "#lib/module.js";
+import { ConfigType } from "#lib/module/config.js";
+import { defineModule } from "#lib/module/module.js";
 
 export default defineModule({
   id: "my-module",
@@ -79,7 +79,7 @@ retention: {
 },
 ```
 
-Text typed in a `STRING` field (alone, in a list or in a `CHANNEL_RECORDS` field) has its emoji shortcodes turned into emojis before it is saved, as Discord's message box would (`:tada:` → 🎉): a modal leaves them as typed. Code, links, escaped or capitalised shortcodes, shortcodes glued to a word (`10:30:00`, `IT:FR:DE`), unknown names and the guild's own emoji names are kept as written. For a modal of your own, call `expandTypedShortcodes(text, interaction.guild)` from `#lib/config.js`.
+Text typed in a `STRING` field (alone, in a list or in a `CHANNEL_RECORDS` field) has its emoji shortcodes turned into emojis before it is saved, as Discord's message box would (`:tada:` → 🎉): a modal leaves them as typed. Code, links, escaped or capitalised shortcodes, shortcodes glued to a word (`10:30:00`, `IT:FR:DE`), unknown names and the guild's own emoji names are kept as written. For a modal of your own, call `expandTypedShortcodes(text, interaction.guild)` from `#lib/module/config.js`.
 
 ### Lists
 

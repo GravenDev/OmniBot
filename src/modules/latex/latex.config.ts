@@ -1,4 +1,4 @@
-import { ConfigType, type ConfigSchema } from "#lib/config.js";
+import { ConfigType, type ConfigSchema } from "#lib/module/config.js";
 import { THEMES } from "#modules/latex/rendering/formula.js";
 
 export const latexConfigSchema = {

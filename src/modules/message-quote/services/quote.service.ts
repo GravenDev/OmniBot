@@ -11,13 +11,16 @@ import {
   isExcluded,
   isNsfw,
   READ_PERMISSIONS,
-} from "#lib/channel-audience.js";
-import type { ConfigProvider } from "#lib/config.js";
-import { LogThrottle } from "#lib/log-throttle.js";
-import { loggerMaker } from "#lib/logger.js";
-import { missingBotPermissions } from "#lib/permissions.js";
-import { repliedTo, sendWithMediaFallback } from "#lib/reported-message.js";
-import { declareService, type Service } from "#lib/service.js";
+} from "#lib/discord/channel-audience.js";
+import { missingBotPermissions } from "#lib/discord/permissions.js";
+import {
+  repliedTo,
+  sendWithMediaFallback,
+} from "#lib/discord/reported-message.js";
+import type { ConfigProvider } from "#lib/module/config.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import { LogThrottle } from "#lib/runtime/log-throttle.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import type { MessageQuoteConfigSchema } from "#modules/message-quote/message-quote.config.js";
 import {
   isOwnQuote,

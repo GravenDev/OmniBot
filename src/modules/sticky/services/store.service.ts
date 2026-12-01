@@ -1,6 +1,6 @@
-import prisma from "#lib/database.js";
-import { RevisionCache, RevisionCounter } from "#lib/revision-cache.js";
-import { declareService, type Service } from "#lib/service.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import prisma from "#lib/runtime/database.js";
+import { RevisionCache, RevisionCounter } from "#lib/runtime/revision-cache.js";
 
 export interface Sticky {
   channelId: string;

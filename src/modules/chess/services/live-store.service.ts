@@ -1,5 +1,5 @@
-import prisma from "#lib/database.js";
-import { declareService, type Service } from "#lib/service.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import prisma from "#lib/runtime/database.js";
 import type { LiveGame, LiveSource } from "#modules/chess/live/types.js";
 
 /** A watch to store: its id is generated unless the caller brings one. */

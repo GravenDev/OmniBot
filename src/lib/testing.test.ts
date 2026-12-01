@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { ConfigType, type ConfigSchema } from "./config.js";
+import { ConfigType, type ConfigSchema } from "#lib/module/config.js";
 import {
   fakeChannel,
   fakeGuild,
@@ -73,7 +73,7 @@ describe("initTestI18n", () => {
     await initTestI18n("core", { en: { "test.key": "value" } });
     await initTestI18n("core", { en: { "test.key": "value" } });
 
-    const { createT } = await import("./i18n.js");
+    const { createT } = await import("#lib/text/i18n.js");
     expect(createT("en", "core")("test.key")).toBe("value");
   });
 });

@@ -1,5 +1,5 @@
 import { GatewayIntentBits } from "discord.js";
-import { defineModule } from "#lib/module.js";
+import { defineModule } from "#lib/module/module.js";
 import configCommand from "./commands/config.command.js";
 import moduleCommand from "./commands/module.command.js";
 import pingsCommand from "./commands/pings.command.js";

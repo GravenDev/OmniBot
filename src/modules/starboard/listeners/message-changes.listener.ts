@@ -1,4 +1,4 @@
-import { declareEventListener } from "#lib/listener.js";
+import { declareEventListener } from "#lib/module/listener.js";
 import starboard from "#modules/starboard/services/starboard.service.js";
 import type { StarboardConfigSchema } from "#modules/starboard/starboard.config.js";
 

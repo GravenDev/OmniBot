@@ -1,8 +1,8 @@
 import type { Client, Guild } from "discord.js";
 import { client } from "#core/runtime.js";
 import moduleService from "#core/services/module.service.js";
-import { loggerMaker } from "#lib/logger.js";
-import type { Module } from "#lib/module.js";
+import type { Module } from "#lib/module/module.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import {
   installModuleCommandsIn,
   uninstallModuleCommandsIn,

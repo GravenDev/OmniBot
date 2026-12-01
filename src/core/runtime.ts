@@ -1,5 +1,5 @@
 import type { Client, GatewayIntentBits } from "discord.js";
-import type { Module } from "#lib/module.js";
+import type { Module } from "#lib/module/module.js";
 
 /** A module left out at startup because Discord did not grant an intent it needs. */
 export interface UnavailableModule {

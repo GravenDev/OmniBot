@@ -1,5 +1,5 @@
 import { GatewayIntentBits } from "discord.js";
-import { defineModule } from "#lib/module.js";
+import { defineModule } from "#lib/module/module.js";
 import deleteButton from "./interactions/delete.button.js";
 import messageCreateListener from "./listeners/message-create.listener.js";
 import { messageQuoteConfigSchema } from "./message-quote.config.js";

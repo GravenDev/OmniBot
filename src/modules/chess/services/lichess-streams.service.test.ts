@@ -7,7 +7,7 @@ vi.mock("./site-requests.service.js", async (original) => ({
   ...(await original<object>()),
   default: { stream },
 }));
-vi.mock("#lib/logger.js", () => ({
+vi.mock("#lib/runtime/logger.js", () => ({
   loggerMaker: () => ({ debug: vi.fn(), warn: vi.fn() }),
 }));
 

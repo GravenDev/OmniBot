@@ -24,12 +24,12 @@ vi.mock("#core/services/module.service.js", () => ({
 const active = vi.hoisted(() => vi.fn());
 const activatedGuildIds = vi.hoisted(() => vi.fn(async () => ["guild"]));
 
-vi.mock("#lib/guild-loop.js", () => ({
+vi.mock("#lib/runtime/guild-loop.js", () => ({
   presentGuilds: vi.fn((_client: unknown, ids: string[]) =>
     ids.map((id) => ({ id }))
   ),
 }));
-vi.mock("#lib/logger.js", () => ({
+vi.mock("#lib/runtime/logger.js", () => ({
   loggerMaker: () => ({
     debug: vi.fn(),
     info: vi.fn(),

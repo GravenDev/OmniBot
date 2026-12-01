@@ -12,7 +12,7 @@ Set command names and descriptions in English by default — they act as the fal
 // src/modules/greeter/commands/hello.command.ts
 
 import { SlashCommandBuilder } from "discord.js";
-import { declareCommand } from "#lib/command.js";
+import { declareCommand } from "#lib/module/command.js";
 
 export default declareCommand({
   data: new SlashCommandBuilder()

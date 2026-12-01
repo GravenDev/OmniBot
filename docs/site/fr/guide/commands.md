@@ -12,7 +12,7 @@ Définissez les noms et descriptions des commandes en anglais par défaut — il
 // src/modules/salut/commands/bonjour.command.ts
 
 import { SlashCommandBuilder } from "discord.js";
-import { declareCommand } from "#lib/command.js";
+import { declareCommand } from "#lib/module/command.js";
 
 export default declareCommand({
   data: new SlashCommandBuilder()

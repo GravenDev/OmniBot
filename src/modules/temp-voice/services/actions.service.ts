@@ -1,7 +1,7 @@
 import type { Guild, GuildMember, VoiceBasedChannel } from "discord.js";
-import { loggerMaker } from "#lib/logger.js";
-import { NO_MENTIONS } from "#lib/mentions.js";
-import { declareService, type Service } from "#lib/service.js";
+import { NO_MENTIONS } from "#lib/discord/mentions.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import {
   accessMode,
   modeFlags,

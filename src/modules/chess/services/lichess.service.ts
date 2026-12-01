@@ -1,4 +1,4 @@
-import { declareService, type Service } from "#lib/service.js";
+import { declareService, type Service } from "#lib/module/service.js";
 import { parseGame } from "#modules/chess/games/pgn.js";
 import {
   lastPathSegment,

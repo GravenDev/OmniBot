@@ -1,5 +1,5 @@
 import type { VoiceState } from "discord.js";
-import { declareEventListener } from "#lib/listener.js";
+import { declareEventListener } from "#lib/module/listener.js";
 import lifecycle from "#modules/temp-voice/services/lifecycle.service.js";
 import store from "#modules/temp-voice/services/store.service.js";
 import type { TempVoiceConfigSchema } from "#modules/temp-voice/temp-voice.config.js";

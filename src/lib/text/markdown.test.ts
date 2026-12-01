@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { quoteEachLine, stripLineMarkup, truncate } from "./text.js";
+import { quoteEachLine, stripLineMarkup, truncate } from "./markdown.js";
 
 describe("truncate", () => {
   it("keeps a short text", () => {

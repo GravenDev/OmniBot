@@ -8,8 +8,10 @@ const mocks = vi.hoisted(() => ({
     async () => new Map([["9", { name: "Lolo", avatar: null }]])
   ),
 }));
-vi.mock("#lib/imaging.js", () => ({ fetchImage: mocks.fetchImage }));
-vi.mock("#lib/players.js", () => ({ resolvePlayers: mocks.resolvePlayers }));
+vi.mock("#lib/images/imaging.js", () => ({ fetchImage: mocks.fetchImage }));
+vi.mock("#lib/discord/players.js", () => ({
+  resolvePlayers: mocks.resolvePlayers,
+}));
 
 const { default: reportAssets } = await import("./report-assets.service.js");
 

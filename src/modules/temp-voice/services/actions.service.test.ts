@@ -1,6 +1,6 @@
 import { PermissionFlagsBits } from "discord.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { KeyedQueue } from "#lib/keyed-queue.js";
+import { KeyedQueue } from "#lib/runtime/keyed-queue.js";
 
 const store = vi.hoisted(() => ({
   channel: vi.fn(),
@@ -14,7 +14,7 @@ const lifecycle = vi.hoisted(() => ({
   removeTempChannel: vi.fn(),
 }));
 
-vi.mock("#lib/database.js", () => ({ default: {} }));
+vi.mock("#lib/runtime/database.js", () => ({ default: {} }));
 vi.mock("./store.service.js", () => ({ default: store }));
 vi.mock("./panel.service.js", () => ({ default: { refresh: vi.fn() } }));
 vi.mock("./lifecycle.service.js", () => ({

@@ -1,5 +1,5 @@
-import { loggerMaker } from "#lib/logger.js";
-import { declareTask } from "#lib/task.js";
+import { declareTask } from "#lib/module/task.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import watcher from "./services/watcher.service.js";
 
 const logger = loggerMaker("clash-of-code");

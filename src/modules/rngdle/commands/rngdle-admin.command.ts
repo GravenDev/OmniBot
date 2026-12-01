@@ -8,10 +8,10 @@ import {
   TimestampStyles,
   type ChatInputCommandInteraction,
 } from "discord.js";
-import { declareCommand } from "#lib/command.js";
-import type { ConfigProvider } from "#lib/config.js";
-import { loggerMaker } from "#lib/logger.js";
-import { NO_MENTIONS } from "#lib/mentions.js";
+import { NO_MENTIONS } from "#lib/discord/mentions.js";
+import { declareCommand } from "#lib/module/command.js";
+import type { ConfigProvider } from "#lib/module/config.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import type { RngdleConfigSchema } from "#modules/rngdle/rngdle.config.js";
 import linking from "#modules/rngdle/services/linking.service.js";
 import store from "#modules/rngdle/services/store.service.js";

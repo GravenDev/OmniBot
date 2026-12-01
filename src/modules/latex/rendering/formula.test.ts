@@ -1,6 +1,6 @@
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { describe, expect, it } from "vitest";
-import { PALETTE, type Rgb } from "#lib/imaging.js";
+import { PALETTE, type Rgb } from "#lib/images/imaging.js";
 import {
   FORMULA_MAX_LENGTH,
   FormulaError,

@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   unregister: vi.fn(),
 }));
 
-vi.mock("#lib/logger.js", () => {
+vi.mock("#lib/runtime/logger.js", () => {
   const logger = { info: vi.fn(), warn: vi.fn() };
   return { loggerMaker: () => logger };
 });

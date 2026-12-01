@@ -1,6 +1,6 @@
 import { GatewayIntentBits } from "discord.js";
-import { loggerMaker } from "#lib/logger.js";
-import { defineModule } from "#lib/module.js";
+import { defineModule } from "#lib/module/module.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import rngdleAdminCommand from "./commands/rngdle-admin.command.js";
 import rngdleCommand from "./commands/rngdle.command.js";
 import historyPageButton from "./interactions/history-page.button.js";

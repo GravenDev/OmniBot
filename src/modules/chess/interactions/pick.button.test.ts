@@ -43,7 +43,9 @@ vi.mock("./response.js", () => ({
   respondToButton: mocks.respondToButton,
 }));
 
-vi.mock("#lib/reply.js", () => ({ replyEphemeral: mocks.replyEphemeral }));
+vi.mock("#lib/discord/reply.js", () => ({
+  replyEphemeral: mocks.replyEphemeral,
+}));
 
 import pick from "./pick.button.js";
 

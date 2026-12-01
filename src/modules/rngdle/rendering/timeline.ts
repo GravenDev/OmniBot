@@ -1,6 +1,5 @@
 import type { Image, SKRSContext2D } from "@napi-rs/canvas";
-import { formatInteger } from "#lib/format.js";
-import { PALETTE, rgb, type Rgb } from "#lib/imaging.js";
+import { PALETTE, rgb, type Rgb } from "#lib/images/imaging.js";
 import {
   drawPanel,
   drawPanelTitle,
@@ -9,7 +8,8 @@ import {
   PANEL_PADDING,
   renderStatCard,
   type StatBox,
-} from "#lib/stat-card.js";
+} from "#lib/images/stat-card.js";
+import { formatInteger } from "#lib/text/format.js";
 import { TIER_COLORS, TIER_ODDS } from "#modules/rngdle/scoring/score-table.js";
 import { formatEp } from "./format.js";
 import { ACCENT } from "./theme.js";

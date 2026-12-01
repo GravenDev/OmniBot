@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { TFunction } from "#lib/i18n.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import type { LiveSnapshot } from "#modules/chess/live/types.js";
 import { PUBLIC_FLAGS } from "#modules/chess/views.js";
 import watches, { WatchNotSavedError } from "./watches.service.js";
@@ -9,7 +9,7 @@ const track = vi.hoisted(() => vi.fn());
 const liveMessage = vi.hoisted(() => vi.fn());
 const missingNames = vi.hoisted(() => vi.fn());
 
-vi.mock("#lib/permissions.js", () => ({
+vi.mock("#lib/discord/permissions.js", () => ({
   missingBotPermissionNames: missingNames,
 }));
 

@@ -1,6 +1,6 @@
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { describe, expect, it } from "vitest";
-import { BODY_TOP, DEFAULT_WIDTH, MARGIN } from "#lib/stat-card.js";
+import { BODY_TOP, DEFAULT_WIDTH, MARGIN } from "#lib/images/stat-card.js";
 import { ACCENT } from "./theme.js";
 import {
   renderVersus,

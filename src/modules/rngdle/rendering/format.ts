@@ -1,4 +1,4 @@
-import { decimalSeparator, formatInteger } from "#lib/format.js";
+import { decimalSeparator, formatInteger } from "#lib/text/format.js";
 
 const THRESHOLDS = [1_000_000_000, 1_000_000, 1_000] as const;
 

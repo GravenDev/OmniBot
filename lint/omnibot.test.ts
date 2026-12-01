@@ -158,11 +158,11 @@ const CROSS_MODULE_ALLOWED = [
   'import own from "#modules/probe/services/own.service.js";',
   'import sibling from "./sibling.js";',
   'import parent from "../parent.js";',
-  'import { truncate } from "#lib/text.js";',
+  'import { truncate } from "#lib/text/markdown.js";',
   'import { truncate as t } from "../../../lib/text.js";',
   'import config from "#core/services/config.service.js";',
   'vi.mock("#modules/probe/x.js");',
-  'vi.mock("#lib/logger.js");',
+  'vi.mock("#lib/runtime/logger.js");',
   'type Own = typeof import("#modules/probe/cards.js");',
   "const n = await import(`#modules/${name}/index.js`);",
 ];
@@ -177,7 +177,7 @@ const PARENT_MOCK_REPORTED = [
 const PARENT_MOCK_ALLOWED = [
   'vi.mock("./x.js");',
   'vi.mock("#modules/probe/x.js");',
-  'await vi.importActual("#lib/text.js");',
+  'await vi.importActual("#lib/text/markdown.js");',
   'vi.fn("../not-a-path");',
   'other.mock("../x.js");',
 ];

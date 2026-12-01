@@ -1,9 +1,9 @@
 import type { Image } from "@napi-rs/canvas";
 import type { Guild, GuildMember } from "discord.js";
-import { firstAvatars } from "#lib/avatars.js";
-import { SHOWN_PORTRAITS } from "#lib/celebration-card.js";
-import { fetchImage } from "#lib/imaging.js";
-import { declareService, type Service } from "#lib/service.js";
+import { firstAvatars } from "#lib/images/avatars.js";
+import { SHOWN_PORTRAITS } from "#lib/images/celebration-card.js";
+import { fetchImage } from "#lib/images/imaging.js";
+import { declareService, type Service } from "#lib/module/service.js";
 
 /** The pictures the anniversary cards draw, fetched from Discord's CDN. */
 class PortraitsService implements Service {

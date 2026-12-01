@@ -7,7 +7,7 @@ import {
   type REST,
 } from "discord.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { SearchNotReadyError } from "#lib/discord-polyfills/guild-message-search.js";
+import { SearchNotReadyError } from "#lib/discord/polyfills/guild-message-search.js";
 
 const db = vi.hoisted(() => ({
   findUnique: vi.fn(),
@@ -18,9 +18,9 @@ const db = vi.hoisted(() => ({
   count: vi.fn(),
 }));
 const allMembers = vi.hoisted(() => vi.fn());
-vi.mock("#lib/guild-members.js", () => ({ allMembers }));
+vi.mock("#lib/discord/guild-members.js", () => ({ allMembers }));
 
-vi.mock("#lib/database.js", () => ({
+vi.mock("#lib/runtime/database.js", () => ({
   default: { seniorityOverride: db },
 }));
 

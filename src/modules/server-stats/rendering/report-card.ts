@@ -1,6 +1,5 @@
 import type { Image, SKRSContext2D } from "@napi-rs/canvas";
-import { formatInteger } from "#lib/format.js";
-import { loadMedals, PALETTE, rgb, type Rgb } from "#lib/imaging.js";
+import { loadMedals, PALETTE, rgb, type Rgb } from "#lib/images/imaging.js";
 import {
   drawPanel,
   drawPanelTitle,
@@ -10,14 +9,15 @@ import {
   renderStatCard,
   TREND_COLORS,
   type Trend,
-} from "#lib/stat-card.js";
+} from "#lib/images/stat-card.js";
 import {
   drawCellText,
   drawTable,
   playerColumn,
   tableHeight,
   type RankedPlayer,
-} from "#lib/table.js";
+} from "#lib/images/table.js";
+import { formatInteger } from "#lib/text/format.js";
 import { ACCENT } from "./theme.js";
 
 const REACTIONS_WIDTH = 300;

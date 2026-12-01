@@ -4,8 +4,8 @@ import {
   type ChatInputCommandInteraction,
 } from "discord.js";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ConfigProvider } from "#lib/config.js";
-import type { StatCard } from "#lib/stat-card.js";
+import type { StatCard } from "#lib/images/stat-card.js";
+import type { ConfigProvider } from "#lib/module/config.js";
 import { initTestI18n, makeTestConfig } from "#lib/testing.js";
 import {
   type FourHourGameConfigSchema,
@@ -35,7 +35,7 @@ vi.mock("#modules/four-hour-game/services/four-hour-game.service.js", () => ({
 }));
 
 const resolvePlayers = vi.hoisted(() => vi.fn());
-vi.mock("#lib/players.js", () => ({ resolvePlayers }));
+vi.mock("#lib/discord/players.js", () => ({ resolvePlayers }));
 
 const renderLeaderboard = vi.hoisted(() =>
   vi.fn(async (..._args: unknown[]) => Buffer.from("png"))
@@ -45,12 +45,12 @@ vi.mock("#modules/four-hour-game/rendering/leaderboard-image.js", () => ({
 }));
 
 const renderStatCard = vi.hoisted(() => vi.fn());
-vi.mock("#lib/stat-card.js", () => ({ renderStatCard }));
+vi.mock("#lib/images/stat-card.js", () => ({ renderStatCard }));
 
 const fetchAvatar = vi.hoisted(() => vi.fn());
 const fetchImage = vi.hoisted(() => vi.fn());
-vi.mock("#lib/imaging.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("#lib/imaging.js")>()),
+vi.mock("#lib/images/imaging.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#lib/images/imaging.js")>()),
   fetchAvatar,
   fetchImage,
 }));

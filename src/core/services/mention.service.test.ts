@@ -5,7 +5,7 @@ const { findMany, deleteMany, upsert } = vi.hoisted(() => ({
   deleteMany: vi.fn(),
   upsert: vi.fn(),
 }));
-vi.mock("#lib/database.js", () => ({
+vi.mock("#lib/runtime/database.js", () => ({
   default: { mentionOptOut: { findMany, deleteMany, upsert } },
 }));
 

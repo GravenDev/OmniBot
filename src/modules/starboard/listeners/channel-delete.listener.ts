@@ -3,7 +3,7 @@ import type {
   DMChannel,
   NonThreadGuildBasedChannel,
 } from "discord.js";
-import { declareEventListener } from "#lib/listener.js";
+import { declareEventListener } from "#lib/module/listener.js";
 import starboard from "#modules/starboard/services/starboard.service.js";
 
 export const channelDeleteListener = declareEventListener<"channelDelete">({

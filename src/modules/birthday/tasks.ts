@@ -1,6 +1,6 @@
 import moduleService from "#core/services/module.service.js";
-import type { Module } from "#lib/module.js";
-import { declareTask } from "#lib/task.js";
+import type { Module } from "#lib/module/module.js";
+import { declareTask } from "#lib/module/task.js";
 import type { BirthdayConfigSchema } from "./birthday.config.js";
 import dailyService from "./services/daily.service.js";
 import departuresService from "./services/departures.service.js";

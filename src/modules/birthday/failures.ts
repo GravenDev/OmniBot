@@ -1,5 +1,5 @@
-import { isGuildSetupError } from "#lib/discord-errors.js";
-import { loggerMaker } from "#lib/logger.js";
+import { isGuildSetupError } from "#lib/discord/errors.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 
 const logger = loggerMaker("birthday");
 

@@ -1,10 +1,10 @@
 import type { Client } from "discord.js";
 import configService from "#core/services/config.service.js";
 import moduleService from "#core/services/module.service.js";
-import { forEachGuild } from "#lib/guild-loop.js";
-import { loggerMaker } from "#lib/logger.js";
-import type { Module } from "#lib/module.js";
-import { declareService, type Service } from "#lib/service.js";
+import type { Module } from "#lib/module/module.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import { forEachGuild } from "#lib/runtime/guild-loop.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import type { FourHourGameConfigSchema } from "#modules/four-hour-game/four-hour-game.config.js";
 import { buildDailyPointEmbed } from "#modules/four-hour-game/point-announcement.js";
 import { ANNOUNCEMENT_OPTIONS } from "#modules/four-hour-game/rendering/announcement.js";

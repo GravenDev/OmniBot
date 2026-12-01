@@ -1,8 +1,8 @@
-import prisma, { type Prisma } from "#lib/database.js";
-import { KeyedQueue } from "#lib/keyed-queue.js";
-import { loggerMaker } from "#lib/logger.js";
-import { RevisionCounter } from "#lib/revision-cache.js";
-import { declareService, type Service } from "#lib/service.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import prisma, { type Prisma } from "#lib/runtime/database.js";
+import { KeyedQueue } from "#lib/runtime/keyed-queue.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
+import { RevisionCounter } from "#lib/runtime/revision-cache.js";
 import { standingOf } from "#modules/four-hour-game/channel-history.js";
 import {
   dayOf,

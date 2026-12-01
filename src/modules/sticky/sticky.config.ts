@@ -1,5 +1,5 @@
 import { ChannelType } from "discord.js";
-import { ConfigType, type ConfigSchema } from "#lib/config.js";
+import { ConfigType, type ConfigSchema } from "#lib/module/config.js";
 import stickyRecords from "./services/stickies.service.js";
 
 const CONTENT_MAX = 2000;

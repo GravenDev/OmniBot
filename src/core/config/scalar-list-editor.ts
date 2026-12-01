@@ -20,11 +20,11 @@ import {
   resolveEmoji,
   type ListOf,
   expandTypedShortcodes,
-} from "#lib/config.js";
-import type { TFunction } from "#lib/i18n.js";
-import { declareInteractionHandler } from "#lib/interaction.js";
-import type { Module } from "#lib/module.js";
-import type { Registry } from "#lib/registry.js";
+} from "#lib/module/config.js";
+import { declareInteractionHandler } from "#lib/module/interaction.js";
+import type { Module } from "#lib/module/module.js";
+import type { Registry } from "#lib/module/registry.js";
+import type { TFunction } from "#lib/text/i18n.js";
 import { Colors } from "#utils/colors.js";
 import {
   getConfigEntry,

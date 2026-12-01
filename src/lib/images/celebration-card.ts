@@ -1,4 +1,5 @@
 import type { Image, SKRSContext2D } from "@napi-rs/canvas";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import {
   animateCard,
   renderConfetti,
@@ -14,7 +15,6 @@ import {
   rgb,
   type Rgb,
 } from "./imaging.js";
-import { loggerMaker } from "./logger.js";
 import { drawFittedText, drawText, fitText, measureText } from "./stat-card.js";
 
 const logger = loggerMaker("celebration-card");

@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { createT } from "#lib/i18n.js";
 import { initTestI18n } from "#lib/testing.js";
+import { createT } from "#lib/text/i18n.js";
 import {
   memberAnniversaryMessages,
   serverAnniversaryMessage,

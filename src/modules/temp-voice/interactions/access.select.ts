@@ -1,6 +1,6 @@
 import { MessageFlags, type StringSelectMenuInteraction } from "discord.js";
-import { declareInteractionHandler } from "#lib/interaction.js";
-import { NO_MENTIONS } from "#lib/mentions.js";
+import { NO_MENTIONS } from "#lib/discord/mentions.js";
+import { declareInteractionHandler } from "#lib/module/interaction.js";
 import { isAccessMode } from "#modules/temp-voice/access-mode.js";
 import { ACCESS_ID } from "#modules/temp-voice/panel.js";
 import actions from "#modules/temp-voice/services/actions.service.js";

@@ -17,8 +17,8 @@ Le starboard la suit : `eligibility.ts` (quels messages peuvent atteindre le tab
 ```typescript
 // src/modules/salut/services/utilisateur.service.ts
 
-import prisma from "#lib/database.js";
-import { declareService, type Service } from "#lib/service.js";
+import { declareService, type Service } from "#lib/module/service.js";
+import prisma from "#lib/runtime/database.js";
 
 class UtilisateurService implements Service {
   async creerUtilisateur(userId: string, nom: string) {

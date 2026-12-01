@@ -1,11 +1,11 @@
 import { AttachmentBuilder, type Client } from "discord.js";
 import configService from "#core/services/config.service.js";
 import moduleService from "#core/services/module.service.js";
-import { forEachGuild } from "#lib/guild-loop.js";
-import { loggerMaker } from "#lib/logger.js";
-import { NO_MENTIONS } from "#lib/mentions.js";
-import type { Module } from "#lib/module.js";
-import { declareTask } from "#lib/task.js";
+import { NO_MENTIONS } from "#lib/discord/mentions.js";
+import type { Module } from "#lib/module/module.js";
+import { declareTask } from "#lib/module/task.js";
+import { forEachGuild } from "#lib/runtime/guild-loop.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import { addDays, dayOf, RETENTION_DAYS, TIMEZONE } from "./day.js";
 import type { ServerStatsConfigSchema } from "./server-stats.config.js";
 import store from "./services/store.service.js";

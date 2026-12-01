@@ -99,7 +99,7 @@ async execute(interaction, config) {
 The `getConfigTypeName()` helper accepts an optional `TFunction` for localized type names:
 
 ```typescript
-import { getConfigTypeName } from "#lib/config.js";
+import { getConfigTypeName } from "#lib/module/config.js";
 
 const label = getConfigTypeName(ConfigType.STRING, config.t);
 // → "Text" (EN) or "Texte" (FR)

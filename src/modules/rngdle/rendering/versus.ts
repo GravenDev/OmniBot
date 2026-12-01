@@ -1,5 +1,4 @@
 import type { Image, SKRSContext2D } from "@napi-rs/canvas";
-import { formatInteger } from "#lib/format.js";
 import {
   createBoard,
   drawHighlight,
@@ -9,7 +8,7 @@ import {
   PALETTE,
   rgb,
   type Rgb,
-} from "#lib/imaging.js";
+} from "#lib/images/imaging.js";
 import {
   BODY_TOP,
   BOTTOM_MARGIN,
@@ -29,7 +28,8 @@ import {
   SUBTEXT_SIZE,
   TITLE_SIZE,
   VALUE_SIZE,
-} from "#lib/stat-card.js";
+} from "#lib/images/stat-card.js";
+import { formatInteger } from "#lib/text/format.js";
 import {
   TIER_COLORS,
   type TierOrError,

@@ -3,22 +3,22 @@
  * never from runtime code.
  *
  * What this file does NOT do: `vi.mock("#core/runtime.js")` and
- * `vi.mock("#lib/database.js")` must still be declared at the top of each
+ * `vi.mock("#lib/runtime/database.js")` must still be declared at the top of each
  * test file. Vitest hoists those calls above imports, so no helper can hide
  * them. Forgetting the `#core/runtime.js` mock leaves `modules` empty and
  * `client` undefined, forgetting the database mock hits a real database.
  */
 import { ChannelType, ComponentType } from "discord.js";
 import { vi } from "vitest";
+import { forEachComponent } from "#lib/discord/message-content.js";
 import {
   ConfigProvider,
   type ConfigData,
   type ConfigSchema,
-} from "./config.js";
-import { addTranslations, initI18n } from "./i18n.js";
-import baseLogger from "./logger.js";
-import { forEachComponent } from "./message-content.js";
-import type { Module } from "./module.js";
+} from "#lib/module/config.js";
+import type { Module } from "#lib/module/module.js";
+import baseLogger from "#lib/runtime/logger.js";
+import { addTranslations, initI18n } from "#lib/text/i18n.js";
 
 let i18nReady = false;
 

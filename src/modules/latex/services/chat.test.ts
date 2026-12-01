@@ -8,7 +8,7 @@ import {
   RESTJSONErrorCodes,
 } from "discord.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ConfigProvider } from "#lib/config.js";
+import type { ConfigProvider } from "#lib/module/config.js";
 import type { LatexConfigSchema } from "#modules/latex/latex.config.js";
 
 const renderText = vi.hoisted(() => vi.fn());
