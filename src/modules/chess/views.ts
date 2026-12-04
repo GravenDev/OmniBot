@@ -791,11 +791,6 @@ export function errorMessage(
   return textMessage(t(key, options), ERROR_COLOR);
 }
 
-const PLATFORMS: { id: ChessPlatform; label: string }[] = [
-  { id: "lichess", label: "Lichess" },
-  { id: "chesscom", label: "Chess.com" },
-];
-
 /** Ephemeral container showing linked Lichess / Chess.com accounts. */
 export function accountMessage(
   accounts: LinkedAccounts,
@@ -807,7 +802,8 @@ export function accountMessage(
       text.setContent(`## ${t("account.title")}\n-# ${t("account.subtitle")}`)
     );
 
-  PLATFORMS.forEach(({ id, label }) => {
+  (Object.keys(SITE_NAMES) as ChessPlatform[]).forEach((id) => {
+    const label = SITE_NAMES[id];
     const linked = accounts[id];
     const statusLine = linked
       ? t("account.linked", { username: playerLabel(linked) })
