@@ -17,6 +17,13 @@ describe("parseMoveTarget", () => {
     expect(parseMoveTarget("15b", 30)).toBe(30);
   });
 
+  it("ignores the dots written after a move number", () => {
+    expect(parseMoveTarget("15.", 30)).toBe(29);
+    expect(parseMoveTarget("15...", 30)).toBe(29);
+    expect(parsePlyRange("11.-15.", 40)).toEqual({ from: 21, to: 30 });
+    expect(parseMoveTarget(".", 30)).toBeNull();
+  });
+
   it("rejects invalid syntax or out-of-range moves", () => {
     expect(parseMoveTarget("", 30)).toBeNull();
     expect(parseMoveTarget("abc", 30)).toBeNull();
