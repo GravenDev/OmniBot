@@ -171,3 +171,35 @@ export function formatPlyRange(
   const endLabel = formatPly(range.to, start, locale);
   return startLabel === endLabel ? startLabel : `${startLabel}–${endLabel}`;
 }
+
+/** Frames an animation holds at most: longer selections are sampled. */
+export const MAX_ANIMATED_FRAMES = 120;
+
+/**
+ * Positions an animation of `range` (inclusive 1-based plies, whole game when
+ * undefined) shows: the one before its first move, then one per move, sampled
+ * evenly down to `MAX_ANIMATED_FRAMES` with the first and last kept.
+ * `positions` counts them all, before sampling.
+ */
+export function animationPlies(
+  total: number,
+  range: PlyRange | undefined
+): { plies: number[]; positions: number } {
+  const from = Math.max(1, Math.min(range?.from ?? 1, total));
+  const to = Math.max(from, Math.min(range?.to ?? total, total));
+  const all = Array.from(
+    { length: to - from + 2 },
+    (_, index) => from - 1 + index
+  );
+  const plies =
+    all.length <= MAX_ANIMATED_FRAMES
+      ? all
+      : Array.from(
+          { length: MAX_ANIMATED_FRAMES },
+          (_, index) =>
+            all[
+              Math.round((index * (all.length - 1)) / (MAX_ANIMATED_FRAMES - 1))
+            ]!
+        );
+  return { plies, positions: all.length };
+}

@@ -2,13 +2,13 @@ import sharp from "sharp";
 import type { Classification } from "wintrchess/classify";
 import { eachLimited } from "#lib/runtime/concurrency.js";
 import { KeyedQueue } from "#lib/runtime/keyed-queue.js";
+import { animationPlies } from "#modules/chess/moves-range.js";
 import type { ParsedGame, PlyRange } from "#modules/chess/types.js";
 import { renderBoard } from "./board.js";
 
 export const STEP_DELAY_MS = 800;
 export const END_HOLD_MS = 2500;
 const FRAME_CONCURRENCY = 4;
-const MAX_ANIMATED_FRAMES = 120;
 const MAX_QUEUED_ANIMATIONS = 4;
 // Animated WebP encoding expands all frames into a single RGBA strip (~500 MB
 // at 120×1024×1024): serialize renders so concurrent requests cannot OOM, and
@@ -51,21 +51,7 @@ async function encodeAnimatedBoard(
     return sharp(single).webp({ quality: 80 }).toBuffer();
   }
 
-  const from = Math.max(1, Math.min(range?.from ?? 1, total));
-  const to = Math.max(from, Math.min(range?.to ?? total, total));
-  const allPlies: number[] = [];
-  for (let ply = from - 1; ply <= to; ply++) {
-    allPlies.push(ply);
-  }
-  const plies =
-    allPlies.length <= MAX_ANIMATED_FRAMES
-      ? allPlies
-      : Array.from({ length: MAX_ANIMATED_FRAMES }, (_, index) => {
-          const sampled = Math.round(
-            (index * (allPlies.length - 1)) / (MAX_ANIMATED_FRAMES - 1)
-          );
-          return allPlies[sampled]!;
-        });
+  const { plies } = animationPlies(total, range);
 
   const frames = Array.from<Buffer>({ length: plies.length });
   await eachLimited(

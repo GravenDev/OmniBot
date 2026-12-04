@@ -313,7 +313,7 @@ Affiche un panneau éphémère permettant de renseigner ou délier ses pseudos L
 
 ### Échiquier, analyse, rapport et animation
 
-Sous l'échiquier publié, les flèches parcourent la partie coup par coup, ⟲ retourne le plateau, **🎯 Aller au coup…** saute directement à un coup précis et **🎬 Animer** génère un WebP animé de la partie (avec sélection d'une **✂️ Plage** de coups et retournement en mode animé). Les boutons **Partie**, **Analyser** et **Rapport** passent d'une vue à l'autre ; l'analyse affiche, pour chaque coup, son badge (brillant, meilleur, imprécision, gaffe…) et l'évaluation de la position, le rapport la précision du camp et le nombre de coups par badge, avec un bouton pour lire l'autre camp.
+Sous l'échiquier publié, les flèches parcourent la partie coup par coup, ⟲ retourne le plateau, **🎯 Aller au coup…** saute directement à un coup précis et **🎬 Animer** génère un WebP animé de la partie (avec sélection d'une **✂️ Plage** de coups et retournement en mode animé). Une animation montre 120 positions au plus : au-delà, elle en saute à intervalles réguliers et son sous-titre dit combien elle en montre. Les boutons **Partie**, **Analyser** et **Rapport** passent d'une vue à l'autre ; l'analyse affiche, pour chaque coup, son badge (brillant, meilleur, imprécision, gaffe…) et l'évaluation de la position, le rapport la précision du camp et le nombre de coups par badge, avec un bouton pour lire l'autre camp.
 
 - Seul le membre qui a lancé la commande peut utiliser ces boutons ; ils expirent une heure après la dernière action.
 - Chaque échiquier publié garde sa partie : en choisir une autre dans la liste en publie un nouveau.
