@@ -299,26 +299,30 @@ Au démarrage, le bot crée les emojis d'application des badges qui lui manquent
 
 Les variantes (Atomic, Three-check, Roi de la colline…) s'affichent sur l'échiquier avec leurs propres règles, mais ni l'analyse ni le rapport ne leur sont ouverts : Stockfish les noterait avec les règles classiques. Chess960 et les parties à position de départ personnalisée sont des échecs classiques et s'analysent normalement. Le suivi en direct ne prend que les échecs classiques.
 
-### `/chess view lichess <username> [mode]` et `/chess view chesscom <username> [mode]`
+### `/chess games [platform] [username] [member]`
 
-Liste, visible de vous seul, les parties du joueur des 30 derniers jours (50 au plus, 5 par page) ; sur Chess.com, ses parties par correspondance en cours viennent en tête. Le bouton **Voir** d'une partie la publie dans le salon, sur un échiquier où le joueur demandé est en bas ; une partie en cours affiche à la place **Regarder**, qui lance son suivi en direct (voir `/chess watch`). `mode` choisit ce qui s'ouvre : l'échiquier (par défaut), l'analyse coup par coup ou le rapport du joueur.
+Liste, visible de vous seul, les parties d'un joueur des 30 derniers jours (50 au plus, 5 par page) ; sur Chess.com, ses parties par correspondance en cours viennent en tête. Sans `username`, le bot utilise le ou les comptes liés du membre (ou les vôtres si `member` est omis) ; si `username` est indiqué, `platform` est obligatoire. Le bouton **Voir** d'une partie la publie dans le salon, sur un échiquier où le joueur demandé est en bas ; une partie en cours affiche à la place **Regarder**, qui lance son suivi en direct (voir `/chess watch`).
 
-### `/chess view url <url> [mode] [side]` et `/chess view pgn [mode] [side]`
+### `/chess game [url]`
 
-Ouvre une seule partie, à partir de son lien Lichess ou Chess.com, ou d'un PGN collé dans un formulaire (jusqu'à 5 champs de 4000 caractères). Le résultat est publié dans le salon. `side` choisit le camp du rapport ; il est obligatoire avec `mode: report`. Un PGN collé est analysé sur l'instance et n'est ni envoyé à un service externe ni enregistré.
+Ouvre une seule partie, à partir de son lien Lichess ou Chess.com (`url`), ou d'un PGN collé dans un formulaire (jusqu'à 5 champs de 4000 caractères) lorsque `url` est omis. Le résultat est publié dans le salon. Un PGN collé est analysé sur l'instance et n'est ni envoyé à un service externe ni enregistré.
 
-### Échiquier, analyse et rapport
+### `/chess account`
 
-Sous l'échiquier publié, les flèches parcourent la partie coup par coup et ⟲ retourne le plateau. Les boutons **Partie**, **Analyse** et **Rapport** passent d'une vue à l'autre ; l'analyse affiche, pour chaque coup, son badge (brillant, meilleur, imprécision, gaffe…) et l'évaluation de la position, le rapport la précision du camp et le nombre de coups par badge, avec un bouton pour lire l'autre camp.
+Affiche un panneau éphémère permettant de renseigner ou délier ses pseudos Lichess et Chess.com (via une fenêtre de saisie). Seul le pseudo enregistré est conservé sur l'ensemble des serveurs jusqu'à déliaison ou suppression via `/privacy delete`.
+
+### Échiquier, analyse, rapport et animation
+
+Sous l'échiquier publié, les flèches parcourent la partie coup par coup, ⟲ retourne le plateau, **🎯 Aller au coup…** saute directement à un coup précis et **🎬 Animer** génère un WebP animé de la partie (avec sélection d'une **✂️ Plage** de coups et retournement en mode animé). Les boutons **Partie**, **Analyser** et **Rapport** passent d'une vue à l'autre ; l'analyse affiche, pour chaque coup, son badge (brillant, meilleur, imprécision, gaffe…) et l'évaluation de la position, le rapport la précision du camp et le nombre de coups par badge, avec un bouton pour lire l'autre camp.
 
 - Seul le membre qui a lancé la commande peut utiliser ces boutons ; ils expirent une heure après la dernière action.
 - Chaque échiquier publié garde sa partie : en choisir une autre dans la liste en publie un nouveau.
 - **▶ Lecture**, sous l'échiquier et l'analyse, joue la partie seule, un coup toutes les 5 secondes, depuis le début si elle était au dernier coup ; elle s'arrête au dernier coup, sur **⏸ Pause** ou sur tout autre bouton de l'échiquier, et au bout de 14 minutes (limite de Discord), où un nouvel appui sur ▶ la relance. Un membre n'en lit qu'une à la fois.
 - L'analyse d'une partie prend jusqu'à 3 minutes. L'instance en mène au plus 2 à la fois, les suivantes attendent leur tour ; au-delà de 4 analyses en attente, la demande est refusée et le membre est invité à réessayer quelques minutes plus tard. Un membre dont une analyse est en cours doit attendre qu'elle se termine pour en lancer une autre.
 
-### `/chess watch lichess <username>`, `/chess watch chesscom <username>` et `/chess watch url <url>`
+### `/chess watch [url] [platform] [username] [member]`
 
-Publie dans le salon la partie en cours d'un joueur, ou celle d'un lien, et la met à jour à chaque coup joué, jusqu'à afficher le résultat. Sur Chess.com, seules les parties par correspondance se trouvent par pseudo ; une partie en direct se suit par son lien.
+Publie dans le salon la partie en cours d'un lien (`url`) ou d'un joueur (via `platform` + `username`, ou le compte lié de `member`/vous-même), et la met à jour à chaque coup joué, jusqu'à afficher le résultat et un bouton **Ouvrir dans le viewer**. Sur Chess.com, seules les parties par correspondance se trouvent par pseudo ; une partie en direct se suit par son lien.
 
 - Sur Lichess, pour une partie bullet, blitz, courte ou rapide, le bot écoute le flux de la partie, qui annonce chaque coup joué : il relit alors la partie aussitôt ; ces relectures déclenchées par un coup sont espacées de 2 secondes par salon, pour que les coups d'un bullet, ou de plusieurs parties suivies dans un même salon, ne dépassent pas la limite de modifications de Discord ; le dernier coup est toujours affiché. Contre la triche, Lichess ne livre une partie en cours qu'avec 3 coups de retard, au flux comme à l'export : le message suit donc la partie à 3 coups près jusqu'à sa fin. Tant que le flux est ouvert, le bot relit aussi la partie toutes les 30 secondes, au cas où le flux se tairait. Lichess n'accepte que 8 flux à la fois par adresse : le bot en ouvre 6 au plus, et relève les autres parties comme sur Chess.com. Une partie classique ou par correspondance, relevée toutes les 30 secondes, n'en ouvre pas : elle garderait une des 6 places pendant des heures, voire des jours. Un flux coupé est rouvert après 5 secondes, puis de plus en plus tard s'il retombe sans avoir annoncé de coup (5 minutes au plus) ; entre-temps, la partie est relevée à la cadence ci-dessous.
 - Sans flux, le bot relève la partie toutes les 5 secondes en bullet et en blitz, toutes les 10 secondes en partie courte ou rapide, toutes les 30 secondes au-delà ; sur Chess.com, toujours relevé ainsi, au plus toutes les 15 secondes. Une seule requête à la fois part vers chaque site (un flux ne la retient que le temps de s'ouvrir) ; si un site demande de ralentir, le bot attend le temps qu'il indique (une minute par défaut).
