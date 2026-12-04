@@ -2,7 +2,7 @@ import { declareService, type Service } from "#lib/module/service.js";
 import { gameSummaryFromPgn } from "#modules/chess/games/summary.js";
 import type { LiveSnapshot, LiveSource } from "#modules/chess/live/types.js";
 import type {
-  ChessSite,
+  ChessSiteClient,
   MoveStream,
   ParsedGameUrl,
 } from "#modules/chess/sites/types.js";
@@ -11,17 +11,20 @@ import type { GameSummary } from "#modules/chess/types.js";
 import chesscom from "./chesscom.service.js";
 import lichess from "./lichess.service.js";
 
-const SITES = { lichess, chesscom } satisfies Record<LiveSource, ChessSite>;
+const SITES = { lichess, chesscom } satisfies Record<
+  LiveSource,
+  ChessSiteClient
+>;
 
 /** The chess sites, found by source or by game URL. */
 class SitesService implements Service {
-  siteOf(source: LiveSource): ChessSite {
+  siteOf(source: LiveSource): ChessSiteClient {
     return SITES[source];
   }
 
   /** The streams of the sites that push moves, to close a watch's. */
   readonly moveStreams: MoveStream[] = Object.values(SITES).flatMap(
-    (site: ChessSite) => (site.moveStream ? [site.moveStream] : [])
+    (site: ChessSiteClient) => (site.moveStream ? [site.moveStream] : [])
   );
 
   parseGameUrl(raw: string): ParsedGameUrl {

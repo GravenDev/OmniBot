@@ -28,7 +28,7 @@ export interface MoveStream {
 }
 
 /** What the module asks of a chess site: the rest never names one. */
-export interface ChessSite {
+export interface ChessSiteClient {
   readonly id: LiveSource;
   /**
    * The game a page URL names, null for another site's page; throws for a
