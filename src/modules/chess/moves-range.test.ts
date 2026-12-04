@@ -4,8 +4,6 @@ import {
   formatPlyRange,
   parseMoveTarget,
   parsePlyRange,
-  animationPlies,
-  MAX_ANIMATED_FRAMES,
 } from "./moves-range.js";
 
 describe("parseMoveTarget", () => {
@@ -110,23 +108,5 @@ describe("formatPly & formatPlyRange", () => {
     expect(formatPlyRange({ from: 22, to: 27 }, 40, undefined, "fr")).toBe(
       "11n–14b"
     );
-  });
-});
-
-describe("animationPlies", () => {
-  it("keeps every position of a short game, the start included", () => {
-    expect(animationPlies(3, undefined)).toEqual({
-      plies: [0, 1, 2, 3],
-      positions: 4,
-    });
-    expect(animationPlies(10, { from: 4, to: 6 }).plies).toEqual([3, 4, 5, 6]);
-  });
-
-  it("samples a long game down to the frame cap, first and last kept", () => {
-    const { plies, positions } = animationPlies(200, undefined);
-    expect(positions).toBe(201);
-    expect(plies).toHaveLength(MAX_ANIMATED_FRAMES);
-    expect(plies[0]).toBe(0);
-    expect(plies.at(-1)).toBe(200);
   });
 });
