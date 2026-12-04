@@ -111,11 +111,12 @@ services:
       resources:
         limits:
           cpus: "1.0"
-          memory: 512m
+          # Covers Node + Stockfish WASM + animated WebP encoding headroom.
+          memory: 1g
     logging: *default-logging
 
 networks:
-  # No route to the outside world: only the bot bridges the two networks.
+  # No route to the outside world: only the bot bridges the internal network.
   internal:
     internal: true
   egress: {}
