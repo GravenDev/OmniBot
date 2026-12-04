@@ -89,15 +89,30 @@ services:
       DATABASE_URL: *database_url
       LOG_LEVEL: ${LOG_LEVEL:-info}
       UPTIME_KUMA_PUSH_URL: ${UPTIME_KUMA_PUSH_URL:-}
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      HTTP_PORT: ${HTTP_PORT:-3000}
+      LICHESS_OAUTH_CLIENT_ID: ${LICHESS_OAUTH_CLIENT_ID:-}
+      CHESSCOM_OAUTH_CLIENT_ID: ${CHESSCOM_OAUTH_CLIENT_ID:-}
+      CHESSCOM_OAUTH_CLIENT_SECRET: ${CHESSCOM_OAUTH_CLIENT_SECRET:-}
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=web-gateway
+      - traefik.http.routers.omnibot-oauth.rule=Host(`oauth.gd.redstom.fr`)
+      - traefik.http.routers.omnibot-oauth.entrypoints=https
+      - traefik.http.routers.omnibot-oauth.tls=true
+      - traefik.http.routers.omnibot-oauth.tls.certresolver=letsencrypt
+      - traefik.http.services.omnibot-oauth.loadbalancer.server.port=${HTTP_PORT:-3000}
     depends_on:
       postgres:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
     networks:
-      # `internal` reaches PostgreSQL, `egress` reaches the Discord gateway.
+      # `internal` reaches PostgreSQL, `egress` reaches the Discord gateway,
+      # `web-gateway` exposes the optional OAuth HTTP server to Traefik.
       - internal
       - egress
+      - web-gateway
     read_only: true
     tmpfs:
       - /tmp
@@ -120,6 +135,8 @@ networks:
   internal:
     internal: true
   egress: {}
+  web-gateway:
+    external: true
 
 volumes:
   postgres_data:

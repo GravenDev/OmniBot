@@ -143,13 +143,18 @@ COPY --link --from=build --chown=root:root /app/dist ./dist
 # Everything is owned by root and read-only for the unprivileged runtime user.
 USER omnibot
 
-# The bot exposes no HTTP/TCP endpoint: every 30 s, it touches /tmp/omnibot-health
-# when its gateway connection is ready and the database answers, and removes it
-# otherwise (src/core/monitoring/). Healthy means touched less than 2 minutes
-# ago, so a stuck process turns unhealthy too. The start period covers the
-# connection to Discord, before the first heartbeat, probed every 2 s
-# meanwhile (Docker Engine 25+; older ones ignore it). /tmp is a tmpfs in
-# compose.prod.yaml, the only writable path of the read-only root filesystem.
+# Optional HTTP server for OAuth callbacks (only listens when PUBLIC_URL is set,
+# on HTTP_PORT, default 3000).
+EXPOSE 3000
+
+# The HTTP server is optional, so health is tracked through a file: every 30 s,
+# the bot touches /tmp/omnibot-health when its gateway connection is ready and
+# the database answers, and removes it otherwise (src/core/monitoring/).
+# Healthy means touched less than 2 minutes ago, so a stuck process turns
+# unhealthy too. The start period covers the connection to Discord, before the
+# first heartbeat, probed every 2 s meanwhile (Docker Engine 25+; older ones
+# ignore it). /tmp is a tmpfs in compose.prod.yaml, the only writable path of
+# the read-only root filesystem.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=2m --start-interval=2s --retries=3 \
   CMD test -n "$(find /tmp/omnibot-health -mmin -2 2>/dev/null)"
 
