@@ -51,7 +51,7 @@ describe("chess account modal", () => {
       config
     );
 
-    expect(mocks.link).toHaveBeenCalledWith("u1", "lichess", "Alice_99", false);
+    expect(mocks.link).toHaveBeenCalledWith("u1", "lichess", "Alice_99");
     expect(mocks.deferUpdate).toHaveBeenCalledTimes(1);
     expect(mocks.editReply).toHaveBeenCalledTimes(1);
     expect(mocks.reply).not.toHaveBeenCalled();
@@ -64,7 +64,7 @@ describe("chess account modal", () => {
       config
     );
 
-    expect(mocks.link).toHaveBeenCalledWith("u1", "chesscom", "Bob-1", false);
+    expect(mocks.link).toHaveBeenCalledWith("u1", "chesscom", "Bob-1");
     expect(mocks.reply).toHaveBeenCalledTimes(1);
     expect(mocks.deferUpdate).not.toHaveBeenCalled();
   });

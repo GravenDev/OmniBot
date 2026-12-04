@@ -25,14 +25,13 @@ model ChessLiveGame {
 }
 
 model ChessAccount {
-  id         String   @id @default(cuid())
-  userId     String
+  id        String   @id @default(cuid())
+  userId    String
   /// "lichess" or "chesscom"
-  platform   String
-  username   String
-  isVerified Boolean  @default(false) @map("is_verified")
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  platform  String
+  username  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([userId, platform])
 }
