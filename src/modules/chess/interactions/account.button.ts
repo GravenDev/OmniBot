@@ -1,10 +1,4 @@
-import {
-  LabelBuilder,
-  ModalBuilder,
-  TextInputBuilder,
-  TextInputStyle,
-  type ButtonInteraction,
-} from "discord.js";
+import type { ButtonInteraction, ModalBuilder } from "discord.js";
 import { replyEphemeral } from "#lib/discord/reply.js";
 import { declareInteractionHandler } from "#lib/module/interaction.js";
 import type { TFunction } from "#lib/text/i18n.js";
@@ -12,6 +6,7 @@ import accountStore from "#modules/chess/services/account.service.js";
 import { isChessSite, SITE_NAMES } from "#modules/chess/sites/sources.js";
 import type { ChessSite } from "#modules/chess/types.js";
 import { accountMessage } from "#modules/chess/views.js";
+import { oneFieldModal } from "./modals.js";
 import { editButtonMessage } from "./response.js";
 
 export const ACCOUNT_MODAL_ID = "chess-account-modal";
@@ -19,21 +14,15 @@ export const ACCOUNT_USERNAME_FIELD_ID = "username";
 
 function accountModal(platform: ChessSite, t: TFunction): ModalBuilder {
   const site = SITE_NAMES[platform];
-  return new ModalBuilder()
-    .setCustomId(`${ACCOUNT_MODAL_ID}:${platform}`)
-    .setTitle(t("account.modalTitle", { platform: site }))
-    .addLabelComponents(
-      new LabelBuilder({
-        label: t("account.modalLabel", { platform: site }),
-      }).setTextInputComponent(
-        new TextInputBuilder()
-          .setCustomId(ACCOUNT_USERNAME_FIELD_ID)
-          .setStyle(TextInputStyle.Short)
-          .setPlaceholder(t("account.modalPlaceholder", { platform: site }))
-          .setMaxLength(32)
-          .setRequired(true)
-      )
-    );
+  return oneFieldModal({
+    customId: `${ACCOUNT_MODAL_ID}:${platform}`,
+    title: t("account.modalTitle", { platform: site }),
+    label: t("account.modalLabel", { platform: site }),
+    fieldId: ACCOUNT_USERNAME_FIELD_ID,
+    placeholder: t("account.modalPlaceholder", { platform: site }),
+    maxLength: 32,
+    required: true,
+  });
 }
 
 export default declareInteractionHandler<ButtonInteraction>({
