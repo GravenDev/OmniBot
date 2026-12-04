@@ -48,12 +48,17 @@ export function liveNavId(
   return `chess-live:${game.id}:${action}:${ephemeral ? "e" : "m"}:${ply}`;
 }
 
-function navRow(game: LiveGame, ply: number, ephemeral: boolean) {
+function navRow(
+  game: LiveGame,
+  ply: number,
+  total: number,
+  ephemeral: boolean
+) {
   return navigationRow(
     // A live board cannot be flipped: it has no "flip" action.
     (action) => liveNavId(game, action as MoveAction, ply, ephemeral),
     ply,
-    game.moves.length,
+    total,
     false
   );
 }
@@ -62,9 +67,15 @@ export function liveStopId(game: LiveGame): string {
   return `chess-live-stop:${game.id}`;
 }
 
+function liveOpenId(game: LiveGame): string {
+  const kind = game.url.includes("/daily/") ? "daily" : "live";
+  return `chess-live-open:${game.source}:${kind}:${game.gameId}:${game.flipped ? "1" : "0"}`;
+}
+
 /**
  * The site link stays available on the public watch and on private copies;
- * a watch still running also offers to stop it.
+ * a watch still running offers to stop it, and a finished game offers to open
+ * it in the full interactive viewer (navigation, analysis, report, animation).
  */
 function siteRow(game: LiveGame, t: TFunction, stoppable: boolean) {
   const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
@@ -79,6 +90,13 @@ function siteRow(game: LiveGame, t: TFunction, stoppable: boolean) {
         .setCustomId(liveStopId(game))
         .setLabel(t("live.stop"))
         .setStyle(ButtonStyle.Danger)
+    );
+  } else if (game.finished) {
+    row.addComponents(
+      new ButtonBuilder()
+        .setCustomId(liveOpenId(game))
+        .setLabel(`♟️ ${t("live.openViewer")}`)
+        .setStyle(ButtonStyle.Primary)
     );
   }
   return row;
@@ -115,7 +133,12 @@ export async function liveMessage(
   const image = await renderBoard(parsed, ply, game.flipped);
   const count = parsed.steps.length;
   const current = Math.min(Math.max(ply, 0), count);
-  const moves = moveNotation(parsed.steps, current);
+  const moves = moveNotation(
+    parsed.steps,
+    current,
+    undefined,
+    parsed.positions[0]
+  );
 
   const container = boardFrame(
     t("viewer.title", {
@@ -142,7 +165,9 @@ export async function liveMessage(
   const components: ChessMessage["components"] = [
     over
       ? container
-      : container.addActionRowComponents(navRow(game, current, ephemeral)),
+      : container.addActionRowComponents(
+          navRow(game, current, count, ephemeral)
+        ),
   ];
   if (!ephemeral) {
     // Only the public watch follows the game. A private copy is a snapshot the

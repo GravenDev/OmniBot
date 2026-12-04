@@ -44,8 +44,12 @@ vi.mock("#modules/chess/services/views.service.js", () => ({
 vi.mock("#modules/chess/services/autoplay.service.js", () => ({
   default: { exclusive: mocks.exclusive },
 }));
-vi.mock("./common.js", () => ({ ownedSession: mocks.ownedSession }));
+vi.mock("./common.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./common.js")>()),
+  ownedSession: mocks.ownedSession,
+}));
 vi.mock("./response.js", () => ({
+  beginButtonEdit: mocks.beginButtonEdit,
   queuedButtonEdit: mocks.queuedButtonEdit,
 }));
 vi.mock(
@@ -227,6 +231,7 @@ describe("chess action buttons", () => {
     expect(mocks.update).toHaveBeenCalledWith("session-id", {
       side: "black",
       view: "report",
+      animated: false,
     });
     expect(mocks.chessView).toHaveBeenCalledWith(current, t);
     expect(mocks.edit).toHaveBeenCalledWith({ marker: "report" });
@@ -240,6 +245,7 @@ describe("chess action buttons", () => {
 
     expect(mocks.update).toHaveBeenCalledWith("session-id", {
       view: "analyse",
+      animated: false,
     });
     expect(mocks.edit).toHaveBeenCalledWith({ marker: "analyse" });
   });
@@ -250,7 +256,10 @@ describe("chess action buttons", () => {
 
     await action.execute({} as never, ["session-id", "board"], config);
 
-    expect(mocks.update).toHaveBeenCalledWith("session-id", { view: "board" });
+    expect(mocks.update).toHaveBeenCalledWith("session-id", {
+      view: "board",
+      animated: false,
+    });
     expect(mocks.edit).toHaveBeenCalledWith({ marker: "board" });
   });
 
@@ -323,5 +332,76 @@ describe("chess action buttons", () => {
     expect(mocks.update).not.toHaveBeenCalled();
     expect(mocks.chessView).not.toHaveBeenCalled();
     expect(mocks.replyEphemeral).toHaveBeenCalledWith({}, "error.invalid");
+  });
+
+  it("opens jump and range modals with current values", async () => {
+    current = session({ ply: 3, range: { from: 1, to: 4 } });
+    mocks.ownedSession.mockResolvedValue(current);
+    const showModal = vi.fn(async () => undefined);
+
+    await action.execute(
+      { showModal } as never,
+      ["session-id", "jump"],
+      config
+    );
+    await action.execute(
+      { showModal } as never,
+      ["session-id", "range"],
+      config
+    );
+
+    expect(showModal).toHaveBeenCalledTimes(2);
+  });
+
+  it("toggles animated mode on, restores on error, and exits back to static", async () => {
+    current = session({ view: "board", animated: false, revision: 0 });
+    mocks.ownedSession.mockResolvedValue(current);
+    const deferUpdate = vi.fn(async () => undefined);
+
+    await action.execute(
+      { deferUpdate } as never,
+      ["session-id", "animate"],
+      config
+    );
+    expect(current.animated).toBe(true);
+    expect(mocks.edit).toHaveBeenCalledTimes(2);
+
+    // Exiting animated mode returns to static via the edit queue.
+    await action.execute(
+      { deferUpdate } as never,
+      ["session-id", "animate"],
+      config
+    );
+    expect(current.animated).toBe(false);
+
+    // A render failure restores the static board.
+    mocks.chessView
+      .mockResolvedValueOnce({ marker: "board" })
+      .mockRejectedValueOnce(new Error("webp boom"))
+      .mockResolvedValueOnce({ marker: "board" });
+    await action.execute(
+      { deferUpdate } as never,
+      ["session-id", "animate"],
+      config
+    );
+    expect(current.animated).toBe(false);
+  });
+
+  it("defers silently when an analysis is already pending", async () => {
+    current = session({
+      view: "board",
+      pendingAnalysis: { promise: Promise.resolve(analysis) },
+    });
+    mocks.ownedSession.mockResolvedValue(current);
+    const deferUpdate = vi.fn(async () => undefined);
+
+    await action.execute(
+      { deferUpdate } as never,
+      ["session-id", "analyse"],
+      config
+    );
+
+    expect(deferUpdate).toHaveBeenCalledTimes(1);
+    expect(mocks.analysesRun).not.toHaveBeenCalled();
   });
 });

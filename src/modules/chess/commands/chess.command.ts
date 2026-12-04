@@ -5,173 +5,151 @@ import {
   ModalBuilder,
   SlashCommandBuilder,
   SlashCommandSubcommandBuilder,
-  type SlashCommandSubcommandGroupBuilder,
   TextInputBuilder,
   TextInputStyle,
   type ChatInputCommandInteraction,
 } from "discord.js";
+import { NO_MENTIONS_REPLY } from "#lib/discord/mentions.js";
 import { replyEphemeral } from "#lib/discord/reply.js";
 import { declareCommand } from "#lib/module/command.js";
 import type { ConfigProvider } from "#lib/module/config.js";
 import { loggerMaker } from "#lib/runtime/logger.js";
 import type { TFunction } from "#lib/text/i18n.js";
-import type { LiveSource } from "#modules/chess/live/types.js";
+import { parseGame } from "#modules/chess/games/pgn.js";
+import { openBoard } from "#modules/chess/interactions/common.js";
+import type { LiveSnapshot } from "#modules/chess/live/types.js";
+import accountStore from "#modules/chess/services/account.service.js";
 import store from "#modules/chess/services/session.service.js";
 import sites from "#modules/chess/services/sites.service.js";
+import views from "#modules/chess/services/views.service.js";
 import watches, {
   fetchErrorKey,
 } from "#modules/chess/services/watches.service.js";
-import { isLiveSource, SITE_NAMES } from "#modules/chess/sites/sources.js";
 import type {
   ChessMode,
+  ChessPlatform,
   ChessSide,
   GameSummary,
 } from "#modules/chess/types.js";
-import { editable, errorMessage, listMessage } from "#modules/chess/views.js";
+import {
+  accountMessage,
+  editable,
+  errorMessage,
+  listMessage,
+} from "#modules/chess/views.js";
+
+const MAX_LISTED_GAMES = 50;
 
 const logger = loggerMaker("chess");
 
 export const PGN_MODAL_ID = "chess-pgn";
 export const PGN_FIELD_IDS = ["pgn1", "pgn2", "pgn3", "pgn4", "pgn5"] as const;
 
-const MODES: Record<ChessMode, { en: string; fr: string }> = {
-  view: {
-    en: "Watch the game on an image board",
-    fr: "Regarder la partie sur un échiquier",
-  },
-  report: {
-    en: "Get a classification report",
-    fr: "Obtenir un rapport de classification",
-  },
-  analyse: {
-    en: "Analyse the game move by move",
-    fr: "Analyser la partie coup par coup",
-  },
-};
-const MODE_VALUES = ["view", "report", "analyse"] as const;
-
-const SOURCES = {
-  lichess: { en: "A Lichess account", fr: "Un compte Lichess" },
-  chesscom: { en: "A Chess.com account", fr: "Un compte Chess.com" },
-  url: { en: "A game URL", fr: "Une URL de partie" },
-  pgn: { en: "Paste a PGN", fr: "Coller un PGN" },
-} as const;
-
-function addModeOption(command: SlashCommandSubcommandBuilder) {
-  command.addStringOption((option) =>
-    option
-      .setName("mode")
-      .setDescription("What to do with the game")
-      .setDescriptionLocalizations({ fr: "Action à appliquer à la partie" })
-      .setRequired(false)
-      .addChoices(
-        ...MODE_VALUES.map((value) => ({
-          name: MODES[value].en,
-          name_localizations: { fr: MODES[value].fr },
-          value,
-        }))
-      )
-  );
-}
-
-function addSideOption(command: SlashCommandSubcommandBuilder) {
-  command.addStringOption((option) =>
-    option
-      .setName("side")
-      .setDescription("Side shown in the report")
-      .setDescriptionLocalizations({ fr: "Camp affiché dans le rapport" })
-      .setRequired(false)
-      .addChoices(
-        { name: "White", name_localizations: { fr: "Blancs" }, value: "white" },
-        { name: "Black", name_localizations: { fr: "Noirs" }, value: "black" }
-      )
-  );
-}
-
-/** One way to name a game: a player of a site, or a game URL. */
-function sourceSubcommand(
-  name: "lichess" | "chesscom" | "url"
-): SlashCommandSubcommandBuilder {
-  const command = new SlashCommandSubcommandBuilder()
-    .setName(name)
-    .setDescription(SOURCES[name].en)
-    .setDescriptionLocalizations({ fr: SOURCES[name].fr });
-  if (name === "url") {
-    return command.addStringOption((option) =>
-      option
-        .setName("url")
-        .setDescription("Lichess or Chess.com game URL")
-        .setDescriptionLocalizations({
-          fr: "URL d'une partie Lichess ou Chess.com",
-        })
-        .setRequired(true)
-    );
-  }
+function addPlatformOption(command: SlashCommandSubcommandBuilder) {
   return command.addStringOption((option) =>
     option
-      .setName("username")
-      .setDescription(`${SITE_NAMES[name]} username`)
-      .setDescriptionLocalizations({ fr: `Pseudo ${SITE_NAMES[name]}` })
-      .setRequired(true)
+      .setName("platform")
+      .setNameLocalizations({ fr: "plateforme" })
+      .setDescription("Chess platform (Lichess or Chess.com)")
+      .setDescriptionLocalizations({
+        fr: "Plateforme d'échecs (Lichess ou Chess.com)",
+      })
+      .setRequired(false)
+      .addChoices(
+        { name: "Lichess", value: "lichess" },
+        { name: "Chess.com", value: "chesscom" }
+      )
   );
 }
 
-function sourceCommands(group: SlashCommandSubcommandGroupBuilder) {
-  const lichess = sourceSubcommand("lichess");
-  const chesscom = sourceSubcommand("chesscom");
-  const url = sourceSubcommand("url");
-  const pgn = new SlashCommandSubcommandBuilder()
-    .setName("pgn")
-    .setDescription(SOURCES.pgn.en)
-    .setDescriptionLocalizations({ fr: SOURCES.pgn.fr });
-
-  // The side is only needed for a report on an imported game. Discord cannot
-  // make an option required conditionally, so the command checks it at runtime.
-  for (const command of [lichess, chesscom, url, pgn]) addModeOption(command);
-  for (const command of [url, pgn]) addSideOption(command);
-
-  group.addSubcommand(lichess);
-  group.addSubcommand(chesscom);
-  group.addSubcommand(url);
-  group.addSubcommand(pgn);
-}
-
-/** `/chess watch` is a separate command: a live game is not an analysis mode. */
-function addWatchCommands(group: SlashCommandSubcommandGroupBuilder) {
-  for (const name of ["lichess", "chesscom", "url"] as const) {
-    group.addSubcommand(sourceSubcommand(name));
-  }
+function addPlayerOptions(command: SlashCommandSubcommandBuilder) {
+  addPlatformOption(command);
+  command.addStringOption((option) =>
+    option
+      .setName("username")
+      .setNameLocalizations({ fr: "pseudo" })
+      .setDescription("Lichess or Chess.com username")
+      .setDescriptionLocalizations({ fr: "Pseudo Lichess ou Chess.com" })
+      .setRequired(false)
+  );
+  command.addUserOption((option) =>
+    option
+      .setName("member")
+      .setNameLocalizations({ fr: "membre" })
+      .setDescription("Discord member whose linked account to use")
+      .setDescriptionLocalizations({
+        fr: "Membre Discord dont utiliser le compte lié",
+      })
+      .setRequired(false)
+  );
+  return command;
 }
 
 const data = new SlashCommandBuilder()
   .setName("chess")
-  .setDescription("Watch and analyse chess games")
+  .setDescription("Watch, replay and analyse chess games")
   .setDescriptionLocalizations({
-    fr: "Regarder et analyser des parties d'échecs",
+    fr: "Regarder, rejouer et analyser des parties d'échecs",
   })
   .setContexts([InteractionContextType.Guild]);
 
-data.addSubcommandGroup((group) => {
-  group
-    .setName("view")
-    .setDescription("Watch, analyse or report chess games")
+data.addSubcommand((sub) => {
+  sub
+    .setName("games")
+    .setNameLocalizations({ fr: "parties" })
+    .setDescription("List recent games of a player")
     .setDescriptionLocalizations({
-      fr: "Regarder, analyser ou rapporter des parties d'échecs",
+      fr: "Lister les parties récentes d'un joueur",
     });
-  sourceCommands(group);
-  return group;
+  return addPlayerOptions(sub);
 });
 
-data.addSubcommandGroup((group) => {
-  group
-    .setName("watch")
-    .setDescription("Follow a game in progress")
+data.addSubcommand((sub) =>
+  sub
+    .setName("game")
+    .setNameLocalizations({ fr: "partie" })
+    .setDescription("Open a game from a URL or paste a PGN")
     .setDescriptionLocalizations({
-      fr: "Suivre une partie en cours",
-    });
-  addWatchCommands(group);
-  return group;
+      fr: "Ouvrir une partie depuis une URL ou coller un PGN",
+    })
+    .addStringOption((option) =>
+      option
+        .setName("url")
+        .setDescription("Lichess or Chess.com game URL (omit to paste a PGN)")
+        .setDescriptionLocalizations({
+          fr: "URL d'une partie Lichess ou Chess.com (vide pour coller un PGN)",
+        })
+        .setRequired(false)
+    )
+);
+
+data.addSubcommand((sub) => {
+  sub
+    .setName("watch")
+    .setNameLocalizations({ fr: "suivre" })
+    .setDescription("Follow a game in progress")
+    .setDescriptionLocalizations({ fr: "Suivre une partie en cours" })
+    .addStringOption((option) =>
+      option
+        .setName("url")
+        .setDescription("Lichess or Chess.com live game URL")
+        .setDescriptionLocalizations({
+          fr: "URL d'une partie Lichess ou Chess.com en cours",
+        })
+        .setRequired(false)
+    );
+  return addPlayerOptions(sub);
 });
+
+data.addSubcommand((sub) =>
+  sub
+    .setName("account")
+    .setNameLocalizations({ fr: "compte" })
+    .setDescription("Link or unlink your Lichess and Chess.com accounts")
+    .setDescriptionLocalizations({
+      fr: "Lier ou délier tes comptes Lichess et Chess.com",
+    })
+);
 
 function pgnModal(mode: ChessMode, side: ChessSide, t: TFunction) {
   const modal = new ModalBuilder()
@@ -195,41 +173,223 @@ function pgnModal(mode: ChessMode, side: ChessSide, t: TFunction) {
   return modal;
 }
 
-async function fetchGames(
-  subcommand: string,
-  interaction: ChatInputCommandInteraction
-): Promise<{ games: GameSummary[]; requestedPlayer?: string }> {
-  if (isLiveSource(subcommand)) {
-    const requestedPlayer = interaction.options.getString("username", true);
-    const games = await sites.siteOf(subcommand).listGames(requestedPlayer);
-    return { games, requestedPlayer };
-  }
-  return {
-    games: [
-      await sites.fetchGameFromUrl(interaction.options.getString("url", true)),
-    ],
-  };
+interface ResolvedTarget {
+  platform: ChessPlatform;
+  username: string;
 }
 
-async function startWatch(
+type TargetLookup =
+  | { targets: ResolvedTarget[] }
+  | { errorKey: string; errorOptions?: Record<string, string> };
+
+async function resolvePlayerTargets(
+  interaction: ChatInputCommandInteraction
+): Promise<TargetLookup> {
+  const platform = interaction.options.getString(
+    "platform"
+  ) as ChessPlatform | null;
+  const username = interaction.options.getString("username")?.trim() || null;
+  const member = interaction.options.getUser("member");
+
+  if (username) {
+    if (!platform) return { errorKey: "error.platformRequired" };
+    return { targets: [{ platform, username }] };
+  }
+
+  const targetUser = member ?? interaction.user;
+  const isSelf = targetUser.id === interaction.user.id;
+  const accounts = await accountStore.getForUser(targetUser.id);
+
+  if (platform) {
+    const linked = accounts[platform];
+    if (!linked) {
+      return isSelf
+        ? { errorKey: "error.noLinkedAccount" }
+        : {
+            errorKey: "error.memberNoLinkedAccount",
+            errorOptions: { user: `<@${targetUser.id}>` },
+          };
+    }
+    return { targets: [{ platform, username: linked }] };
+  }
+
+  const targets: ResolvedTarget[] = [];
+  if (accounts.lichess) {
+    targets.push({ platform: "lichess", username: accounts.lichess });
+  }
+  if (accounts.chesscom) {
+    targets.push({ platform: "chesscom", username: accounts.chesscom });
+  }
+  if (targets.length === 0) {
+    return isSelf
+      ? { errorKey: "error.noLinkedAccount" }
+      : {
+          errorKey: "error.memberNoLinkedAccount",
+          errorOptions: { user: `<@${targetUser.id}>` },
+        };
+  }
+  return { targets };
+}
+
+function compareGames(a: GameSummary, b: GameSummary): number {
+  if (Boolean(a.ongoing) !== Boolean(b.ongoing)) {
+    return a.ongoing ? -1 : 1;
+  }
+  return (b.playedAt?.getTime() ?? 0) - (a.playedAt?.getTime() ?? 0);
+}
+
+async function handleGames(
   interaction: ChatInputCommandInteraction,
   config: ConfigProvider<{}>
 ): Promise<void> {
-  // The watch group has no PGN subcommand: a pasted PGN has no live feed.
-  const subcommand = interaction.options.getSubcommand(true);
+  const resolved = await resolvePlayerTargets(interaction);
+  if ("errorKey" in resolved) {
+    await replyEphemeral(
+      interaction,
+      config.t(resolved.errorKey, resolved.errorOptions),
+      NO_MENTIONS_REPLY
+    );
+    return;
+  }
+
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  try {
+    const results = await Promise.allSettled(
+      resolved.targets.map((target) =>
+        sites.siteOf(target.platform).listGames(target.username)
+      )
+    );
+    const games: GameSummary[] = [];
+    let firstError: unknown;
+    for (const result of results) {
+      if (result.status === "fulfilled") {
+        games.push(...result.value);
+      } else if (firstError === undefined) {
+        firstError = result.reason;
+      }
+    }
+    if (games.length === 0 && firstError !== undefined) {
+      throw firstError;
+    }
+    if (games.length === 0) {
+      await interaction.editReply(
+        editable(errorMessage(config.t, "error.noGames"))
+      );
+      return;
+    }
+
+    games.sort(compareGames);
+    const listedGames = games.slice(0, MAX_LISTED_GAMES);
+    const requestedPlayer =
+      resolved.targets.length === 1 ? resolved.targets[0]!.username : undefined;
+    const session = store.create(
+      interaction.user.id,
+      "view",
+      "white",
+      listedGames,
+      {
+        requestedPlayer,
+      }
+    );
+    await interaction.editReply(
+      editable(listMessage(session, config.t, config.locale))
+    );
+  } catch (error) {
+    logger.error({ err: error }, "Chess game fetch failed");
+    const source = resolved.targets[0]?.platform ?? "lichess";
+    await interaction.editReply(
+      editable(errorMessage(config.t, fetchErrorKey(error, source)))
+    );
+  }
+}
+
+async function handleGame(
+  interaction: ChatInputCommandInteraction,
+  config: ConfigProvider<{}>
+): Promise<void> {
+  const url = interaction.options.getString("url")?.trim();
+  if (!url) {
+    await interaction.showModal(pgnModal("view", "white", config.t));
+    return;
+  }
+
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  try {
+    const game = await sites.fetchGameFromUrl(url);
+    const parsed = parseGame(game.pgn);
+    if (!parsed) {
+      await interaction.editReply(
+        editable(errorMessage(config.t, "error.pgn"))
+      );
+      return;
+    }
+    const session = openBoard(
+      { ownerId: interaction.user.id, mode: "view", side: "white" },
+      game,
+      parsed
+    );
+    const board = await views.chessView(session, config.t, false);
+    await interaction.deleteReply().catch(() => undefined);
+    await interaction.followUp(board);
+  } catch (error) {
+    logger.error({ err: error }, "Chess game URL open failed");
+    await interaction.editReply(
+      editable(errorMessage(config.t, fetchErrorKey(error, "url")))
+    );
+  }
+}
+
+async function findLiveSnapshot(
+  url: string | null,
+  targets: ResolvedTarget[]
+): Promise<{ snapshot: LiveSnapshot | null; requestedPlayer?: string }> {
+  if (url) {
+    return { snapshot: await sites.gameFromUrl(url) };
+  }
+  const results = await Promise.allSettled(
+    targets.map(async (target) => ({
+      snapshot: await sites
+        .siteOf(target.platform)
+        .currentGame(target.username),
+      requestedPlayer: target.username,
+    }))
+  );
+  let firstError: unknown;
+  for (const result of results) {
+    if (result.status === "fulfilled") {
+      if (result.value.snapshot) return result.value;
+    } else if (firstError === undefined) {
+      firstError = result.reason;
+    }
+  }
+  if (firstError !== undefined) throw firstError;
+  return { snapshot: null };
+}
+
+async function handleWatch(
+  interaction: ChatInputCommandInteraction,
+  config: ConfigProvider<{}>
+): Promise<void> {
   const guildId = interaction.guildId;
   if (!guildId) {
     await replyEphemeral(interaction, config.t("error.invalid"));
     return;
   }
 
-  // Read before a place is held: a throw here must not keep it held.
-  const requestedPlayer =
-    subcommand === "url"
-      ? undefined
-      : interaction.options.getString("username", true);
-  const url =
-    subcommand === "url" ? interaction.options.getString("url", true) : "";
+  const url = interaction.options.getString("url")?.trim() || null;
+  let targets: ResolvedTarget[] = [];
+  if (!url) {
+    const resolved = await resolvePlayerTargets(interaction);
+    if ("errorKey" in resolved) {
+      await replyEphemeral(
+        interaction,
+        config.t(resolved.errorKey, resolved.errorOptions),
+        NO_MENTIONS_REPLY
+      );
+      return;
+    }
+    targets = resolved.targets;
+  }
 
   const start = await watches.reserve(interaction, config.t);
   if ("refusal" in start) {
@@ -238,120 +398,67 @@ async function startWatch(
   }
 
   try {
-    // The command's own response is the public watch: its buttons are the
-    // ones that open a private copy. A failed defer is thrown as is: there is
-    // no reply yet to put an error in.
     await interaction.deferReply();
-    await followWatch(interaction, config, {
-      guildId,
-      subcommand,
-      requestedPlayer,
-      url,
-    });
+    try {
+      const { snapshot, requestedPlayer } = await findLiveSnapshot(
+        url,
+        targets
+      );
+      if (!snapshot) {
+        await interaction.editReply(
+          editable(errorMessage(config.t, "live.noGame"))
+        );
+        return;
+      }
+
+      await watches.start(snapshot, {
+        guildId,
+        channelId: interaction.channelId,
+        ownerId: interaction.user.id,
+        requestedPlayer,
+        t: config.t,
+        send: (message) => interaction.editReply(message),
+      });
+    } catch (error) {
+      logger.error({ err: error }, "Chess live watch failed");
+      const source = url ? "url" : (targets[0]?.platform ?? "lichess");
+      await interaction.editReply(
+        editable(errorMessage(config.t, fetchErrorKey(error, source)))
+      );
+    }
   } finally {
     start.release();
   }
 }
 
-async function followWatch(
+async function handleAccount(
   interaction: ChatInputCommandInteraction,
-  config: ConfigProvider<{}>,
-  {
-    guildId,
-    subcommand,
-    requestedPlayer,
-    url,
-  }: {
-    guildId: string;
-    subcommand: string;
-    requestedPlayer: string | undefined;
-    url: string;
-  }
+  config: ConfigProvider<{}>
 ): Promise<void> {
-  try {
-    const snapshot = requestedPlayer
-      ? await sites
-          .siteOf(subcommand as LiveSource)
-          .currentGame(requestedPlayer)
-      : await sites.gameFromUrl(url);
-    if (!snapshot) {
-      await interaction.editReply(
-        editable(errorMessage(config.t, "live.noGame"))
-      );
-      return;
-    }
-
-    await watches.start(snapshot, {
-      guildId,
-      channelId: interaction.channelId,
-      ownerId: interaction.user.id,
-      requestedPlayer,
-      t: config.t,
-      send: (message) => interaction.editReply(message),
-    });
-  } catch (error) {
-    logger.error({ err: error }, "Chess live watch failed");
-    await interaction.editReply(
-      editable(errorMessage(config.t, fetchErrorKey(error, subcommand)))
-    );
-  }
+  const accounts = await accountStore.getForUser(interaction.user.id);
+  await interaction.reply(accountMessage(accounts, config.t));
 }
 
 export default declareCommand<{}>({
   data,
   async execute(interaction, config) {
-    const group = interaction.options.getSubcommandGroup(false);
-    if (group === "watch") {
-      await startWatch(interaction, config);
-      return;
-    }
-    const rawMode = interaction.options.getString("mode") ?? "view";
-    if (
-      group !== "view" ||
-      !(MODE_VALUES as readonly string[]).includes(rawMode)
-    ) {
-      await replyEphemeral(interaction, config.t("error.invalid"));
-      return;
-    }
-    const mode = rawMode as ChessMode;
     const subcommand = interaction.options.getSubcommand(true);
-    const imported = subcommand === "url" || subcommand === "pgn";
-    const rawSide = interaction.options.getString("side");
-    if (mode === "report" && imported && !rawSide) {
-      await replyEphemeral(interaction, config.t("error.side"));
+    if (subcommand === "games") {
+      await handleGames(interaction, config);
       return;
     }
-    const side: ChessSide =
-      rawSide === "white" || rawSide === "black" ? rawSide : "white";
-
-    if (subcommand === "pgn") {
-      await interaction.showModal(pgnModal(mode, side, config.t));
+    if (subcommand === "game") {
+      await handleGame(interaction, config);
       return;
     }
-
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-    try {
-      const { games, requestedPlayer } = await fetchGames(
-        subcommand,
-        interaction
-      );
-      if (games.length === 0) {
-        await interaction.editReply(
-          editable(errorMessage(config.t, "error.noGames"))
-        );
-        return;
-      }
-      const session = store.create(interaction.user.id, mode, side, games, {
-        requestedPlayer,
-      });
-      await interaction.editReply(
-        editable(listMessage(session, config.t, config.locale))
-      );
-    } catch (error) {
-      logger.error({ err: error }, "Chess game fetch failed");
-      await interaction.editReply(
-        editable(errorMessage(config.t, fetchErrorKey(error, subcommand)))
-      );
+    if (subcommand === "watch") {
+      await handleWatch(interaction, config);
+      return;
     }
+    if (subcommand === "account") {
+      await handleAccount(interaction, config);
+      return;
+    }
+    await replyEphemeral(interaction, config.t("error.invalid"));
   },
 });

@@ -8,6 +8,7 @@ import type { ChessSession, GameAnalysis, GameSummary } from "./types.js";
 import {
   EPHEMERAL_FLAGS,
   PUBLIC_FLAGS,
+  accountMessage,
   chessView,
   listMessage,
   movePly,
@@ -17,6 +18,9 @@ import {
 
 vi.mock("#modules/chess/rendering/board.js", () => ({
   renderBoard: vi.fn(async () => Buffer.from("image")),
+}));
+vi.mock("#modules/chess/rendering/animate.js", () => ({
+  renderAnimatedBoard: vi.fn(async () => Buffer.from("webp")),
 }));
 
 const t: TFunction = (key, options) =>
@@ -176,7 +180,7 @@ describe("chess message views", () => {
     const container = message.components[0]?.toJSON() as ReturnType<
       typeof JSON.parse
     >;
-    const nav = container.components.at(-1) as ReturnType<typeof JSON.parse>;
+    const nav = container.components.at(-2) as ReturnType<typeof JSON.parse>;
     expect(
       nav.components.map((button: { custom_id: string }) => button.custom_id)
     ).toEqual([
@@ -185,6 +189,13 @@ describe("chess message views", () => {
       "chess-nav:session-id:flip",
       "chess-nav:session-id:next",
       "chess-nav:session-id:last",
+    ]);
+    const tools = container.components.at(-1) as ReturnType<typeof JSON.parse>;
+    expect(
+      tools.components.map((button: { custom_id: string }) => button.custom_id)
+    ).toEqual([
+      "chess-action:session-id:jump",
+      "chess-action:session-id:animate",
     ]);
     const actions = message.components[1]?.toJSON() as ReturnType<
       typeof JSON.parse
@@ -555,5 +566,36 @@ describe("chess message views", () => {
     expect(white).not.toContain("-42");
     expect(black).toContain('\\"value\\":100}');
     expect(black).not.toContain("173");
+  });
+
+  it("renders animated board views with range subtitles and accuracy summary", async () => {
+    const full = await chessView(session({ animated: true }), t, EMOJIS);
+    expect(JSON.stringify(full)).toContain("board-session-id.webp");
+    expect(JSON.stringify(full)).toContain("viewer.subtitleAnimated");
+
+    const ranged = await chessView(
+      session({
+        animated: true,
+        view: "analyse",
+        analysis,
+        range: { from: 1, to: 1 },
+      }),
+      t,
+      EMOJIS
+    );
+    const json = JSON.stringify(ranged);
+    expect(json).toContain("viewer.subtitleAnimatedRange");
+    expect(json).toContain("analyse.animatedSummary");
+    expect(json).toContain("chess-action:session-id:range");
+  });
+
+  it("renders accountMessage for linked and unlinked platforms", () => {
+    const mixed = JSON.stringify(accountMessage({ lichess: "Alice" }, t));
+    expect(mixed).toContain("chess-account:unlink:lichess");
+    expect(mixed).toContain("chess-account:link:chesscom");
+
+    const empty = JSON.stringify(accountMessage({}, t));
+    expect(empty).toContain("chess-account:link:lichess");
+    expect(empty).toContain("chess-account:link:chesscom");
   });
 });

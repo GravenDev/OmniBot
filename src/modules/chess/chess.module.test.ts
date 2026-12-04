@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   stopGuild: vi.fn(),
   removeMember: vi.fn(async () => ["a"]),
   removeGuild: vi.fn(async () => ["a", "b"]),
+  removeUser: vi.fn(async () => undefined),
   registerHandlers: vi.fn(() => ({})),
   tasks: vi.fn(() => [{ id: "sweep" }, { id: "resume" }]),
 }));
@@ -18,11 +19,29 @@ vi.mock("#modules/chess/commands/chess.command.js", () => ({
 vi.mock("#modules/chess/services/rating-emojis.service.js", () => ({
   default: { ensure: mocks.ensureRatingEmojis },
 }));
+vi.mock("#modules/chess/interactions/account.button.js", () => ({
+  default: mocks.registerHandlers("account"),
+}));
+vi.mock("#modules/chess/interactions/account.modal.js", () => ({
+  default: mocks.registerHandlers("account-modal"),
+}));
 vi.mock("#modules/chess/interactions/action.button.js", () => ({
   default: mocks.registerHandlers("action"),
 }));
 vi.mock("#modules/chess/interactions/autoplay.button.js", () => ({
   default: { id: "autoplay-button" },
+}));
+vi.mock("#modules/chess/interactions/jump.modal.js", () => ({
+  default: mocks.registerHandlers("jump"),
+}));
+vi.mock("#modules/chess/interactions/range.modal.js", () => ({
+  default: mocks.registerHandlers("range"),
+}));
+vi.mock("#modules/chess/interactions/open.button.js", () => ({
+  default: mocks.registerHandlers("open"),
+}));
+vi.mock("#modules/chess/services/account.service.js", () => ({
+  default: { removeUser: mocks.removeUser },
 }));
 vi.mock("#modules/chess/services/autoplay.service.js", () => ({
   default: { stopGuild: mocks.stopGuild },
@@ -86,7 +105,7 @@ describe("chess module", () => {
 
     expect(mocks.ensureRatingEmojis).toHaveBeenCalledWith(client);
     expect(mocks.attach).toHaveBeenCalledWith(client, chessModule);
-    expect(mocks.register).toHaveBeenCalledTimes(13);
+    expect(mocks.register).toHaveBeenCalledTimes(18);
     // Sweeping in-memory sessions and resuming watches are not purges of
     // stored data: they run only where the module loaded.
     expect(mocks.register).toHaveBeenCalledWith({ id: "resume" });
@@ -98,6 +117,7 @@ describe("chess module", () => {
     await chessModule.deleteMemberData?.("guild", "owner");
     expect(mocks.removeMember).toHaveBeenCalledWith("guild", "owner");
     expect(mocks.forget.mock.calls).toEqual([["a"]]);
+    expect(mocks.removeUser).toHaveBeenCalledWith("owner");
   });
 
   it("forgets the guild's watches when the module is disabled", async () => {
@@ -114,6 +134,6 @@ describe("chess module", () => {
     await expect(
       chessModule.onLoad?.({} as never, registry)
     ).resolves.toBeUndefined();
-    expect(mocks.register).toHaveBeenCalledTimes(13);
+    expect(mocks.register).toHaveBeenCalledTimes(18);
   });
 });
