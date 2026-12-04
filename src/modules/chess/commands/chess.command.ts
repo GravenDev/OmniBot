@@ -51,7 +51,6 @@ function addPlatformOption(command: SlashCommandSubcommandBuilder) {
   return command.addStringOption((option) =>
     option
       .setName("platform")
-      .setNameLocalizations({ fr: "plateforme" })
       .setDescription("Chess platform (Lichess or Chess.com)")
       .setDescriptionLocalizations({
         fr: "Plateforme d'échecs (Lichess ou Chess.com)",
@@ -69,7 +68,6 @@ function addPlayerOptions(command: SlashCommandSubcommandBuilder) {
   command.addStringOption((option) =>
     option
       .setName("username")
-      .setNameLocalizations({ fr: "pseudo" })
       .setDescription("Lichess or Chess.com username")
       .setDescriptionLocalizations({ fr: "Pseudo Lichess ou Chess.com" })
       .setRequired(false)
@@ -77,7 +75,6 @@ function addPlayerOptions(command: SlashCommandSubcommandBuilder) {
   command.addUserOption((option) =>
     option
       .setName("member")
-      .setNameLocalizations({ fr: "membre" })
       .setDescription("Discord member whose linked account to use")
       .setDescriptionLocalizations({
         fr: "Membre Discord dont utiliser le compte lié",
@@ -98,7 +95,6 @@ const data = new SlashCommandBuilder()
 data.addSubcommand((sub) => {
   sub
     .setName("games")
-    .setNameLocalizations({ fr: "parties" })
     .setDescription("List recent games of a player")
     .setDescriptionLocalizations({
       fr: "Lister les parties récentes d'un joueur",
@@ -109,7 +105,6 @@ data.addSubcommand((sub) => {
 data.addSubcommand((sub) =>
   sub
     .setName("game")
-    .setNameLocalizations({ fr: "partie" })
     .setDescription("Open a game from a URL or paste a PGN")
     .setDescriptionLocalizations({
       fr: "Ouvrir une partie depuis une URL ou coller un PGN",
@@ -128,7 +123,6 @@ data.addSubcommand((sub) =>
 data.addSubcommand((sub) => {
   sub
     .setName("watch")
-    .setNameLocalizations({ fr: "suivre" })
     .setDescription("Follow a game in progress")
     .setDescriptionLocalizations({ fr: "Suivre une partie en cours" })
     .addStringOption((option) =>
@@ -146,7 +140,6 @@ data.addSubcommand((sub) => {
 data.addSubcommand((sub) =>
   sub
     .setName("account")
-    .setNameLocalizations({ fr: "compte" })
     .setDescription("Link or unlink your Lichess and Chess.com accounts")
     .setDescriptionLocalizations({
       fr: "Lier ou délier tes comptes Lichess et Chess.com",
