@@ -23,6 +23,7 @@ import {
 } from "#core/boot/task-scheduler.js";
 import { registerCoreDeclarations } from "#core/core-declarations.js";
 import coreModule from "#core/core.module.js";
+import httpService from "#core/http/services/http.service.js";
 import {
   clearHealthFile,
   healthFileReporter,
@@ -135,6 +136,12 @@ client.once(Events.ClientReady, async (readyClient) => {
   }
 
   try {
+    await httpService.start();
+  } catch (err) {
+    logger.error({ err }, "Optional HTTP server failed to start");
+  }
+
+  try {
     await syncCommands(readyClient, modules);
   } catch (err) {
     logger.error({ err }, "Command sync failed");
@@ -164,6 +171,7 @@ const shutdown = async () => {
 
   logger.info("Shutting down...");
   stopAllTasks();
+  await httpService.stop().catch(() => undefined);
   await stopMonitoring?.();
   await clearHealthFile().catch(() => undefined);
   try {

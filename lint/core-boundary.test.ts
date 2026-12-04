@@ -39,6 +39,7 @@ const CASES: [string, string, string | null][] = [
     "#core/guild-modules/services/module.service.js",
     null,
   ],
+  ["src/modules/probe/sub/a.ts", "#core/http/services/http.service.js", null],
   [
     "src/modules/probe/sub/a.ts",
     "#core/pings/services/mention.service.js",

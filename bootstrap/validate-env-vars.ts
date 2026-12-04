@@ -7,7 +7,12 @@
 // (see the `dev`/`start` scripts and the Dockerfile), so the single dev-mode
 // definition in `#lib/runtime/env.js` can be imported instead of duplicating the
 // "development" literal here.
-import { isDevMode, uptimeKumaPushUrl } from "#lib/runtime/env.js";
+import {
+  httpPort,
+  isDevMode,
+  publicUrl,
+  uptimeKumaPushUrl,
+} from "#lib/runtime/env.js";
 
 const REQUIRED_ENV_VARS: Record<string, { sensitive: boolean }> = {
   DISCORD_TOKEN: {
@@ -24,6 +29,21 @@ const REQUIRED_ENV_VARS: Record<string, { sensitive: boolean }> = {
 // Optional: shown at startup so that a missing one is noticed, never required.
 const OPTIONAL_ENV_VARS: Record<string, { sensitive: boolean }> = {
   UPTIME_KUMA_PUSH_URL: {
+    sensitive: true,
+  },
+  PUBLIC_URL: {
+    sensitive: false,
+  },
+  HTTP_PORT: {
+    sensitive: false,
+  },
+  LICHESS_OAUTH_CLIENT_ID: {
+    sensitive: false,
+  },
+  CHESSCOM_OAUTH_CLIENT_ID: {
+    sensitive: false,
+  },
+  CHESSCOM_OAUTH_CLIENT_SECRET: {
     sensitive: true,
   },
 };
@@ -60,6 +80,16 @@ function warnAboutInvalidOptionalValues(): void {
   if (process.env["UPTIME_KUMA_PUSH_URL"] && !uptimeKumaPushUrl()) {
     console.warn(
       "UPTIME_KUMA_PUSH_URL is not an http(s) URL: the bot runs without Uptime Kuma monitoring"
+    );
+  }
+  if (process.env["PUBLIC_URL"] && !publicUrl()) {
+    console.warn(
+      "PUBLIC_URL is not an http(s) URL: the optional HTTP server stays off"
+    );
+  }
+  if (process.env["HTTP_PORT"] && httpPort() === undefined) {
+    console.warn(
+      "HTTP_PORT is not a valid TCP port (1–65535): the optional HTTP server stays off"
     );
   }
 }

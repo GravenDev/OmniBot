@@ -208,6 +208,7 @@
                   "#core/**",
                   "!#core/config/services/config.service.js",
                   "!#core/guild-modules/services/module.service.js",
+                  "!#core/http/services/http.service.js",
                   "!#core/pings/services/mention.service.js"
                 ],
                 "message": "A module reaches the core only through the services the core exposes to modules, listed by name in the groups of this rule in .oxlintrc.json (exposing another one means adding it there); the rest of the core is its own, and shared helpers live in #lib/."
@@ -241,6 +242,7 @@
                   "#core/**",
                   "!#core/config/services/config.service.js",
                   "!#core/guild-modules/services/module.service.js",
+                  "!#core/http/services/http.service.js",
                   "!#core/pings/services/mention.service.js",
                   "!#core/i18n/**"
                 ],

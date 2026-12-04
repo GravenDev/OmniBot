@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { devGuildId, isDevMode, uptimeKumaPushUrl } from "./env.js";
+import {
+  chesscomOAuthConfig,
+  devGuildId,
+  httpPort,
+  isDevMode,
+  lichessOAuthClientId,
+  publicUrl,
+  uptimeKumaPushUrl,
+} from "./env.js";
 
 describe("isDevMode", () => {
   const original = process.env["NODE_ENV"];
@@ -84,5 +92,50 @@ describe("uptimeKumaPushUrl", () => {
   it("is undefined when unset", () => {
     delete process.env["UPTIME_KUMA_PUSH_URL"];
     expect(uptimeKumaPushUrl()).toBeUndefined();
+  });
+});
+
+describe("HTTP and OAuth env helpers", () => {
+  const original = { ...process.env };
+
+  afterEach(() => {
+    process.env = { ...original };
+  });
+
+  it("parses PUBLIC_URL and HTTP_PORT", () => {
+    delete process.env["PUBLIC_URL"];
+    delete process.env["HTTP_PORT"];
+    expect(publicUrl()).toBeUndefined();
+    expect(httpPort()).toBe(3000);
+
+    process.env["PUBLIC_URL"] = "https://oauth.example.com";
+    process.env["HTTP_PORT"] = "8080";
+    expect(publicUrl()?.origin).toBe("https://oauth.example.com");
+    expect(httpPort()).toBe(8080);
+
+    process.env["HTTP_PORT"] = "99999";
+    expect(httpPort()).toBeUndefined();
+    process.env["HTTP_PORT"] = "abc";
+    expect(httpPort()).toBeUndefined();
+  });
+
+  it("reads Lichess and Chess.com OAuth credentials", () => {
+    delete process.env["LICHESS_OAUTH_CLIENT_ID"];
+    delete process.env["CHESSCOM_OAUTH_CLIENT_ID"];
+    delete process.env["CHESSCOM_OAUTH_CLIENT_SECRET"];
+
+    expect(lichessOAuthClientId()).toBe("omnibot");
+    expect(chesscomOAuthConfig()).toBeUndefined();
+
+    process.env["LICHESS_OAUTH_CLIENT_ID"] = "custom-id";
+    process.env["CHESSCOM_OAUTH_CLIENT_ID"] = "cc-id";
+    expect(lichessOAuthClientId()).toBe("custom-id");
+    expect(chesscomOAuthConfig()).toEqual({ clientId: "cc-id" });
+
+    process.env["CHESSCOM_OAUTH_CLIENT_SECRET"] = "cc-sec";
+    expect(chesscomOAuthConfig()).toEqual({
+      clientId: "cc-id",
+      clientSecret: "cc-sec",
+    });
   });
 });
