@@ -156,7 +156,7 @@ function evaluationLabel(
           : "analyse.checkmateBlack"
       );
     }
-    const moves = Math.ceil(Math.abs(evaluation.value) / 2);
+    const moves = Math.abs(evaluation.value);
     return t(
       evaluation.value >= 0 ? "analyse.mateWhite" : "analyse.mateBlack",
       { moves: String(moves) }
