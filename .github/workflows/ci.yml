@@ -22,14 +22,12 @@ concurrency:
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
-  # Blacksmith only where it pays: its builder keeps the Docker layer cache on
-  # disk, which cut the image builds from about 60 s to 12 s. Everything else
-  # ran as fast on GitHub's runners, free for a public repository. Two vCPUs: a
-  # cached build waits on the disk more than on the CPU. The tests do not: they
-  # took 30 s there against 20 s on GitHub's four, so `build` stays on GitHub.
-  # With both kinds of runner in this workflow, every job names Ubuntu 26.04
-  # rather than `ubuntu-latest`: they all run on the same system, whichever side
-  # they land on.
+  # Blacksmith for the Docker jobs of master and release tags only: pull
+  # requests, forks included, run on GitHub's runners, free for a public
+  # repository. Both read the `gha` layer cache master exports; no sticky disk,
+  # billed by the GB. The tests ran slower on Blacksmith, so `build` stays on
+  # GitHub. Every job names Ubuntu 26.04 rather than `ubuntu-latest`, so both
+  # sides run the same system.
   lint:
     runs-on: ubuntu-26.04
     permissions: &read-only
@@ -282,7 +280,7 @@ jobs:
           fi
 
   docker:
-    runs-on: blacksmith-2vcpu-ubuntu-2604
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-26.04' || 'blacksmith-4vcpu-ubuntu-2604' }}
     permissions:
       contents: read
       pull-requests: read # the files a pull request changes (workflow-pins)
@@ -314,10 +312,8 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
       - &setup-buildx
-        name: Setup Blacksmith Builder
-        uses: useblacksmith/setup-docker-builder@9657a6e02ca6445e6d6ce5ffaf370f4828dea50d # v2.4.0
-        with:
-          cache-key: omnibot/images
+        name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       # amd64 only, like the release: the Portainer host is amd64, and nothing
       # consumes an arm64 image.
       #
@@ -388,7 +384,7 @@ jobs:
   # the checkout run, and the job passes, so it can be a required check.
   publish-check:
     if: github.event_name == 'pull_request'
-    runs-on: blacksmith-2vcpu-ubuntu-2604
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
       packages: read
@@ -411,13 +407,10 @@ jobs:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           tags: type=ref,event=pr
 
-      # The docker job's builder, written out: an alias cannot take the `if`,
-      # and a skipped run should not mount the builder's cache for nothing.
-      - name: Setup Blacksmith Builder
+      # The docker job's builder, written out: an alias cannot take the `if`.
+      - name: Set up Docker Buildx
         if: steps.pins.outputs.changed == 'true'
-        uses: useblacksmith/setup-docker-builder@9657a6e02ca6445e6d6ce5ffaf370f4828dea50d # v2.4.0
-        with:
-          cache-key: omnibot/images
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Log in to GHCR
         if: steps.pins.outputs.changed == 'true'
@@ -429,12 +422,13 @@ jobs:
 
       - name: Build the bot image without pushing it
         if: steps.pins.outputs.changed == 'true'
-        uses: useblacksmith/build-push-action@9b0579bbec7a6cad2f171596c57e7ac1e7658850 # v2
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           target: runtime
           platforms: linux/amd64
           push: false
+          cache-from: type=gha,scope=ci
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 
@@ -444,7 +438,7 @@ jobs:
   publish:
     needs: [lint, build, docker, malware]
     if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: blacksmith-2vcpu-ubuntu-2604
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     permissions:
       contents: read
       packages: write
@@ -489,14 +483,15 @@ jobs:
 
       # The `docker` job of this very run just built the same images and
       # exported their cache, so this is mostly a push. Nothing is exported
-      # here: that cache is already there.
+      # here: that cache is already there, and holds the migrator's stages too.
       - name: Build and push the bot image
-        uses: useblacksmith/build-push-action@9b0579bbec7a6cad2f171596c57e7ac1e7658850 # v2
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           target: runtime
           platforms: linux/amd64
           push: true
+          cache-from: type=gha,scope=ci
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 
@@ -513,12 +508,13 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
 
       - name: Build and push the migrator image
-        uses: useblacksmith/build-push-action@9b0579bbec7a6cad2f171596c57e7ac1e7658850 # v2
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           target: migrator
           platforms: linux/amd64
           push: true
+          cache-from: type=gha,scope=ci
           tags: ${{ steps.meta-migrator.outputs.tags }}
           labels: ${{ steps.meta-migrator.outputs.labels }}
 
