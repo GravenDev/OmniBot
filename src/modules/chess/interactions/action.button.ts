@@ -1,10 +1,7 @@
 import {
-  LabelBuilder,
   MessageFlags,
-  ModalBuilder,
-  TextInputBuilder,
-  TextInputStyle,
   type ButtonInteraction,
+  type ModalBuilder,
 } from "discord.js";
 import { replyEphemeral } from "#lib/discord/reply.js";
 import { declareInteractionHandler } from "#lib/module/interaction.js";
@@ -25,6 +22,7 @@ import {
   withNotice,
 } from "#modules/chess/views.js";
 import { applyPatch, ownedSession } from "./common.js";
+import { oneFieldModal } from "./modals.js";
 import { beginButtonEdit, queuedButtonEdit } from "./response.js";
 
 const logger = loggerMaker("chess");
@@ -39,25 +37,19 @@ function jumpModal(
   t: TFunction,
   locale?: string
 ): ModalBuilder {
-  const input = new TextInputBuilder()
-    .setCustomId(JUMP_FIELD_ID)
-    .setStyle(TextInputStyle.Short)
-    .setPlaceholder(t("viewer.jumpPlaceholder"))
-    .setMaxLength(16)
-    .setRequired(true);
-  if (session.ply > 0) {
-    input.setValue(
-      formatPly(session.ply, session.parsed?.positions[0], locale)
-    );
-  }
-  return new ModalBuilder()
-    .setCustomId(`${JUMP_MODAL_ID}:${session.id}`)
-    .setTitle(t("viewer.jumpTitle"))
-    .addLabelComponents(
-      new LabelBuilder({ label: t("viewer.jumpLabel") }).setTextInputComponent(
-        input
-      )
-    );
+  return oneFieldModal({
+    customId: `${JUMP_MODAL_ID}:${session.id}`,
+    title: t("viewer.jumpTitle"),
+    label: t("viewer.jumpLabel"),
+    fieldId: JUMP_FIELD_ID,
+    placeholder: t("viewer.jumpPlaceholder"),
+    maxLength: 16,
+    required: true,
+    value:
+      session.ply > 0
+        ? formatPly(session.ply, session.parsed?.positions[0], locale)
+        : null,
+  });
 }
 
 function rangeModal(
@@ -65,27 +57,21 @@ function rangeModal(
   t: TFunction,
   locale?: string
 ): ModalBuilder {
-  const input = new TextInputBuilder()
-    .setCustomId(RANGE_FIELD_ID)
-    .setStyle(TextInputStyle.Short)
-    .setPlaceholder(t("viewer.rangePlaceholder"))
-    .setMaxLength(32)
-    .setRequired(false);
-  const formatted = formatPlyRange(
-    session.range,
-    session.parsed?.steps.length ?? 0,
-    session.parsed?.positions[0],
-    locale
-  );
-  if (formatted) input.setValue(formatted);
-  return new ModalBuilder()
-    .setCustomId(`${RANGE_MODAL_ID}:${session.id}`)
-    .setTitle(t("viewer.rangeTitle"))
-    .addLabelComponents(
-      new LabelBuilder({ label: t("viewer.rangeLabel") }).setTextInputComponent(
-        input
-      )
-    );
+  return oneFieldModal({
+    customId: `${RANGE_MODAL_ID}:${session.id}`,
+    title: t("viewer.rangeTitle"),
+    label: t("viewer.rangeLabel"),
+    fieldId: RANGE_FIELD_ID,
+    placeholder: t("viewer.rangePlaceholder"),
+    maxLength: 32,
+    required: false,
+    value: formatPlyRange(
+      session.range,
+      session.parsed?.steps.length ?? 0,
+      session.parsed?.positions[0],
+      locale
+    ),
+  });
 }
 
 const VALID_ACTIONS = new Set([
