@@ -4,6 +4,7 @@
   "error.url": "This URL does not point to a readable game.",
   "error.pgn": "This PGN is invalid.",
   "error.analysis": "Analysis failed or timed out.",
+  "error.animation": "The animation could not be made: try again in a few minutes.",
   "error.busy": "One of your analyses is already running: wait for it to finish.",
   "error.queueFull": "Too many analyses are running: try again in a few minutes.",
   "error.rateLimited": "The site is limiting the bot's requests for now: try again in a minute.",

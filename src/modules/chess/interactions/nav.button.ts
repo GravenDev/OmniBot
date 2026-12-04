@@ -2,10 +2,11 @@ import type { ButtonInteraction } from "discord.js";
 import { replyEphemeral } from "#lib/discord/reply.js";
 import { declareInteractionHandler } from "#lib/module/interaction.js";
 import { loggerMaker } from "#lib/runtime/logger.js";
+import autoplay from "#modules/chess/services/autoplay.service.js";
 import store from "#modules/chess/services/session.service.js";
 import views from "#modules/chess/services/views.service.js";
 import type { ChessSession } from "#modules/chess/types.js";
-import { isMoveAction, movePly } from "#modules/chess/views.js";
+import { isMoveAction, movePly, withNotice } from "#modules/chess/views.js";
 import { animatingSessions } from "./action.button.js";
 import { applyPatch, ownedSession } from "./common.js";
 import { beginButtonEdit, queuedButtonEdit } from "./response.js";
@@ -57,11 +58,26 @@ export default declareInteractionHandler<ButtonInteraction>({
             { ...session, ...initialPatch },
             config.t
           );
-          if (session.revision !== startRevision) return;
-          applyPatch(session, initialPatch);
-          await edit(animated);
+          await autoplay.exclusive(session.id, async () => {
+            if (session.revision !== startRevision) return;
+            applyPatch(session, initialPatch);
+            await edit(animated);
+          });
         } catch (error) {
           logger.error({ err: error }, "Chess flip animation failed");
+          await autoplay.exclusive(session.id, async () => {
+            if (session.revision !== startRevision) return;
+            const still = applyPatch(session, {
+              ...initialPatch,
+              animated: false,
+            });
+            await edit(
+              withNotice(
+                await views.chessView(still, config.t),
+                config.t("error.animation")
+              )
+            );
+          });
         }
       } finally {
         animatingSessions.delete(session.id);

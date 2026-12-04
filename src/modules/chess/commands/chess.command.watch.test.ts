@@ -298,7 +298,11 @@ describe("/chess games", () => {
       "view",
       "white",
       [{ id: "g1", source: "lichess" }],
-      { requestedPlayer: undefined, unavailableSources: ["chesscom"] }
+      {
+        requestedPlayer: undefined,
+        requestedPlayers: { lichess: "Hero", chesscom: "Hero" },
+        unavailableSources: ["chesscom"],
+      }
     );
   });
 });

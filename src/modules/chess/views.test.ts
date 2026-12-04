@@ -108,6 +108,30 @@ describe("chess message views", () => {
     expect(json).toContain("Chess.com");
   });
 
+  it("marks the outcome of each site's linked account in a merged list", () => {
+    const json = JSON.stringify(
+      listMessage(
+        session({
+          games: [
+            { ...game, white: "Alice", black: "Bob" },
+            {
+              ...game,
+              source: "chesscom",
+              white: "Carol",
+              black: "alicecc",
+              result: "black",
+            },
+          ],
+          requestedPlayers: { lichess: "alice", chesscom: "alicecc" },
+        }),
+        t,
+        "fr"
+      )
+    );
+    expect(json).toContain("✅ **Alice – Bob**");
+    expect(json).toContain("✅ **Carol – alicecc**");
+  });
+
   it("offers a green watch button for a game still in progress", () => {
     const message = listMessage(
       session({
@@ -599,6 +623,33 @@ describe("chess message views", () => {
     expect(json).toContain("viewer.subtitleAnimatedRange");
     expect(json).toContain("analyse.animatedSummary");
     expect(json).toContain("chess-action:session-id:range");
+  });
+
+  it("disables ▶ while the board's animation is being made", async () => {
+    const json = JSON.stringify(
+      await chessView(session({ view: "board" }), t, EMOJIS, true, {
+        busy: "animate",
+      })
+    );
+    expect(json).toMatch(
+      /"custom_id":"chess-autoplay:session-id:play"[^}]*"disabled":true/
+    );
+  });
+
+  it("labels the animated range in the guild's language", async () => {
+    const range = { from: 2, to: 2 };
+    const fr = JSON.stringify(
+      await chessView(
+        session({ animated: true, range, locale: "fr" }),
+        t,
+        EMOJIS
+      )
+    );
+    const en = JSON.stringify(
+      await chessView(session({ animated: true, range }), t, EMOJIS)
+    );
+    expect(fr).toContain('\\"range\\":\\"1n\\"');
+    expect(en).toContain('\\"range\\":\\"1b\\"');
   });
 
   it("says the animation of a long game skips positions", async () => {

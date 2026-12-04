@@ -21,7 +21,7 @@ import type { LinkedAccounts } from "#modules/chess/services/account.service.js"
 import type { RatingEmojis } from "#modules/chess/services/rating-emojis.service.js";
 import { isLiveSource, SITE_NAMES } from "#modules/chess/sites/sources.js";
 import { animationPlies, formatPlyRange } from "./moves-range.js";
-import { OUTCOME_EMOJI, playerSide } from "./ratings.js";
+import { OUTCOME_EMOJI, playerSide, requestedPlayerOf } from "./ratings.js";
 import { formatTimeControl, speedOf } from "./speed.js";
 import {
   isAnalysable,
@@ -265,7 +265,9 @@ export function listMessage(
     container.addSectionComponents((section) =>
       section
         .addTextDisplayComponents((text) =>
-          text.setContent(gameLine(game, t, locale, session.requestedPlayer))
+          text.setContent(
+            gameLine(game, t, locale, requestedPlayerOf(session, game))
+          )
         )
         .setButtonAccessory(
           new ButtonBuilder()
@@ -391,14 +393,22 @@ export function boardFrame(
  * switchers: the navigation row inside the container already holds Discord's
  * five buttons.
  */
-function autoplayButton(session: ChessSession, t: TFunction, playing: boolean) {
+function autoplayButton(
+  session: ChessSession,
+  t: TFunction,
+  playing: boolean,
+  busy?: BusyAction
+) {
   const action = playing ? "pause" : "play";
   const label = t(playing ? "viewer.pause" : "viewer.play");
-  return new ButtonBuilder()
-    .setCustomId(`chess-autoplay:${session.id}:${action}`)
-    .setLabel(`${ACTION_EMOJIS[action]} ${label}`)
-    .setStyle(ButtonStyle.Secondary)
-    .setDisabled(!session.parsed?.steps.length);
+  return (
+    new ButtonBuilder()
+      .setCustomId(`chess-autoplay:${session.id}:${action}`)
+      .setLabel(`${ACTION_EMOJIS[action]} ${label}`)
+      .setStyle(ButtonStyle.Secondary)
+      // Off while an animation is made: it would play on the animated board.
+      .setDisabled(!session.parsed?.steps.length || busy === "animate")
+  );
 }
 
 /**
@@ -487,7 +497,7 @@ function actionsRow(
       );
   });
   if (current !== "report" && !session.animated) {
-    buttons.push(autoplayButton(session, t, playing));
+    buttons.push(autoplayButton(session, t, playing, busy));
   }
   return new ActionRowBuilder<ButtonBuilder>().addComponents(buttons);
 }
@@ -527,7 +537,8 @@ function subtitle(session: ChessSession, t: TFunction): string {
     const formatted = formatPlyRange(
       session.range,
       total,
-      session.parsed?.positions[0]
+      session.parsed?.positions[0],
+      session.locale
     );
     const line = formatted
       ? t("viewer.subtitleAnimatedRange", { ...base, range: formatted })

@@ -53,6 +53,7 @@ vi.mock("./response.js", () => ({
   queuedButtonEdit: mocks.queuedButtonEdit,
 }));
 
+import { animatingSessions } from "./action.button.js";
 import autoplayButton from "./autoplay.button.js";
 
 const config = { t: ((key: string) => key) as never } as never;
@@ -101,6 +102,31 @@ describe("chess autoplay button", () => {
       (_id: string, patch: Partial<ChessSession>) =>
         Object.assign(current, patch)
     );
+  });
+
+  it("does not play while the board's animation is being made", async () => {
+    animatingSessions.add("session-id");
+    const deferUpdate = vi.fn(async () => undefined);
+    try {
+      await autoplayButton.execute(
+        { ...(interaction as object), deferUpdate } as never,
+        ["session-id", "play"],
+        config
+      );
+    } finally {
+      animatingSessions.delete("session-id");
+    }
+
+    expect(deferUpdate).toHaveBeenCalledTimes(1);
+    expect(mocks.start).not.toHaveBeenCalled();
+  });
+
+  it("does not play a board its animation reached first", async () => {
+    mocks.get.mockImplementation(() => ({ ...current, animated: true }));
+
+    await autoplayButton.execute(interaction, ["session-id", "play"], config);
+
+    expect(mocks.edit).not.toHaveBeenCalled();
   });
 
   it("shows the pause button and starts playing for the member", async () => {

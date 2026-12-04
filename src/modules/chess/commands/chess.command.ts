@@ -298,6 +298,11 @@ async function handleGames(
       listedGames,
       {
         requestedPlayer,
+        ...(resolved.targets.length > 1 && {
+          requestedPlayers: Object.fromEntries(
+            resolved.targets.map((target) => [target.platform, target.username])
+          ),
+        }),
         ...(unavailableSources.length > 0 && { unavailableSources }),
       }
     );

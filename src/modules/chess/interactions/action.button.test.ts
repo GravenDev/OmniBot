@@ -385,6 +385,52 @@ describe("chess action buttons", () => {
       config
     );
     expect(current.animated).toBe(false);
+    expect(mocks.edit).toHaveBeenLastCalledWith({
+      marker: "board",
+      notice: "error.animation",
+    });
+  });
+
+  it("shows the animation when an autoplay move lands while the press is acknowledged", async () => {
+    current = session({ view: "board", animated: false, revision: 0 });
+    mocks.ownedSession.mockResolvedValue(current);
+    mocks.beginButtonEdit.mockImplementationOnce(async () => {
+      // The autoplay's last move, drawn before the press stopped it.
+      current.ply = 1;
+      current.revision = (current.revision ?? 0) + 1;
+      return mocks.edit;
+    });
+    mocks.chessView
+      .mockResolvedValueOnce({ marker: "board" })
+      .mockResolvedValueOnce({ marker: "animated" });
+
+    await action.execute(
+      { deferUpdate: vi.fn() } as never,
+      ["session-id", "animate"],
+      config
+    );
+
+    expect(mocks.edit).toHaveBeenLastCalledWith({ marker: "animated" });
+    expect(current.animated).toBe(true);
+  });
+
+  it("posts the busy view and the animation through the board's queue", async () => {
+    current = session({ view: "board", animated: false, revision: 0 });
+    mocks.ownedSession.mockResolvedValue(current);
+    const queuedAtEdit: boolean[] = [];
+    mocks.edit.mockImplementation(async () => {
+      queuedAtEdit.push(mocks.queued);
+    });
+
+    await action.execute(
+      { deferUpdate: vi.fn() } as never,
+      ["session-id", "animate"],
+      config
+    );
+
+    // Busy view, then the animation: both drawn in the queue.
+    expect(queuedAtEdit).toEqual([true, true]);
+    mocks.edit.mockImplementation(async () => undefined);
   });
 
   it("defers silently when an analysis is already pending", async () => {

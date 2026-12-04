@@ -119,22 +119,31 @@ async function handleAnimate(
     return;
   }
   animatingSessions.add(session.id);
-  const startRevision = session.revision;
   try {
     const edit = await beginButtonEdit(interaction);
-    await autoplay.exclusive(session.id, async () => {
+    // Read once the busy view is up: an autoplay move landing while the press
+    // was acknowledged is drawn before it, and must not void the animation.
+    const startRevision = await autoplay.exclusive(session.id, async () => {
       await edit(await views.chessView(session, t, true, { busy: "animate" }));
+      return session.revision;
     });
+    // Posted in the queue, which stops a ▶ pressed on the busy view: an
+    // autoplay left running would encode a new animation every move.
     try {
       const animated = await views.chessView({ ...session, animated: true }, t);
-      if (session.revision !== startRevision) return;
-      applyPatch(session, { animated: true });
-      await edit(animated);
+      await autoplay.exclusive(session.id, async () => {
+        if (session.revision !== startRevision) return;
+        applyPatch(session, { animated: true });
+        await edit(animated);
+      });
     } catch (error) {
       logger.error({ err: error }, "Chess animation failed from viewer");
-      if (session.revision === startRevision) {
-        await edit(await views.chessView(session, t));
-      }
+      await autoplay.exclusive(session.id, async () => {
+        if (session.revision !== startRevision) return;
+        await edit(
+          withNotice(await views.chessView(session, t), t("error.animation"))
+        );
+      });
     }
   } finally {
     animatingSessions.delete(session.id);

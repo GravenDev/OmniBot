@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   ownedSession: vi.fn(),
   update: vi.fn(),
   chessView: vi.fn(async (s: ChessSession) => ({
+    components: [],
     marker: s.animated ? "animated" : "static",
     range: s.range,
   })),
@@ -93,6 +94,19 @@ describe("chess range modal", () => {
     expect(interaction.editReply).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps the guild's language for the range the subtitle shows", async () => {
+    currentSession = makeSession();
+    mocks.ownedSession.mockResolvedValueOnce(currentSession);
+
+    await rangeModal.execute(makeInteraction("1n-2b") as never, ["s1"], {
+      t: (k: string) => k,
+      locale: "fr",
+    } as never);
+
+    expect(currentSession.range).toEqual({ from: 2, to: 3 });
+    expect(currentSession.locale).toBe("fr");
+  });
+
   it("rejects invalid ranges and defers when already animating", async () => {
     currentSession = makeSession();
     mocks.ownedSession.mockResolvedValueOnce(currentSession);
@@ -111,12 +125,61 @@ describe("chess range modal", () => {
     expect(busy.editReply).not.toHaveBeenCalled();
   });
 
+  it("shows the range when an autoplay move lands while the modal is acknowledged", async () => {
+    currentSession = makeSession({ animated: false });
+    mocks.ownedSession.mockResolvedValueOnce(currentSession);
+    const interaction = makeInteraction("1-2");
+    interaction.deferUpdate.mockImplementationOnce(async () => {
+      currentSession.ply = 1;
+      currentSession.revision = (currentSession.revision ?? 0) + 1;
+    });
+
+    await rangeModal.execute(interaction as never, ["s1"], config);
+
+    expect(mocks.exclusive).toHaveBeenCalledTimes(2);
+    expect(interaction.editReply).toHaveBeenCalledWith(
+      expect.objectContaining({ marker: "animated" })
+    );
+  });
+
+  it("opens the board asked for from the report even when its animation fails", async () => {
+    currentSession = makeSession({ view: "report", animated: false });
+    mocks.ownedSession.mockResolvedValueOnce(currentSession);
+    mocks.chessView.mockRejectedValueOnce(new Error("Animation queue is full"));
+
+    await rangeModal.execute(makeInteraction("1-2") as never, ["s1"], config);
+
+    expect(currentSession.view).toBe("board");
+    expect(currentSession.animated).toBe(false);
+    // The range that failed is not kept for the next 🎬.
+    expect(currentSession.range).toBeUndefined();
+  });
+
+  it("tells the member, on the board itself, that the animation failed", async () => {
+    currentSession = makeSession({ animated: false });
+    mocks.ownedSession.mockResolvedValueOnce(currentSession);
+    mocks.chessView.mockRejectedValueOnce(new Error("Animation queue is full"));
+    const interaction = makeInteraction("1-2");
+
+    await rangeModal.execute(interaction as never, ["s1"], config);
+
+    expect(interaction.deferUpdate).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(interaction.editReply.mock.calls[0]?.[0])).toContain(
+      "error.animation"
+    );
+    expect(currentSession.animated).toBe(false);
+  });
+
   it("falls back to static board on render error when not from a message", async () => {
     currentSession = makeSession();
     mocks.ownedSession.mockResolvedValueOnce(currentSession);
     mocks.chessView
       .mockRejectedValueOnce(new Error("webp failed"))
-      .mockResolvedValueOnce({ marker: "static", range: undefined });
+      .mockResolvedValueOnce({
+        components: [],
+        marker: "static",
+        range: undefined,
+      });
     const interaction = makeInteraction("1-2", false);
 
     await rangeModal.execute(interaction as never, ["s1"], config);

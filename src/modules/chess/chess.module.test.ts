@@ -120,6 +120,15 @@ describe("chess module", () => {
     expect(mocks.removeUser).toHaveBeenCalledWith("owner");
   });
 
+  it("deletes the linked accounts even when the watches cannot be removed", async () => {
+    mocks.removeMember.mockRejectedValueOnce(new Error("db down"));
+
+    await expect(
+      chessModule.deleteMemberData?.("guild", "owner")
+    ).rejects.toThrow("db down");
+    expect(mocks.removeUser).toHaveBeenCalledWith("owner");
+  });
+
   it("forgets the guild's watches when the module is disabled", async () => {
     await chessModule.onUninstall?.({} as never, { id: "guild" } as never);
     expect(mocks.removeGuild).toHaveBeenCalledWith("guild");
