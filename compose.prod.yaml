@@ -116,7 +116,7 @@ services:
     logging: *default-logging
 
 networks:
-  # No route to the outside world: only the bot bridges the internal network.
+  # No route to the outside world: only the bot bridges the two networks.
   internal:
     internal: true
   egress: {}
