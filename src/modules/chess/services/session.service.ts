@@ -19,6 +19,7 @@ const MAX_SESSIONS = 2_000;
 /** A list keeps the account it was fetched for; a board, its parsed game. */
 export interface SessionContent {
   requestedPlayer?: string | undefined;
+  requestedPlayers?: Partial<Record<ChessPlatform, string>>;
   unavailableSources?: ChessPlatform[];
   parsed?: ParsedGame;
   flipped?: boolean;
@@ -34,6 +35,7 @@ class SessionService implements Service {
     games: GameSummary[],
     {
       requestedPlayer,
+      requestedPlayers,
       unavailableSources,
       parsed,
       flipped = false,
@@ -53,6 +55,7 @@ class SessionService implements Service {
       expiresAt: Date.now() + SESSION_TTL_MS,
     };
     if (requestedPlayer) session.requestedPlayer = requestedPlayer;
+    if (requestedPlayers) session.requestedPlayers = requestedPlayers;
     if (unavailableSources) session.unavailableSources = unavailableSources;
     if (parsed) session.parsed = parsed;
     this.makeRoom(ownerId);

@@ -6,7 +6,7 @@ import { NO_MENTIONS_REPLY } from "#lib/discord/mentions.js";
 import { replyEphemeral } from "#lib/discord/reply.js";
 import type { TFunction } from "#lib/text/i18n.js";
 import { parseGame } from "#modules/chess/games/pgn.js";
-import { playerSide } from "#modules/chess/ratings.js";
+import { playerSide, requestedPlayerOf } from "#modules/chess/ratings.js";
 import store from "#modules/chess/services/session.service.js";
 import type {
   ChessSession,
@@ -51,13 +51,17 @@ export async function ownedSession(
  * button can still turn the board around afterwards.
  */
 export function openBoard(
-  owner: Pick<ChessSession, "ownerId" | "mode" | "side" | "requestedPlayer">,
+  owner: Pick<
+    ChessSession,
+    "ownerId" | "mode" | "side" | "requestedPlayer" | "requestedPlayers"
+  >,
   game: GameSummary,
   parsed: ParsedGame
 ): ChessSession {
-  const played = playerSide(game, owner.requestedPlayer);
+  const requestedPlayer = requestedPlayerOf(owner, game);
+  const played = playerSide(game, requestedPlayer);
   return store.create(owner.ownerId, owner.mode, played ?? owner.side, [game], {
-    requestedPlayer: owner.requestedPlayer,
+    requestedPlayer,
     parsed,
     flipped: played === "black",
   });

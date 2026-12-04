@@ -85,6 +85,22 @@ describe("chess jump modal", () => {
     expect(interaction.editReply).toHaveBeenCalledTimes(1);
   });
 
+  it("acknowledges the modal before waiting for the board's edit queue", async () => {
+    currentSession = makeSession();
+    mocks.ownedSession.mockResolvedValueOnce(currentSession);
+    const interaction = makeInteraction("2w");
+    let acknowledgedFirst = false;
+    mocks.exclusive.mockImplementationOnce(async (_id, task) => {
+      acknowledgedFirst = interaction.deferUpdate.mock.calls.length === 1;
+      return task();
+    });
+
+    await jumpModal.execute(interaction as never, ["s1"], config);
+
+    expect(acknowledgedFirst).toBe(true);
+    expect(interaction.editReply).toHaveBeenCalledTimes(1);
+  });
+
   it("rejects out-of-range moves ephemerally", async () => {
     currentSession = makeSession();
     mocks.ownedSession.mockResolvedValueOnce(currentSession);

@@ -1,5 +1,10 @@
 import type { Classification } from "wintrchess/classify";
-import type { ChessSide, GameSummary } from "./types.js";
+import type {
+  ChessPlatform,
+  ChessSession,
+  ChessSide,
+  GameSummary,
+} from "./types.js";
 
 export const RATING_ASSETS: Record<Classification, string> = {
   brilliant: "brilliant",
@@ -30,6 +35,20 @@ export const RATING_ORDER: Classification[] = [
   "forced",
   "risky",
 ];
+
+/**
+ * The account a request asked about in `game`: the one linked on the game's
+ * site when the list merges several sites, else the single requested one.
+ */
+export function requestedPlayerOf(
+  owner: Pick<ChessSession, "requestedPlayer" | "requestedPlayers">,
+  game: GameSummary
+): string | undefined {
+  return (
+    owner.requestedPlayers?.[game.source as ChessPlatform] ??
+    owner.requestedPlayer
+  );
+}
 
 /**
  * The colour an account played in one game. Used for both the list outcomes

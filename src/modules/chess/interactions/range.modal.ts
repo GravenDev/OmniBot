@@ -7,7 +7,7 @@ import { parsePlyRange } from "#modules/chess/moves-range.js";
 import autoplay from "#modules/chess/services/autoplay.service.js";
 import views from "#modules/chess/services/views.service.js";
 import type { ChessSession, PlyRange } from "#modules/chess/types.js";
-import { editable } from "#modules/chess/views.js";
+import { editable, withNotice } from "#modules/chess/views.js";
 import {
   animatingSessions,
   RANGE_FIELD_ID,
@@ -33,13 +33,17 @@ async function renderRangeAnimation(
   patch: Partial<ChessSession>,
   t: TFunction
 ): Promise<void> {
-  const startRevision = session.revision;
   animatingSessions.add(session.id);
   try {
     await acknowledgeModal(interaction);
+    // Stops the autoplay, then reads the revision: a move landing meanwhile
+    // is drawn before it, and must not void the animation.
+    const startRevision = await autoplay.exclusive(
+      session.id,
+      async () => session.revision
+    );
     try {
       const message = await views.chessView({ ...session, ...patch }, t);
-      if (session.revision !== startRevision) return;
       await autoplay.exclusive(session.id, async () => {
         if (session.revision !== startRevision) return;
         applyPatch(session, patch);
@@ -47,11 +51,20 @@ async function renderRangeAnimation(
       });
     } catch (error) {
       logger.error({ err: error }, "Chess range animation failed");
-      if (!interaction.isFromMessage()) {
+      await autoplay.exclusive(session.id, async () => {
+        if (session.revision !== startRevision) return;
+        // The board asked for, still, with the reason the animation is missing;
+        // the range that failed is not kept for the next 🎬.
+        const still = applyPatch(session, {
+          ...(patch.view && { view: patch.view }),
+          animated: false,
+        });
         await interaction.editReply(
-          editable(await views.chessView({ ...session, animated: false }, t))
+          editable(
+            withNotice(await views.chessView(still, t), t("error.animation"))
+          )
         );
-      }
+      });
     }
   } finally {
     animatingSessions.delete(session.id);
@@ -93,8 +106,8 @@ export default declareInteractionHandler<ModalSubmitInteraction>({
       parsed.from === 1 && parsed.to === total ? undefined : parsed;
     const patch: Partial<ChessSession> =
       session.view === "report"
-        ? { view: "board", animated: true, range }
-        : { animated: true, range };
+        ? { view: "board", animated: true, range, locale: config.locale }
+        : { animated: true, range, locale: config.locale };
     await renderRangeAnimation(interaction, session, patch, config.t);
   },
 });

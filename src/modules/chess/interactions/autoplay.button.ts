@@ -7,6 +7,7 @@ import store from "#modules/chess/services/session.service.js";
 import views from "#modules/chess/services/views.service.js";
 import type { ChessView } from "#modules/chess/types.js";
 import { type ChessMessage, movePly } from "#modules/chess/views.js";
+import { animatingSessions } from "./action.button.js";
 import { ownedSession } from "./common.js";
 import { earlyButtonEdit, queuedButtonEdit } from "./response.js";
 
@@ -64,6 +65,12 @@ export default declareInteractionHandler<ButtonInteraction>({
       await replyEphemeral(interaction, config.t("error.invalid"));
       return;
     }
+    // An animation being made, or on screen, is not played: each move would
+    // encode a new one. The busy view greys ▶ out; this covers a late press.
+    if (animatingSessions.has(session.id) || session.animated) {
+      await interaction.deferUpdate();
+      return;
+    }
 
     const total = session.parsed.steps.length;
     if (action === "pause" || total === 0) {
@@ -107,7 +114,10 @@ export default declareInteractionHandler<ButtonInteraction>({
         }
         // Turned into the report, or nothing to play: the board says so.
         const plies = live.parsed?.steps.length ?? 0;
-        if (live.view === "report" || plies === 0) return false;
+        // The animation may have landed while the press was acknowledged.
+        if (live.view === "report" || plies === 0 || live.animated) {
+          return false;
+        }
         tab = live.view;
         // Played to the end, the game plays again from the start.
         if (live.ply >= plies) store.update(live.id, { ply: 0 });

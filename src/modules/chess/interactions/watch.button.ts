@@ -3,6 +3,7 @@ import { replyEphemeral } from "#lib/discord/reply.js";
 import { declareInteractionHandler } from "#lib/module/interaction.js";
 import { loggerMaker } from "#lib/runtime/logger.js";
 import type { TFunction } from "#lib/text/i18n.js";
+import { requestedPlayerOf } from "#modules/chess/ratings.js";
 import sites from "#modules/chess/services/sites.service.js";
 import watches, {
   fetchErrorKey,
@@ -45,7 +46,7 @@ export default declareInteractionHandler<ButtonInteraction>({
       await followWatch(interaction, {
         guildId: interaction.guildId,
         url: game.url,
-        requestedPlayer: session.requestedPlayer,
+        requestedPlayer: requestedPlayerOf(session, game),
         t: config.t,
       });
     } finally {

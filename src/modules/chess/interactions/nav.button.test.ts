@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   update: vi.fn(),
   chessView: vi.fn(async (session: ChessSession) => ({
+    components: [],
     marker: session.view,
     ply: session.ply,
     flipped: session.flipped,
@@ -14,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   replyEphemeral: vi.fn(),
   editButtonMessage: vi.fn(),
   queuedButtonEdit: vi.fn(),
+  exclusive: vi.fn(async (_id: string, task: () => Promise<unknown>) => task()),
 }));
 
 vi.mock("#lib/discord/reply.js", () => ({
@@ -25,6 +27,9 @@ vi.mock("#modules/chess/services/session.service.js", () => ({
 vi.mock("#modules/chess/views.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("#modules/chess/views.js")>()),
   errorMessage: mocks.errorMessage,
+}));
+vi.mock("#modules/chess/services/autoplay.service.js", () => ({
+  default: { exclusive: mocks.exclusive },
 }));
 vi.mock("#modules/chess/services/views.service.js", () => ({
   default: { chessView: mocks.chessView },
@@ -206,9 +211,20 @@ describe("chess navigation button", () => {
     await nav.execute(animatedInteraction, ["session-id", "flip"], config);
     expect(current.flipped).toBe(true);
     expect(mocks.editButtonMessage).toHaveBeenCalledTimes(1);
+    // Posted in the board's queue, after the edits pressed meanwhile.
+    expect(mocks.exclusive).toHaveBeenCalledWith(
+      "session-id",
+      expect.any(Function)
+    );
 
     mocks.chessView.mockRejectedValueOnce(new Error("webp failed"));
     await nav.execute(animatedInteraction, ["session-id", "flip"], config);
-    expect(current.flipped).toBe(true);
+    // The flip asked for still happens, on a still board.
+    expect(current.flipped).toBe(false);
+    // The member is told, on the board drawn still again.
+    expect(current.animated).toBe(false);
+    expect(
+      JSON.stringify(mocks.editButtonMessage.mock.calls.at(-1)?.[1])
+    ).toContain("error.animation");
   });
 });

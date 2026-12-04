@@ -4,6 +4,7 @@
   "error.url": "Cette URL ne mène à aucune partie lisible.",
   "error.pgn": "Ce PGN est invalide.",
   "error.analysis": "L'analyse a échoué ou a dépassé le temps imparti.",
+  "error.animation": "L'animation n'a pas pu être générée : réessaie dans quelques minutes.",
   "error.busy": "Une de tes analyses est déjà en cours : attends qu'elle se termine.",
   "error.queueFull": "Trop d'analyses sont en cours : réessaie dans quelques minutes.",
   "error.rateLimited": "Le site limite les requêtes du bot pour l'instant : réessaie dans une minute.",

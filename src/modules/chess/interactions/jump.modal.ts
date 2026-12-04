@@ -32,16 +32,17 @@ export default declareInteractionHandler<ModalSubmitInteraction>({
       return;
     }
 
+    // Acknowledged first: the queue may hold an edit longer than Discord's
+    // 3 seconds to answer a modal.
+    if (interaction.isFromMessage()) {
+      await interaction.deferUpdate();
+    } else {
+      await interaction.deferReply();
+    }
     await autoplay.exclusive(session.id, async () => {
       const updated = applyPatch(session, { ply: target, animated: false });
       const targetRevision = updated.revision;
       const snapshot = { ...updated };
-      if (interaction.isFromMessage()) {
-        await interaction.deferUpdate();
-      } else {
-        await interaction.deferReply();
-      }
-      if (session.revision !== targetRevision) return;
       const view = await views.chessView(snapshot, config.t);
       if (session.revision !== targetRevision) return;
       await interaction.editReply(editable(view));

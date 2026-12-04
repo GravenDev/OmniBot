@@ -80,6 +80,8 @@ export interface ChessSession {
   games: GameSummary[];
   /** Username whose account supplied the list, when there is one. */
   requestedPlayer?: string;
+  /** Username per site, for a list merged from several linked accounts. */
+  requestedPlayers?: Partial<Record<ChessPlatform, string>>;
   /** Linked sites whose games could not be fetched: the list lacks them. */
   unavailableSources?: ChessPlatform[];
   page: number;
@@ -90,6 +92,8 @@ export interface ChessSession {
   animated?: boolean;
   /** Active half-move range when `animated` is true; undefined = whole game. */
   range?: PlyRange | undefined;
+  /** Language the range was typed in, which also labels it in the subtitle. */
+  locale?: string;
   analysis?: GameAnalysis;
   /** Shared by simultaneous button presses so the engine starts only once. */
   pendingAnalysis?: { readonly promise: Promise<GameAnalysis> };

@@ -59,11 +59,20 @@ const chessModule = defineModule({
   },
 
   // A watch keeps who started it: it leaves with the member's data, and with
-  // the module. The public message stays, frozen on its last position.
+  // the module. The public message stays, frozen on its last position. The
+  // linked accounts go even when the watches fail: each part is deleted apart,
+  // and the first failure is rethrown so the member is told.
   async deleteMemberData(guildId, userId) {
-    const ids = await liveStore.removeMember(guildId, userId);
-    for (const id of ids) watcher.forget(id);
-    await accountStore.removeUser(userId);
+    const [watches, accounts] = await Promise.allSettled([
+      liveStore.removeMember(guildId, userId),
+      accountStore.removeUser(userId),
+    ]);
+    if (watches.status === "fulfilled") {
+      for (const id of watches.value) watcher.forget(id);
+    }
+    for (const result of [watches, accounts]) {
+      if (result.status === "rejected") throw result.reason;
+    }
   },
 
   async onUninstall(_client, guild) {

@@ -97,6 +97,22 @@ describe("openGame", () => {
     });
   });
 
+  it("puts each site's linked account at the bottom of a merged list's board", () => {
+    const onChessCom = {
+      ...game("g1", "Carol", "alice_cc"),
+      source: "chesscom" as const,
+    };
+    const list = store.create("owner", "view", "white", [onChessCom], {
+      requestedPlayers: { lichess: "Alice", chesscom: "alice_cc" },
+    });
+
+    expect(openGame(list, 0)).toMatchObject({
+      side: "black",
+      flipped: true,
+      requestedPlayer: "alice_cc",
+    });
+  });
+
   it("returns null for a missing game", () => {
     const list = store.create("owner", "view", "white", []);
     expect(openGame(list, 3)).toBeNull();
