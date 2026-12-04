@@ -14,7 +14,7 @@ export function lastPathSegment(value: string): string | null {
   }
 }
 
-function isChessSite(value: string): boolean {
+function isChessSiteUrl(value: string): boolean {
   try {
     const host = new URL(value).hostname.toLowerCase();
     return (
@@ -52,7 +52,7 @@ export function summaryOfGame(
   const { headers } = game;
   const timeControl = headers.get("TimeControl") ?? "";
   const site = headers.get("Site");
-  const link = url || (site && isChessSite(site) ? site : null);
+  const link = url || (site && isChessSiteUrl(site) ? site : null);
 
   return {
     id: id || (site ? lastPathSegment(site) : null) || "game",

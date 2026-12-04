@@ -23,7 +23,7 @@ import {
 } from "#modules/chess/sites/json.js";
 import { listWindow, MAX_GAMES } from "#modules/chess/sites/listing.js";
 import type {
-  ChessSite,
+  ChessSiteClient,
   ImportedPgn,
   ParsedGameUrl,
 } from "#modules/chess/sites/types.js";
@@ -37,7 +37,7 @@ import requests, { RateLimitedError } from "./site-requests.service.js";
  */
 const CHESSCOM_MIN_INTERVAL_MS = 15_000;
 
-class ChesscomService implements ChessSite, Service {
+class ChesscomService implements ChessSiteClient, Service {
   readonly id = "chesscom";
 
   parseUrl(url: URL, raw: string): ParsedGameUrl | null {

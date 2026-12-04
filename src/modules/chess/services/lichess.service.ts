@@ -16,7 +16,7 @@ import {
 import { parseUrl } from "#modules/chess/sites/lichess/url.js";
 import { listWindow, MAX_GAMES } from "#modules/chess/sites/listing.js";
 import type {
-  ChessSite,
+  ChessSiteClient,
   ImportedPgn,
   MoveStream,
   ParsedGameUrl,
@@ -25,7 +25,7 @@ import type { GameSummary } from "#modules/chess/types.js";
 import streams from "./lichess-streams.service.js";
 import requests from "./site-requests.service.js";
 
-class LichessService implements ChessSite, Service {
+class LichessService implements ChessSiteClient, Service {
   readonly id = "lichess";
   // Lichess streams each game's moves: a watch reads it at each move.
   readonly moveStream: MoveStream = streams;
