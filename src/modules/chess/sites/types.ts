@@ -1,6 +1,5 @@
 import type { LiveSnapshot } from "#modules/chess/live/types.js";
-import type { ChessSite } from "#modules/chess/types.js";
-import type { GameSummary } from "#modules/chess/types.js";
+import type { ChessSite, GameSummary } from "#modules/chess/types.js";
 
 export interface ParsedGameUrl {
   source: ChessSite;

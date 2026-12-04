@@ -25,9 +25,9 @@ import views from "#modules/chess/services/views.service.js";
 import watches, {
   fetchErrorKey,
 } from "#modules/chess/services/watches.service.js";
-import type { ChessSite } from "#modules/chess/types.js";
 import type {
   ChessMode,
+  ChessSite,
   ChessSide,
   GameSummary,
 } from "#modules/chess/types.js";

@@ -1,15 +1,15 @@
 import { randomUUID } from "node:crypto";
 import { declareService, type Service } from "#lib/module/service.js";
-import type { ChessSite } from "#modules/chess/types.js";
-import type {
-  ChessMode,
-  ChessSession,
-  ChessSide,
-  GameAnalysis,
-  GameSummary,
-  ParsedGame,
+import {
+  type ChessMode,
+  type ChessSession,
+  type ChessSide,
+  type ChessSite,
+  type GameAnalysis,
+  type GameSummary,
+  type ParsedGame,
+  viewForMode,
 } from "#modules/chess/types.js";
-import { viewForMode } from "#modules/chess/types.js";
 
 const SESSION_TTL_MS = 60 * 60 * 1000;
 /** A member's older boards make room for new ones; their buttons say expired. */
