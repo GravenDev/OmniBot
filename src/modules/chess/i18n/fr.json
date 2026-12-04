@@ -13,7 +13,7 @@
   "error.notOwner": "Seul {{user}} peut utiliser ces boutons.",
   "error.invalid": "Cette action n'est plus valide. Relance la commande /chess.",
   "error.platformRequired": "Précise la plateforme (Lichess ou Chess.com) lorsque tu indiques un pseudo.",
-  "error.noLinkedAccount": "Aucun compte d'échecs lié. Utilise `/chess compte` pour lier le tien, ou indique `plateforme` + `pseudo`.",
+  "error.noLinkedAccount": "Aucun compte d'échecs lié. Utilise `/chess account` pour lier le tien, ou indique `platform` + `username`.",
   "error.memberNoLinkedAccount": "{{user}} n'a pas de compte d'échecs lié pour cette plateforme.",
 
   "account.title": "Comptes d'échecs",
