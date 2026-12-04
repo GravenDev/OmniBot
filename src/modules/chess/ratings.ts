@@ -33,16 +33,14 @@ export const RATING_ORDER: Classification[] = [
 ];
 
 /**
- * The account a request asked about in `game`: the one linked on the game's
- * site when the list merges several sites, else the single requested one.
+ * The account a request asked about in `game`: the one it named, or linked,
+ * on the game's site.
  */
 export function requestedPlayerOf(
-  owner: Pick<ChessSession, "requestedPlayer" | "requestedPlayers">,
+  owner: Pick<ChessSession, "requestedPlayers">,
   game: GameSummary
 ): string | undefined {
-  return (
-    owner.requestedPlayers?.[game.source as ChessSite] ?? owner.requestedPlayer
-  );
+  return owner.requestedPlayers?.[game.source as ChessSite];
 }
 
 /**

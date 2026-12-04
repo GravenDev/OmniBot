@@ -232,7 +232,7 @@ describe("/chess games", () => {
       "white",
       [game],
       {
-        requestedPlayer: "RedsTom",
+        requestedPlayers: { lichess: "RedsTom" },
       }
     );
     expect(deferReply).toHaveBeenCalledWith({ flags: MessageFlags.Ephemeral });
@@ -299,7 +299,6 @@ describe("/chess games", () => {
       "white",
       [{ id: "g1", source: "lichess" }],
       {
-        requestedPlayer: undefined,
         requestedPlayers: { lichess: "Hero", chesscom: "Hero" },
         unavailableSites: ["chesscom"],
       }

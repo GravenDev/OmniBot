@@ -289,20 +289,15 @@ async function handleGames(
 
     games.sort(compareGames);
     const listedGames = games.slice(0, MAX_LISTED_GAMES);
-    const requestedPlayer =
-      resolved.targets.length === 1 ? resolved.targets[0]!.username : undefined;
     const session = store.create(
       interaction.user.id,
       "view",
       "white",
       listedGames,
       {
-        requestedPlayer,
-        ...(resolved.targets.length > 1 && {
-          requestedPlayers: Object.fromEntries(
-            resolved.targets.map((target) => [target.platform, target.username])
-          ),
-        }),
+        requestedPlayers: Object.fromEntries(
+          resolved.targets.map((target) => [target.platform, target.username])
+        ),
         ...(unavailableSites.length > 0 && { unavailableSites }),
       }
     );

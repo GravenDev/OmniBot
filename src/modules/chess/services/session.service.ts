@@ -16,9 +16,8 @@ const SESSION_TTL_MS = 60 * 60 * 1000;
 const MAX_SESSIONS_PER_MEMBER = 20;
 const MAX_SESSIONS = 2_000;
 
-/** A list keeps the account it was fetched for; a board, its parsed game. */
+/** A list keeps the accounts it was fetched for; a board, its parsed game. */
 export interface SessionContent {
-  requestedPlayer?: string | undefined;
   requestedPlayers?: Partial<Record<ChessSite, string>>;
   unavailableSites?: ChessSite[];
   parsed?: ParsedGame;
@@ -34,7 +33,6 @@ class SessionService implements Service {
     side: ChessSide,
     games: GameSummary[],
     {
-      requestedPlayer,
       requestedPlayers,
       unavailableSites,
       parsed,
@@ -54,7 +52,6 @@ class SessionService implements Service {
       revision: 0,
       expiresAt: Date.now() + SESSION_TTL_MS,
     };
-    if (requestedPlayer) session.requestedPlayer = requestedPlayer;
     if (requestedPlayers) session.requestedPlayers = requestedPlayers;
     if (unavailableSites) session.unavailableSites = unavailableSites;
     if (parsed) session.parsed = parsed;
