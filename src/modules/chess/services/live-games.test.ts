@@ -94,7 +94,7 @@ describe("live sources", () => {
 
     const snapshot = await chesscom.currentGame("Alice");
     expect(json).toHaveBeenCalledWith(
-      "https://api.chess.com/pub/player/Alice/games",
+      "https://api.chess.com/pub/player/alice/games",
       { fresh: true }
     );
     expect(snapshot).toMatchObject({
