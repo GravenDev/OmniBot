@@ -589,13 +589,21 @@ describe("chess message views", () => {
     expect(json).toContain("chess-action:session-id:range");
   });
 
-  it("renders accountMessage for linked and unlinked platforms", () => {
-    const mixed = JSON.stringify(accountMessage({ lichess: "Alice" }, t));
+  it("renders accountMessage for linked, linkable, and unavailable platforms", () => {
+    const mixed = JSON.stringify(
+      accountMessage({ lichess: "Alice" }, t, {
+        lichess: null,
+        chesscom: "https://oauth.chess.com/authorize",
+      })
+    );
     expect(mixed).toContain("chess-account:unlink:lichess");
-    expect(mixed).toContain("chess-account:link:chesscom");
+    expect(mixed).toContain("https://oauth.chess.com/authorize");
+    expect(mixed).toContain("chess-account:refresh");
 
-    const empty = JSON.stringify(accountMessage({}, t));
-    expect(empty).toContain("chess-account:link:lichess");
-    expect(empty).toContain("chess-account:link:chesscom");
+    const unavailable = JSON.stringify(
+      accountMessage({}, t, { lichess: null, chesscom: null })
+    );
+    expect(unavailable).toContain("chess-account:disabled:lichess");
+    expect(unavailable).not.toContain("chess-account:refresh");
   });
 });

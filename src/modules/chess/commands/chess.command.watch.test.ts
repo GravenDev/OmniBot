@@ -18,6 +18,7 @@ const fetchGameFromUrl = vi.hoisted(() => vi.fn());
 const gameFromUrl = vi.hoisted(() => vi.fn());
 const liveMessage = vi.hoisted(() => vi.fn());
 const getForUser = vi.hoisted(() => vi.fn(async () => ({})));
+const createAuthorizationUrl = vi.hoisted(() => vi.fn(() => null));
 
 const replyEphemeral = vi.hoisted(() => vi.fn());
 const release = vi.hoisted(() => vi.fn());
@@ -48,6 +49,9 @@ vi.mock("#modules/chess/services/live-store.service.js", () => ({
 }));
 vi.mock("#modules/chess/services/account.service.js", () => ({
   default: { getForUser },
+}));
+vi.mock("#modules/chess/services/oauth.service.js", () => ({
+  default: { createAuthorizationUrl },
 }));
 vi.mock("#modules/chess/live/views.js", () => ({
   liveMessage,

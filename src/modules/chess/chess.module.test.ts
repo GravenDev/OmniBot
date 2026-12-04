@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   removeMember: vi.fn(async () => ["a"]),
   removeGuild: vi.fn(async () => ["a", "b"]),
   removeUser: vi.fn(async () => undefined),
+  registerRoutes: vi.fn(),
   registerHandlers: vi.fn(() => ({})),
   tasks: vi.fn(() => [{ id: "sweep" }, { id: "resume" }]),
 }));
@@ -21,9 +22,6 @@ vi.mock("#modules/chess/services/rating-emojis.service.js", () => ({
 }));
 vi.mock("#modules/chess/interactions/account.button.js", () => ({
   default: mocks.registerHandlers("account"),
-}));
-vi.mock("#modules/chess/interactions/account.modal.js", () => ({
-  default: mocks.registerHandlers("account-modal"),
 }));
 vi.mock("#modules/chess/interactions/action.button.js", () => ({
   default: mocks.registerHandlers("action"),
@@ -42,6 +40,9 @@ vi.mock("#modules/chess/interactions/open.button.js", () => ({
 }));
 vi.mock("#modules/chess/services/account.service.js", () => ({
   default: { removeUser: mocks.removeUser },
+}));
+vi.mock("#modules/chess/services/oauth.service.js", () => ({
+  default: { registerRoutes: mocks.registerRoutes },
 }));
 vi.mock("#modules/chess/services/autoplay.service.js", () => ({
   default: { stopGuild: mocks.stopGuild },
@@ -105,7 +106,8 @@ describe("chess module", () => {
 
     expect(mocks.ensureRatingEmojis).toHaveBeenCalledWith(client);
     expect(mocks.attach).toHaveBeenCalledWith(client, chessModule);
-    expect(mocks.register).toHaveBeenCalledTimes(18);
+    expect(mocks.registerRoutes).toHaveBeenCalledTimes(1);
+    expect(mocks.register).toHaveBeenCalledTimes(17);
     // Sweeping in-memory sessions and resuming watches are not purges of
     // stored data: they run only where the module loaded.
     expect(mocks.register).toHaveBeenCalledWith({ id: "resume" });
@@ -134,6 +136,6 @@ describe("chess module", () => {
     await expect(
       chessModule.onLoad?.({} as never, registry)
     ).resolves.toBeUndefined();
-    expect(mocks.register).toHaveBeenCalledTimes(18);
+    expect(mocks.register).toHaveBeenCalledTimes(17);
   });
 });

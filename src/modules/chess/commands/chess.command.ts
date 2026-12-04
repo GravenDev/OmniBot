@@ -16,6 +16,7 @@ import type { ConfigProvider } from "#lib/module/config.js";
 import { loggerMaker } from "#lib/runtime/logger.js";
 import type { TFunction } from "#lib/text/i18n.js";
 import { parseGame } from "#modules/chess/games/pgn.js";
+import { authUrlsFor } from "#modules/chess/interactions/account.button.js";
 import { openBoard } from "#modules/chess/interactions/common.js";
 import type { LiveSnapshot } from "#modules/chess/live/types.js";
 import accountStore from "#modules/chess/services/account.service.js";
@@ -436,7 +437,8 @@ async function handleAccount(
   config: ConfigProvider<{}>
 ): Promise<void> {
   const accounts = await accountStore.getForUser(interaction.user.id);
-  await interaction.reply(accountMessage(accounts, config.t));
+  const urls = authUrlsFor(interaction.user.id, accounts, config.locale);
+  await interaction.reply(accountMessage(accounts, config.t, urls));
 }
 
 export default declareCommand<{}>({

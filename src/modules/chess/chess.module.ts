@@ -2,7 +2,6 @@ import { GatewayIntentBits } from "discord.js";
 import { defineModule } from "#lib/module/module.js";
 import chessCommand from "#modules/chess/commands/chess.command.js";
 import accountButton from "#modules/chess/interactions/account.button.js";
-import accountModal from "#modules/chess/interactions/account.modal.js";
 import actionButton from "#modules/chess/interactions/action.button.js";
 import autoplayButton from "#modules/chess/interactions/autoplay.button.js";
 import jumpModal from "#modules/chess/interactions/jump.modal.js";
@@ -19,6 +18,7 @@ import channelDeleteListener from "#modules/chess/listeners/channel-delete.liste
 import accountStore from "#modules/chess/services/account.service.js";
 import autoplay from "#modules/chess/services/autoplay.service.js";
 import liveStore from "#modules/chess/services/live-store.service.js";
+import oauthService from "#modules/chess/services/oauth.service.js";
 import ratingEmojis from "#modules/chess/services/rating-emojis.service.js";
 import watcher from "#modules/chess/services/watcher.service.js";
 import { chessTasks } from "./tasks.js";
@@ -38,12 +38,12 @@ const chessModule = defineModule({
     // hourly task loads them.
     await ratingEmojis.ensure(client);
     watcher.attach(client, chessModule);
+    oauthService.registerRoutes();
 
     registry.register(chessCommand);
     registry.register(pgnModal);
     registry.register(jumpModal);
     registry.register(rangeModal);
-    registry.register(accountModal);
     registry.register(listButton);
     registry.register(pickButton);
     registry.register(navButton);

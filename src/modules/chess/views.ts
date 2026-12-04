@@ -759,10 +759,11 @@ const PLATFORMS: { id: ChessPlatform; label: string }[] = [
   { id: "chesscom", label: "Chess.com" },
 ];
 
-/** Ephemeral container showing linked Lichess / Chess.com accounts. */
+/** Ephemeral container showing linked Lichess / Chess.com accounts with OAuth actions. */
 export function accountMessage(
   accounts: LinkedAccounts,
-  t: TFunction
+  t: TFunction,
+  authUrls: Record<ChessPlatform, string | null>
 ): ChessMessage {
   const container = new ContainerBuilder()
     .setAccentColor(ACCENT)
@@ -770,20 +771,34 @@ export function accountMessage(
       text.setContent(`## ${t("account.title")}\n-# ${t("account.subtitle")}`)
     );
 
+  let hasPendingLink = false;
   PLATFORMS.forEach(({ id, label }) => {
     const linked = accounts[id];
-    const statusLine = linked
-      ? t("account.linked", { username: playerLabel(linked) })
-      : t("account.notLinked");
-    const button = linked
-      ? new ButtonBuilder()
-          .setCustomId(`chess-account:unlink:${id}`)
-          .setLabel(t("account.unlink"))
-          .setStyle(ButtonStyle.Danger)
-      : new ButtonBuilder()
-          .setCustomId(`chess-account:link:${id}`)
-          .setLabel(t("account.link"))
-          .setStyle(ButtonStyle.Primary);
+    const authUrl = linked ? null : authUrls[id];
+    if (authUrl) hasPendingLink = true;
+
+    let statusLine: string;
+    let button: ButtonBuilder;
+    if (linked) {
+      statusLine = t("account.linked", { username: playerLabel(linked) });
+      button = new ButtonBuilder()
+        .setCustomId(`chess-account:unlink:${id}`)
+        .setLabel(t("account.unlink"))
+        .setStyle(ButtonStyle.Danger);
+    } else if (authUrl) {
+      statusLine = t("account.notLinked");
+      button = new ButtonBuilder()
+        .setLabel(t("account.link"))
+        .setStyle(ButtonStyle.Link)
+        .setURL(authUrl);
+    } else {
+      statusLine = t("account.unavailable");
+      button = new ButtonBuilder()
+        .setCustomId(`chess-account:disabled:${id}`)
+        .setLabel(t("account.unavailableButton"))
+        .setStyle(ButtonStyle.Secondary)
+        .setDisabled(true);
+    }
 
     container
       .addSeparatorComponents((separator) => separator.setDivider(true))
@@ -795,6 +810,17 @@ export function accountMessage(
           .setButtonAccessory(button)
       );
   });
+
+  if (hasPendingLink) {
+    container.addActionRowComponents(
+      new ActionRowBuilder<ButtonBuilder>().addComponents(
+        new ButtonBuilder()
+          .setCustomId("chess-account:refresh")
+          .setLabel(`${ACTION_EMOJIS.otherSide} ${t("account.refresh")}`)
+          .setStyle(ButtonStyle.Secondary)
+      )
+    );
+  }
 
   return {
     components: [container],

@@ -309,7 +309,7 @@ Ouvre une seule partie, à partir de son lien Lichess ou Chess.com (`url`), ou d
 
 ### `/chess account`
 
-Affiche un panneau éphémère permettant de renseigner ou délier ses pseudos Lichess et Chess.com (via une fenêtre de saisie). Seul le pseudo enregistré est conservé sur l'ensemble des serveurs jusqu'à déliaison ou suppression via `/privacy delete`.
+Affiche un panneau éphémère permettant de lier ou délier ses comptes Lichess et Chess.com par OAuth2 (PKCE) lorsque `PUBLIC_URL` est configuré sur l'instance. Seul le pseudo vérifié est conservé (les jetons d'accès OAuth ne sont pas stockés et le jeton Lichess est révoqué aussitôt).
 
 ### Échiquier, analyse, rapport et animation
 
