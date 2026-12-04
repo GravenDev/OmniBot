@@ -66,6 +66,7 @@
   "live.finished": "Game over",
   "live.started": "Following the game in progress…",
   "live.site": "View on site",
+  "live.openViewer": "Open in viewer",
   "live.noGame": "No game in progress for this player.",
   "live.result.white": "White wins",
   "live.result.black": "Black wins",
