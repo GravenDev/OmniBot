@@ -23,3 +23,16 @@ model ChessLiveGame {
 
   @@unique([guildId, channelId, messageId])
 }
+
+model ChessAccount {
+  id         String   @id @default(cuid())
+  userId     String
+  /// "lichess" or "chesscom"
+  platform   String
+  username   String
+  isVerified Boolean  @default(false) @map("is_verified")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([userId, platform])
+}

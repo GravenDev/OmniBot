@@ -8,6 +8,7 @@ import type { ChessSession, GameAnalysis, GameSummary } from "./types.js";
 import {
   EPHEMERAL_FLAGS,
   PUBLIC_FLAGS,
+  accountMessage,
   chessView,
   listMessage,
   movePly,
@@ -555,5 +556,15 @@ describe("chess message views", () => {
     expect(white).not.toContain("-42");
     expect(black).toContain('\\"value\\":100}');
     expect(black).not.toContain("173");
+  });
+
+  it("renders accountMessage for linked and unlinked platforms", () => {
+    const mixed = JSON.stringify(accountMessage({ lichess: "Alice" }, t));
+    expect(mixed).toContain("chess-account:unlink:lichess");
+    expect(mixed).toContain("chess-account:link:chesscom");
+
+    const empty = JSON.stringify(accountMessage({}, t));
+    expect(empty).toContain("chess-account:link:lichess");
+    expect(empty).toContain("chess-account:link:chesscom");
   });
 });

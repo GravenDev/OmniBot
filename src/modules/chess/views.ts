@@ -16,11 +16,13 @@ import type { TFunction } from "#lib/text/i18n.js";
 import { truncate } from "#lib/text/markdown.js";
 import { renderBoard } from "#modules/chess/rendering/board.js";
 import { ACCENT, ERROR_COLOR } from "#modules/chess/rendering/theme.js";
+import type { LinkedAccounts } from "#modules/chess/services/account.service.js";
 import type { RatingEmojis } from "#modules/chess/services/rating-emojis.service.js";
 import { isLiveSource, SITE_NAMES } from "#modules/chess/sites/sources.js";
 import { OUTCOME_EMOJI, playerSide } from "./ratings.js";
 import { formatTimeControl, speedOf } from "./speed.js";
 import type {
+  ChessPlatform,
   ChessSession,
   ChessSide,
   ChessView,
@@ -192,6 +194,11 @@ function resultFor(game: GameSummary, requestedPlayer?: string): string {
   return game.result === playedAs ? OUTCOME_EMOJI.win : OUTCOME_EMOJI.loss;
 }
 
+function sourcesLabel(games: readonly GameSummary[]): string {
+  const unique = new Set(games.map((game) => sourceLabel(game.source)));
+  return unique.size > 0 ? Array.from(unique).join(" · ") : "PGN";
+}
+
 export function listMessage(
   session: ChessSession,
   t: TFunction,
@@ -209,7 +216,7 @@ export function listMessage(
         [
           `## ${t("list.title")}`,
           t("list.subtitle", {
-            source: sourceLabel(session.games[0]?.source ?? "pgn"),
+            source: sourcesLabel(session.games),
             count: String(session.games.length),
           }),
         ].join("\n")
@@ -620,4 +627,53 @@ export function errorMessage(
   options?: Record<string, unknown>
 ): ChessMessage {
   return textMessage(t(key, options), ERROR_COLOR);
+}
+
+const PLATFORMS: { id: ChessPlatform; label: string }[] = [
+  { id: "lichess", label: "Lichess" },
+  { id: "chesscom", label: "Chess.com" },
+];
+
+/** Ephemeral container showing linked Lichess / Chess.com accounts. */
+export function accountMessage(
+  accounts: LinkedAccounts,
+  t: TFunction
+): ChessMessage {
+  const container = new ContainerBuilder()
+    .setAccentColor(ACCENT)
+    .addTextDisplayComponents((text) =>
+      text.setContent(`## ${t("account.title")}\n-# ${t("account.subtitle")}`)
+    );
+
+  PLATFORMS.forEach(({ id, label }) => {
+    const linked = accounts[id];
+    const statusLine = linked
+      ? t("account.linked", { username: playerLabel(linked) })
+      : t("account.notLinked");
+    const button = linked
+      ? new ButtonBuilder()
+          .setCustomId(`chess-account:unlink:${id}`)
+          .setLabel(t("account.unlink"))
+          .setStyle(ButtonStyle.Danger)
+      : new ButtonBuilder()
+          .setCustomId(`chess-account:link:${id}`)
+          .setLabel(t("account.link"))
+          .setStyle(ButtonStyle.Primary);
+
+    container
+      .addSeparatorComponents((separator) => separator.setDivider(true))
+      .addSectionComponents((section) =>
+        section
+          .addTextDisplayComponents((text) =>
+            text.setContent(`**${label}**\n-# ${statusLine}`)
+          )
+          .setButtonAccessory(button)
+      );
+  });
+
+  return {
+    components: [container],
+    flags: EPHEMERAL_FLAGS,
+    allowedMentions: NO_MENTIONS,
+  };
 }
