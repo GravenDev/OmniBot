@@ -30,13 +30,12 @@ class ChessAccountService implements Service {
   async link(
     userId: string,
     platform: ChessPlatform,
-    username: string,
-    isVerified = false
+    username: string
   ): Promise<void> {
     await prisma.chessAccount.upsert({
       where: { userId_platform: { userId, platform } },
-      create: { userId, platform, username, isVerified },
-      update: { username, isVerified },
+      create: { userId, platform, username },
+      update: { username },
     });
   }
 

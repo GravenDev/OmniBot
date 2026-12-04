@@ -46,25 +46,8 @@ describe("ChessAccountService", () => {
     await accountStore.link("u1", "lichess", "Alice2");
     expect(mocks.upsert).toHaveBeenCalledWith({
       where: { userId_platform: { userId: "u1", platform: "lichess" } },
-      create: {
-        userId: "u1",
-        platform: "lichess",
-        username: "Alice2",
-        isVerified: false,
-      },
-      update: { username: "Alice2", isVerified: false },
-    });
-
-    await accountStore.link("u1", "lichess", "Alice2", true);
-    expect(mocks.upsert).toHaveBeenLastCalledWith({
-      where: { userId_platform: { userId: "u1", platform: "lichess" } },
-      create: {
-        userId: "u1",
-        platform: "lichess",
-        username: "Alice2",
-        isVerified: true,
-      },
-      update: { username: "Alice2", isVerified: true },
+      create: { userId: "u1", platform: "lichess", username: "Alice2" },
+      update: { username: "Alice2" },
     });
 
     mocks.deleteMany.mockResolvedValueOnce({ count: 1 });

@@ -30,7 +30,7 @@ export default declareInteractionHandler<ModalSubmitInteraction>({
       return;
     }
 
-    await accountStore.link(interaction.user.id, platform, username, false);
+    await accountStore.link(interaction.user.id, platform, username);
     const accounts = await accountStore.getForUser(interaction.user.id);
     const panel = accountMessage(accounts, config.t);
     if (interaction.isFromMessage()) {
