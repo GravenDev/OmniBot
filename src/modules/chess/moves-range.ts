@@ -105,36 +105,66 @@ export function parsePlyRange(
 
   const parts = trimmed.split(/(?:[-–—]|\.\.)/);
   if (parts.length > 2) return null;
+  const bounds =
+    parts.length === 1
+      ? singleMoveBounds(parts[0]!, totalPlies, start, locale)
+      : rangeBounds(parts[0]!, parts[1]!, totalPlies, start, locale);
+  return bounds && isWithinGame(bounds, totalPlies) ? bounds : null;
+}
 
-  let from: number | null;
-  let to: number | null;
-  if (parts.length === 1) {
-    const token = parseToken(parts[0]!, locale);
-    if (!token) return null;
-    from = tokenToPly(token, false, totalPlies, start);
-    to = tokenToPly(token, true, totalPlies, start);
-  } else {
-    const startRaw = parts[0]!.trim();
-    const endRaw = parts[1]!.trim();
-    if (!startRaw && !endRaw) return null;
-    const startToken = startRaw ? parseToken(startRaw, locale) : null;
-    const endToken = endRaw ? parseToken(endRaw, locale) : null;
-    if ((startRaw && !startToken) || (endRaw && !endToken)) return null;
-    from = startToken ? tokenToPly(startToken, false, totalPlies, start) : 1;
-    to = endToken ? tokenToPly(endToken, true, totalPlies, start) : totalPlies;
-  }
+interface Bounds {
+  from: number | null;
+  to: number | null;
+}
 
-  if (
-    from === null ||
-    to === null ||
-    from < 1 ||
-    from > totalPlies ||
-    to < from ||
-    to > totalPlies
-  ) {
-    return null;
-  }
-  return { from, to };
+/** One move: both its half-moves, or the one its colour names. */
+function singleMoveBounds(
+  raw: string,
+  totalPlies: number,
+  start?: MoveOrigin,
+  locale?: string
+): Bounds | null {
+  const token = parseToken(raw, locale);
+  if (!token) return null;
+  return {
+    from: tokenToPly(token, false, totalPlies, start),
+    to: tokenToPly(token, true, totalPlies, start),
+  };
+}
+
+/** `from-to`, either side left empty for the game's start or end, not both. */
+function rangeBounds(
+  fromRaw: string,
+  toRaw: string,
+  totalPlies: number,
+  start?: MoveOrigin,
+  locale?: string
+): Bounds | null {
+  if (!fromRaw.trim() && !toRaw.trim()) return null;
+  return {
+    from: boundPly(fromRaw, false, totalPlies, start, locale),
+    to: boundPly(toRaw, true, totalPlies, start, locale),
+  };
+}
+
+/** One side of a range: the game's first or last ply when empty, null when unreadable. */
+function boundPly(
+  raw: string,
+  isEnd: boolean,
+  totalPlies: number,
+  start?: MoveOrigin,
+  locale?: string
+): number | null {
+  if (!raw.trim()) return isEnd ? totalPlies : 1;
+  const token = parseToken(raw, locale);
+  return token ? tokenToPly(token, isEnd, totalPlies, start) : null;
+}
+
+function isWithinGame(bounds: Bounds, totalPlies: number): bounds is PlyRange {
+  const { from, to } = bounds;
+  return (
+    from !== null && to !== null && from >= 1 && from <= to && to <= totalPlies
+  );
 }
 
 /** Formats a 1-based ply as `<move>w`/`<move>b` (or `<move>b`/`<move>n` in French). */

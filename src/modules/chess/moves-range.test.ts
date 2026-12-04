@@ -70,6 +70,15 @@ describe("parsePlyRange", () => {
     expect(parsePlyRange("0-5", 40)).toBeNull();
     expect(parsePlyRange("foo-bar", 40)).toBeNull();
   });
+
+  it("rejects a range with no bound, an unreadable bound or more than two", () => {
+    expect(parsePlyRange("-", 40)).toBeNull();
+    expect(parsePlyRange("foo-", 40)).toBeNull();
+    expect(parsePlyRange("-bar", 40)).toBeNull();
+    expect(parsePlyRange("foo", 40)).toBeNull();
+    expect(parsePlyRange("1-2-3", 40)).toBeNull();
+    expect(parsePlyRange("1w", 0)).toBeNull();
+  });
 });
 
 describe("formatPly & formatPlyRange", () => {
