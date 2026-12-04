@@ -5,6 +5,7 @@ import type { Evaluation } from "wintrchess/engine";
 import type { Speed } from "./speed.js";
 
 export type ChessSource = "lichess" | "chesscom" | "url" | "pgn";
+export type ChessPlatform = "lichess" | "chesscom";
 export type ChessMode = "view" | "report" | "analyse";
 export type ChessView = "board" | "analyse" | "report";
 export type ChessSide = "white" | "black";
