@@ -26,9 +26,8 @@ async function renderRangeAnimation(
     await acknowledgeModal(interaction);
     // Stops the autoplay, then reads the revision: a move landing meanwhile
     // is drawn before it, and must not void the animation.
-    const startRevision = await autoplay.exclusive(
-      session.id,
-      async () => session.revision
+    const startRevision = await autoplay.exclusive(session.id, () =>
+      Promise.resolve(session.revision)
     );
     try {
       const message = await views.chessView({ ...session, ...patch }, t);

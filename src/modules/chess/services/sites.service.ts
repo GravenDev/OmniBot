@@ -7,8 +7,7 @@ import type {
   ParsedGameUrl,
 } from "#modules/chess/sites/types.js";
 import { gameUrl } from "#modules/chess/sites/url.js";
-import type { ChessSite } from "#modules/chess/types.js";
-import type { GameSummary } from "#modules/chess/types.js";
+import type { ChessSite, GameSummary } from "#modules/chess/types.js";
 import chesscom from "./chesscom.service.js";
 import lichess from "./lichess.service.js";
 
