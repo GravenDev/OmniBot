@@ -35,6 +35,8 @@ import {
   accountMessage,
   editable,
   errorMessage,
+  unavailableNotice,
+  withNotice,
   listMessage,
 } from "#modules/chess/views.js";
 
@@ -260,20 +262,27 @@ async function handleGames(
       )
     );
     const games: GameSummary[] = [];
+    const unavailableSources: ChessPlatform[] = [];
     let firstError: unknown;
-    for (const result of results) {
+    results.forEach((result, index) => {
       if (result.status === "fulfilled") {
         games.push(...result.value);
-      } else if (firstError === undefined) {
-        firstError = result.reason;
+        return;
       }
-    }
-    if (games.length === 0 && firstError !== undefined) {
+      unavailableSources.push(resolved.targets[index]!.platform);
+      firstError ??= result.reason;
+    });
+    if (unavailableSources.length === resolved.targets.length) {
       throw firstError;
     }
     if (games.length === 0) {
+      const empty = errorMessage(config.t, "error.noGames");
       await interaction.editReply(
-        editable(errorMessage(config.t, "error.noGames"))
+        editable(
+          unavailableSources.length > 0
+            ? withNotice(empty, unavailableNotice(unavailableSources, config.t))
+            : empty
+        )
       );
       return;
     }
@@ -289,6 +298,7 @@ async function handleGames(
       listedGames,
       {
         requestedPlayer,
+        ...(unavailableSources.length > 0 && { unavailableSources }),
       }
     );
     await interaction.editReply(

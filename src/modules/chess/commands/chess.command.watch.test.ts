@@ -252,6 +252,55 @@ describe("/chess games", () => {
 
     expect(listGames).toHaveBeenCalledWith("LinkedHero");
   });
+
+  it("names the site that failed when the other one has no game", async () => {
+    getForUser.mockResolvedValueOnce({ lichess: "Hero", chesscom: "Hero" });
+    listGames
+      .mockResolvedValueOnce([])
+      .mockRejectedValueOnce(new Error("chess.com down"));
+
+    await chessCommand.execute(
+      interaction("games", {}) as never,
+      config as never
+    );
+
+    const answer = JSON.stringify(editReply.mock.calls[0]?.[0]);
+    expect(answer).toContain("error.noGames");
+    expect(answer).toContain("list.unavailable");
+    expect(createSession).not.toHaveBeenCalled();
+  });
+
+  it("names the site that failed when the other one still lists games", async () => {
+    getForUser.mockResolvedValueOnce({ lichess: "Hero", chesscom: "Hero" });
+    listGames
+      .mockResolvedValueOnce([{ id: "g1", source: "lichess" } as never])
+      .mockRejectedValueOnce(new Error("chess.com down"));
+    createSession.mockReturnValue({
+      id: "list-id",
+      ownerId: "owner",
+      mode: "view",
+      view: "board",
+      side: "white",
+      games: [],
+      page: 1,
+      ply: 0,
+      flipped: false,
+      expiresAt: Date.now() + 60_000,
+    });
+
+    await chessCommand.execute(
+      interaction("games", {}) as never,
+      config as never
+    );
+
+    expect(createSession).toHaveBeenCalledWith(
+      "owner",
+      "view",
+      "white",
+      [{ id: "g1", source: "lichess" }],
+      { requestedPlayer: undefined, unavailableSources: ["chesscom"] }
+    );
+  });
 });
 
 describe("/chess game & /chess account", () => {

@@ -32,6 +32,7 @@
 
   "list.title": "Dernières parties",
   "list.subtitle": "{{source}} · {{count}} parties · 30 derniers jours",
+  "list.unavailable": "Impossible de lire les parties sur {{sources}} pour l'instant.",
   "list.view": "Voir",
   "list.watch": "Regarder",
   "list.ongoing": "En cours",

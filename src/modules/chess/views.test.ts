@@ -96,6 +96,18 @@ describe("chess message views", () => {
     expect(json).toContain('"type":14,"divider":true');
   });
 
+  it("says which site could not be reached when the list comes from the other", () => {
+    const json = JSON.stringify(
+      listMessage(
+        session({ games: [game], unavailableSources: ["chesscom"] }),
+        t,
+        "fr"
+      )
+    );
+    expect(json).toContain("list.unavailable");
+    expect(json).toContain("Chess.com");
+  });
+
   it("offers a green watch button for a game still in progress", () => {
     const message = listMessage(
       session({
