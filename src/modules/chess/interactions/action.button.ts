@@ -1,7 +1,16 @@
-import type { ButtonInteraction } from "discord.js";
+import {
+  LabelBuilder,
+  MessageFlags,
+  ModalBuilder,
+  TextInputBuilder,
+  TextInputStyle,
+  type ButtonInteraction,
+} from "discord.js";
 import { replyEphemeral } from "#lib/discord/reply.js";
 import { declareInteractionHandler } from "#lib/module/interaction.js";
 import { loggerMaker } from "#lib/runtime/logger.js";
+import type { TFunction } from "#lib/text/i18n.js";
+import { formatPly, formatPlyRange } from "#modules/chess/moves-range.js";
 import analyses, {
   analysisErrorKey,
 } from "#modules/chess/services/analyses.service.js";
@@ -9,11 +18,182 @@ import autoplay from "#modules/chess/services/autoplay.service.js";
 import store from "#modules/chess/services/session.service.js";
 import views from "#modules/chess/services/views.service.js";
 import type { ChessSession, ChessView } from "#modules/chess/types.js";
-import { type ChessMessage, withNotice } from "#modules/chess/views.js";
-import { ownedSession } from "./common.js";
-import { queuedButtonEdit } from "./response.js";
+import {
+  type BusyAction,
+  type ChessMessage,
+  withNotice,
+} from "#modules/chess/views.js";
+import { applyPatch, ownedSession } from "./common.js";
+import { beginButtonEdit, queuedButtonEdit } from "./response.js";
 
 const logger = loggerMaker("chess");
+
+/** Prevents concurrent WebP encodes on the same session. */
+export const animatingSessions = new Set<string>();
+
+export const JUMP_MODAL_ID = "chess-jump";
+export const JUMP_FIELD_ID = "move";
+export const RANGE_MODAL_ID = "chess-range";
+export const RANGE_FIELD_ID = "range";
+
+function jumpModal(
+  session: ChessSession,
+  t: TFunction,
+  locale?: string
+): ModalBuilder {
+  const input = new TextInputBuilder()
+    .setCustomId(JUMP_FIELD_ID)
+    .setStyle(TextInputStyle.Short)
+    .setPlaceholder(t("viewer.jumpPlaceholder"))
+    .setMaxLength(16)
+    .setRequired(true);
+  if (session.ply > 0) {
+    input.setValue(
+      formatPly(session.ply, session.parsed?.positions[0], locale)
+    );
+  }
+  return new ModalBuilder()
+    .setCustomId(`${JUMP_MODAL_ID}:${session.id}`)
+    .setTitle(t("viewer.jumpTitle"))
+    .addLabelComponents(
+      new LabelBuilder({ label: t("viewer.jumpLabel") }).setTextInputComponent(
+        input
+      )
+    );
+}
+
+function rangeModal(
+  session: ChessSession,
+  t: TFunction,
+  locale?: string
+): ModalBuilder {
+  const input = new TextInputBuilder()
+    .setCustomId(RANGE_FIELD_ID)
+    .setStyle(TextInputStyle.Short)
+    .setPlaceholder(t("viewer.rangePlaceholder"))
+    .setMaxLength(32)
+    .setRequired(false);
+  const formatted = formatPlyRange(
+    session.range,
+    session.parsed?.steps.length ?? 0,
+    session.parsed?.positions[0],
+    locale
+  );
+  if (formatted) input.setValue(formatted);
+  return new ModalBuilder()
+    .setCustomId(`${RANGE_MODAL_ID}:${session.id}`)
+    .setTitle(t("viewer.rangeTitle"))
+    .addLabelComponents(
+      new LabelBuilder({ label: t("viewer.rangeLabel") }).setTextInputComponent(
+        input
+      )
+    );
+}
+
+const VALID_ACTIONS = new Set([
+  "analyse",
+  "report",
+  "board",
+  "opponent",
+  "animate",
+  "jump",
+  "range",
+]);
+
+async function handleAnimate(
+  interaction: ButtonInteraction,
+  session: ChessSession,
+  t: TFunction
+): Promise<void> {
+  if (animatingSessions.has(session.id)) {
+    await interaction.deferUpdate();
+    return;
+  }
+  if (session.animated) {
+    const drawn = await queuedButtonEdit(interaction, session.id, async () => {
+      const live = store.get(session.id);
+      if (!live) return null;
+      return views.chessView(applyPatch(live, { animated: false }), t);
+    });
+    if (!drawn) await replyEphemeral(interaction, t("error.expired"));
+    return;
+  }
+  animatingSessions.add(session.id);
+  const startRevision = session.revision;
+  try {
+    const edit = await beginButtonEdit(interaction);
+    await autoplay.exclusive(session.id, async () => {
+      await edit(await views.chessView(session, t, true, { busy: "animate" }));
+    });
+    try {
+      const animated = await views.chessView({ ...session, animated: true }, t);
+      if (session.revision !== startRevision) return;
+      applyPatch(session, { animated: true });
+      await edit(animated);
+    } catch (error) {
+      logger.error({ err: error }, "Chess animation failed from viewer");
+      if (session.revision === startRevision) {
+        await edit(await views.chessView(session, t));
+      }
+    }
+  } finally {
+    animatingSessions.delete(session.id);
+  }
+}
+
+async function handleAnalysis(
+  interaction: ButtonInteraction,
+  session: ChessSession,
+  action: BusyAction,
+  patch: Partial<ChessSession>,
+  t: TFunction
+): Promise<void> {
+  if (session.pendingAnalysis) {
+    await interaction.deferUpdate();
+    return;
+  }
+
+  const edit = await queuedButtonEdit(interaction, session.id, async () => {
+    const live = store.get(session.id);
+    if (!live) return null;
+    applyPatch(live, { view: "board", animated: false });
+    const current = await views.chessView(live, t, true, { busy: action });
+    return withNotice(current, t("viewer.analysing"));
+  });
+  if (!edit) {
+    await replyEphemeral(interaction, t("error.expired"));
+    return;
+  }
+
+  try {
+    await analyses.run(session);
+  } catch (error) {
+    logger.error({ err: error }, "Chess analysis failed from viewer");
+    await autoplay.exclusive(session.id, async () => {
+      const current = await views.chessView(session, t);
+      await edit(withNotice(current, t(analysisErrorKey(error))));
+    });
+    return;
+  }
+
+  const ephemeral =
+    interaction.message?.flags?.has(MessageFlags.Ephemeral) ?? false;
+  let result: ChessMessage | undefined;
+  try {
+    await autoplay.exclusive(session.id, async () => {
+      applyPatch(session, patch);
+      result = await views.chessView(session, t, ephemeral);
+      await edit(result);
+    });
+  } catch (error) {
+    if (!result) throw error;
+    logger.error(
+      { err: error },
+      "Chess result message update failed from viewer"
+    );
+    await interaction.followUp(result);
+  }
+}
 
 export default declareInteractionHandler<ButtonInteraction>({
   customId: "chess-action",
@@ -21,7 +201,7 @@ export default declareInteractionHandler<ButtonInteraction>({
   check: (interaction): interaction is ButtonInteraction =>
     interaction.isButton(),
   async execute(interaction, [sessionId, action], config) {
-    if (!["analyse", "report", "board", "opponent"].includes(action ?? "")) {
+    if (!VALID_ACTIONS.has(action ?? "")) {
       await replyEphemeral(interaction, config.t("error.invalid"));
       return;
     }
@@ -32,16 +212,33 @@ export default declareInteractionHandler<ButtonInteraction>({
       return;
     }
 
+    if (action === "jump") {
+      await interaction.showModal(jumpModal(session, config.t, config.locale));
+      return;
+    }
+    if (action === "range") {
+      await interaction.showModal(rangeModal(session, config.t, config.locale));
+      return;
+    }
+    if (action === "animate") {
+      await handleAnimate(interaction, session, config.t);
+      return;
+    }
+
     if (action === "opponent" && !session.analysis) {
       await replyEphemeral(interaction, config.t("error.invalid"));
       return;
     }
-    // The opponent's tab is the same report, from the other side. Read in
-    // turn: a press queued before this one may have turned it already.
+
     const patchOf = (live: ChessSession): Partial<ChessSession> =>
       action === "opponent"
-        ? { side: live.side === "white" ? "black" : "white", view: "report" }
-        : { view: action as ChessView };
+        ? {
+            side: live.side === "white" ? "black" : "white",
+            view: "report",
+            animated: false,
+          }
+        : { view: action as ChessView, animated: false };
+
     if (action === "board" || session.analysis) {
       const drawn = await queuedButtonEdit(
         interaction,
@@ -49,63 +246,19 @@ export default declareInteractionHandler<ButtonInteraction>({
         async () => {
           const live = store.get(session.id);
           if (!live) return null;
-          return views.chessView(
-            store.update(live.id, patchOf(live)) ?? live,
-            config.t
-          );
+          return views.chessView(applyPatch(live, patchOf(live)), config.t);
         }
       );
       if (!drawn) await replyEphemeral(interaction, config.t("error.expired"));
       return;
     }
 
-    // Neither analysis tab can render before the engine has run: show the game
-    // with the status container in the meantime, then open the requested tab.
-    const edit = await queuedButtonEdit(interaction, session.id, async () => {
-      const live = store.get(session.id);
-      if (!live) return null;
-      store.update(live.id, { view: "board" });
-      const current = await views.chessView(live, config.t);
-      return withNotice(current, config.t("viewer.analysing"));
-    });
-    if (!edit) {
-      await replyEphemeral(interaction, config.t("error.expired"));
-      return;
-    }
-    const patch = patchOf(session);
-    // The game stays playable meanwhile: whatever the outcome, its redraw
-    // below stops an autoplay started since, after the ply in flight.
-    try {
-      await analyses.run(session);
-    } catch (error) {
-      logger.error({ err: error }, "Chess analysis failed from viewer");
-      await autoplay.exclusive(session.id, async () => {
-        const current = await views.chessView(session, config.t);
-        await edit(withNotice(current, config.t(analysisErrorKey(error))));
-      });
-      return;
-    }
-
-    let result: ChessMessage | undefined;
-    try {
-      await autoplay.exclusive(session.id, async () => {
-        // Evicted during the analysis, the session still answers this click;
-        // its next one says it expired.
-        if (!store.update(session.id, patch)) Object.assign(session, patch);
-        result = await views.chessView(session, config.t);
-        // A refused edit fails the task: the queue then gives the play button
-        // back to any autoplay it stopped.
-        await edit(result);
-      });
-    } catch (error) {
-      if (!result) throw error;
-      // Only a failed edit falls back to a fresh message: the analysis is
-      // valid and must not be lost because Discord refused the edit.
-      logger.error(
-        { err: error },
-        "Chess result message update failed from viewer"
-      );
-      await interaction.followUp(result);
-    }
+    await handleAnalysis(
+      interaction,
+      session,
+      action as BusyAction,
+      patchOf(session),
+      config.t
+    );
   },
 });

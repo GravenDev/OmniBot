@@ -14,20 +14,23 @@ import { NO_MENTIONS } from "#lib/discord/mentions.js";
 import { pageRow } from "#lib/discord/pagination.js";
 import type { TFunction } from "#lib/text/i18n.js";
 import { truncate } from "#lib/text/markdown.js";
+import { renderAnimatedBoard } from "#modules/chess/rendering/animate.js";
 import { renderBoard } from "#modules/chess/rendering/board.js";
 import { ACCENT, ERROR_COLOR } from "#modules/chess/rendering/theme.js";
 import type { LinkedAccounts } from "#modules/chess/services/account.service.js";
 import type { RatingEmojis } from "#modules/chess/services/rating-emojis.service.js";
 import { isLiveSource, SITE_NAMES } from "#modules/chess/sites/sources.js";
+import { formatPlyRange } from "./moves-range.js";
 import { OUTCOME_EMOJI, playerSide } from "./ratings.js";
 import { formatTimeControl, speedOf } from "./speed.js";
-import type {
-  ChessPlatform,
-  ChessSession,
-  ChessSide,
-  ChessView,
-  GameAnalysis,
-  GameSummary,
+import {
+  isAnalysable,
+  type ChessPlatform,
+  type ChessSession,
+  type ChessSide,
+  type ChessView,
+  type GameAnalysis,
+  type GameSummary,
 } from "./types.js";
 
 export const GAMES_PER_PAGE = 5;
@@ -73,12 +76,22 @@ const ACTION_EMOJIS = {
   otherSide: "🔄",
   play: "▶",
   pause: "⏸",
+  animate: "🎬",
+  stopAnimate: "⏹",
+  range: "✂️",
+  jump: "🎯",
+  flip: "⟲",
 } as const;
+
+/** Action button currently processing in the background (disabled + "En cours…"). */
+export type BusyAction = "board" | "analyse" | "report" | "animate";
 
 /** How a board view is drawn beyond what the session stores. */
 export interface BoardOptions {
   /** Autoplay runs: the toggle offers to pause rather than to play. */
   playing?: boolean;
+  /** Action button currently processing in the background. */
+  busy?: BusyAction;
 }
 
 export function flagsFor(ephemeral: boolean): ChessMessageFlags {
@@ -117,7 +130,7 @@ function textMessage(content: string, accent = ACCENT): ChessMessage {
 
 /** Edits keep the original visibility; only the Components V2 flag changes. */
 export function editable(message: ChessMessage): ChessEditMessage {
-  return { ...message, flags: PUBLIC_FLAGS };
+  return { ...message, files: message.files ?? [], flags: PUBLIC_FLAGS };
 }
 
 function sourceLabel(source: GameSummary["source"]): string {
@@ -381,30 +394,88 @@ function autoplayButton(session: ChessSession, t: TFunction, playing: boolean) {
  * disabled, not removed. The board tabs add the autoplay toggle: four buttons
  * at most, under Discord's five.
  */
+/** Board-level tools below navigation in static mode: jump to move & animate. */
+function staticToolsRow(
+  session: ChessSession,
+  t: TFunction,
+  busy?: BusyAction
+) {
+  const hasMoves = (session.parsed?.steps.length ?? 0) > 0;
+  const animating = busy === "animate";
+  return new ActionRowBuilder<ButtonBuilder>().addComponents(
+    new ButtonBuilder()
+      .setCustomId(`chess-action:${session.id}:jump`)
+      .setLabel(`${ACTION_EMOJIS.jump} ${t("viewer.jump")}`)
+      .setStyle(ButtonStyle.Secondary)
+      .setDisabled(!hasMoves),
+    new ButtonBuilder()
+      .setCustomId(`chess-action:${session.id}:animate`)
+      .setLabel(
+        `${ACTION_EMOJIS.animate} ${t(animating ? "viewer.loading" : "viewer.animate")}`
+      )
+      .setStyle(ButtonStyle.Primary)
+      .setDisabled(!hasMoves || animating)
+  );
+}
+
+/** Balanced 3-button control bar when the board is in animated WebP mode. */
+function animatedToolsRow(
+  session: ChessSession,
+  t: TFunction,
+  busy?: BusyAction
+) {
+  const stopping = busy === "animate";
+  return new ActionRowBuilder<ButtonBuilder>().addComponents(
+    new ButtonBuilder()
+      .setCustomId(`chess-action:${session.id}:animate`)
+      .setLabel(
+        `${ACTION_EMOJIS.stopAnimate} ${t(stopping ? "viewer.loading" : "viewer.static")}`
+      )
+      .setStyle(ButtonStyle.Primary)
+      .setDisabled(stopping),
+    new ButtonBuilder()
+      .setCustomId(`chess-action:${session.id}:range`)
+      .setLabel(`${ACTION_EMOJIS.range} ${t("viewer.range")}`)
+      .setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder()
+      .setCustomId(`chess-nav:${session.id}:flip`)
+      .setLabel(`${ACTION_EMOJIS.flip} ${t("viewer.flip")}`)
+      .setStyle(ButtonStyle.Secondary)
+  );
+}
+
 function actionsRow(
   session: ChessSession,
   t: TFunction,
   current: ChessView,
-  { playing = false }: BoardOptions = {}
+  { playing = false, busy }: BoardOptions = {}
 ) {
-  const analysable = (session.parsed?.variant ?? "chess") === "chess";
-  const actions = [
+  const analysable = session.parsed ? isAnalysable(session.parsed) : true;
+  const analysisRunning = busy === "analyse" || busy === "report";
+  const actions: { id: ChessView; emoji: string; label: string }[] = [
     { id: "board", emoji: ACTION_EMOJIS.board, label: t("viewer.game") },
     { id: "analyse", emoji: ACTION_EMOJIS.analyse, label: t("viewer.analyse") },
     { id: "report", emoji: ACTION_EMOJIS.report, label: t("viewer.report") },
   ];
-  const buttons = actions.map((action) =>
-    new ButtonBuilder()
+  const buttons = actions.map((action) => {
+    const loading = busy === action.id;
+    return new ButtonBuilder()
       .setCustomId(`chess-action:${session.id}:${action.id}`)
-      .setLabel(`${action.emoji} ${action.label}`)
+      .setLabel(
+        `${action.emoji} ${loading ? t("viewer.loading") : action.label}`
+      )
       .setStyle(ButtonStyle.Secondary)
       .setDisabled(
         action.id === current ||
-          // Both read the engine's ratings, which a variant cannot have.
-          (action.id !== "board" && !analysable)
-      )
-  );
-  if (current !== "report") buttons.push(autoplayButton(session, t, playing));
+          loading ||
+          // Both read the engine's ratings, which a variant cannot have,
+          // and neither can be clicked concurrently while Stockfish runs.
+          (action.id !== "board" && (!analysable || analysisRunning))
+      );
+  });
+  if (current !== "report" && !session.animated) {
+    buttons.push(autoplayButton(session, t, playing));
+  }
   return new ActionRowBuilder<ButtonBuilder>().addComponents(buttons);
 }
 
@@ -421,16 +492,31 @@ function otherSideRow(session: ChessSession, t: TFunction) {
 function subtitle(session: ChessSession, t: TFunction): string {
   const headers = session.parsed?.headers;
   const timeControl = headers?.get("TimeControl") ?? "";
-  return t("viewer.subtitle", {
+  const total = session.parsed?.steps.length ?? 0;
+  const base = {
     speed: t(`speed.${speedOf(timeControl)}`),
     clock: formatTimeControl(timeControl, t),
+  };
+  if (session.animated) {
+    const formatted = formatPlyRange(
+      session.range,
+      total,
+      session.parsed?.positions[0]
+    );
+    if (formatted) {
+      return t("viewer.subtitleAnimatedRange", { ...base, range: formatted });
+    }
+    return t("viewer.subtitleAnimated", { ...base, total: String(total) });
+  }
+  return t("viewer.subtitle", {
+    ...base,
     ply: String(session.ply),
-    total: String(session.parsed?.steps.length ?? 0),
+    total: String(total),
   });
 }
 
 function boardName(session: ChessSession): string {
-  return `board-${session.id}.png`;
+  return `board-${session.id}.${session.animated ? "webp" : "png"}`;
 }
 
 /** The board's game summary keeps its names even without PGN tags. */
@@ -444,14 +530,38 @@ function playerName(session: ChessSession, side: ChessSide): string {
   );
 }
 
-async function renderSessionBoard(session: ChessSession) {
+async function renderSessionBoard(session: ChessSession, withRatings: boolean) {
   if (!session.parsed) throw new Error("No parsed game in this session");
+  if (session.animated) {
+    return renderAnimatedBoard(
+      session.parsed,
+      session.range,
+      session.flipped,
+      withRatings ? session.analysis?.ratings : undefined
+    );
+  }
   return renderBoard(
     session.parsed,
     session.ply,
     session.flipped,
     session.ply > 0 ? session.analysis?.ratings[session.ply - 1] : undefined
   );
+}
+
+function animatedAnalysisReadout(
+  session: ChessSession,
+  t: TFunction,
+  analysis: GameAnalysis
+): string {
+  return [
+    `## ${t("analyse.title")}`,
+    t("analyse.animatedSummary", {
+      white: playerLabel(playerName(session, "white")),
+      whiteAccuracy: accuracy(analysis.accuracies.white),
+      black: playerLabel(playerName(session, "black")),
+      blackAccuracy: accuracy(analysis.accuracies.black),
+    }),
+  ].join("\n");
 }
 
 function analysisReadout(
@@ -501,7 +611,8 @@ function boardContainer(
   t: TFunction,
   name: string,
   emojis: RatingEmojis,
-  analysis?: GameAnalysis
+  analysis?: GameAnalysis,
+  busy?: BusyAction
 ): ContainerBuilder {
   const white = playerName(session, "white");
   const black = playerName(session, "black");
@@ -517,11 +628,21 @@ function boardContainer(
   if (analysis) {
     container.addSeparatorComponents((separator) => separator.setDivider(true));
     container.addTextDisplayComponents((text) =>
-      text.setContent(analysisReadout(session, t, analysis, emojis))
+      text.setContent(
+        session.animated
+          ? animatedAnalysisReadout(session, t, analysis)
+          : analysisReadout(session, t, analysis, emojis)
+      )
     );
   }
 
-  return container.addActionRowComponents(boardRow(session));
+  if (session.animated) {
+    return container.addActionRowComponents(animatedToolsRow(session, t, busy));
+  }
+
+  return container
+    .addActionRowComponents(boardRow(session))
+    .addActionRowComponents(staticToolsRow(session, t, busy));
 }
 
 /** The board, with the evaluation of every ply when `analysis` is given. */
@@ -533,13 +654,17 @@ async function boardView(
   options: BoardOptions,
   analysis?: GameAnalysis
 ): Promise<ChessMessage> {
-  const name = boardName(session);
-  const image = await renderSessionBoard(session);
+  // Snapshot before awaiting the render: a concurrent click mutating the live
+  // session (e.g. toggling `animated`) must never mix an animated image with
+  // static buttons or vice versa.
+  const snapshot: ChessSession = { ...session };
+  const name = boardName(snapshot);
+  const image = await renderSessionBoard(snapshot, Boolean(analysis));
   // The container ends with the board; the view switchers sit below it.
   return {
     components: [
-      boardContainer(session, t, name, emojis, analysis),
-      actionsRow(session, t, analysis ? "analyse" : "board", options),
+      boardContainer(snapshot, t, name, emojis, analysis, options.busy),
+      actionsRow(snapshot, t, analysis ? "analyse" : "board", options),
     ],
     files: [new AttachmentBuilder(image, { name })],
     flags: flagsFor(ephemeral),

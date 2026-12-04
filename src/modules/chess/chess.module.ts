@@ -5,11 +5,13 @@ import accountButton from "#modules/chess/interactions/account.button.js";
 import accountModal from "#modules/chess/interactions/account.modal.js";
 import actionButton from "#modules/chess/interactions/action.button.js";
 import autoplayButton from "#modules/chess/interactions/autoplay.button.js";
+import jumpModal from "#modules/chess/interactions/jump.modal.js";
 import listButton from "#modules/chess/interactions/list.button.js";
 import liveButton from "#modules/chess/interactions/live.button.js";
 import navButton from "#modules/chess/interactions/nav.button.js";
 import pgnModal from "#modules/chess/interactions/pgn.modal.js";
 import pickButton from "#modules/chess/interactions/pick.button.js";
+import rangeModal from "#modules/chess/interactions/range.modal.js";
 import stopButton from "#modules/chess/interactions/stop.button.js";
 import watchButton from "#modules/chess/interactions/watch.button.js";
 import channelDeleteListener from "#modules/chess/listeners/channel-delete.listener.js";
@@ -38,6 +40,8 @@ const chessModule = defineModule({
 
     registry.register(chessCommand);
     registry.register(pgnModal);
+    registry.register(jumpModal);
+    registry.register(rangeModal);
     registry.register(accountModal);
     registry.register(listButton);
     registry.register(pickButton);

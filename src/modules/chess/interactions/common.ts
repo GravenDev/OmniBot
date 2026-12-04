@@ -76,3 +76,18 @@ export function openGame(
   const parsed = game && parseGame(game.pgn);
   return game && parsed ? openBoard(list, game, parsed) : null;
 }
+
+/**
+ * Applies `patch` to `session` (via the store when still present, or directly
+ * when evicted) and bumps its monotonic UI revision counter.
+ */
+export function applyPatch(
+  session: ChessSession,
+  patch: Partial<ChessSession>
+): ChessSession {
+  const prev = session.revision ?? 0;
+  const updated =
+    store.update(session.id, patch) ?? Object.assign(session, patch);
+  updated.revision = prev + 1;
+  return updated;
+}

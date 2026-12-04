@@ -1,5 +1,9 @@
 import { declareService, type Service } from "#lib/module/service.js";
-import type { ChessSession, GameAnalysis } from "#modules/chess/types.js";
+import {
+  isAnalysable,
+  type ChessSession,
+  type GameAnalysis,
+} from "#modules/chess/types.js";
 import engines, {
   AnalysisBusyError,
   AnalysisQueueFullError,
@@ -31,8 +35,9 @@ class AnalysesService implements Service {
     // of spawning another Stockfish process for the same game.
     if (session.pendingAnalysis) return session.pendingAnalysis.promise;
     const parsed = session.parsed;
-    if (parsed.variant !== "chess")
+    if (!isAnalysable(parsed)) {
       throw new VariantNotAnalysedError(parsed.variant);
+    }
     // Throws at once when the member or the queue is busy.
     const pending = engines.analyse(session.ownerId, parsed);
     session.pendingAnalysis = { promise: pending };

@@ -29,8 +29,15 @@ vi.mock("#modules/chess/views.js", async (importOriginal) => ({
 vi.mock("#modules/chess/services/views.service.js", () => ({
   default: { chessView: mocks.chessView },
 }));
-vi.mock("./common.js", () => ({ ownedSession: mocks.ownedSession }));
+vi.mock("./common.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./common.js")>()),
+  ownedSession: mocks.ownedSession,
+}));
 vi.mock("./response.js", () => ({
+  beginButtonEdit: vi.fn(
+    async (i: unknown) => async (msg: unknown) =>
+      mocks.editButtonMessage(i, msg)
+  ),
   queuedButtonEdit: mocks.queuedButtonEdit,
 }));
 
@@ -188,5 +195,20 @@ describe("chess navigation button", () => {
 
     expect(reply).not.toHaveBeenCalled();
     expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it("flips an animated board while locking concurrent animated flips and handling errors", async () => {
+    current = session({ animated: true, flipped: false, revision: 0 });
+    mocks.ownedSession.mockResolvedValue(current);
+    const deferUpdate = vi.fn(async () => undefined);
+    const animatedInteraction = { reply, deferUpdate } as never;
+
+    await nav.execute(animatedInteraction, ["session-id", "flip"], config);
+    expect(current.flipped).toBe(true);
+    expect(mocks.editButtonMessage).toHaveBeenCalledTimes(1);
+
+    mocks.chessView.mockRejectedValueOnce(new Error("webp failed"));
+    await nav.execute(animatedInteraction, ["session-id", "flip"], config);
+    expect(current.flipped).toBe(true);
   });
 });
