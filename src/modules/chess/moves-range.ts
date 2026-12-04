@@ -21,8 +21,15 @@ function originOf(start?: MoveOrigin): { offset: number; baseMove: number } {
   };
 }
 
+/** `text` without the dots it ends with (`15.`, `15...`), in linear time. */
+function withoutTrailingDots(text: string): string {
+  let end = text.length;
+  while (end > 0 && text[end - 1] === ".") end--;
+  return text.slice(0, end);
+}
+
 function parseToken(raw: string, locale?: string): MoveToken | null {
-  const normalized = raw.trim().toLowerCase().replace(/\.+$/, "");
+  const normalized = withoutTrailingDots(raw.trim().toLowerCase());
   const match = TOKEN_RE.exec(normalized);
   if (!match) return null;
   const move = Number(match[1]);
