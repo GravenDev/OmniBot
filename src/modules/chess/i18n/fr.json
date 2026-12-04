@@ -66,6 +66,7 @@
   "live.finished": "Partie terminée",
   "live.started": "Suivi de la partie en cours…",
   "live.site": "Voir sur le site",
+  "live.openViewer": "Ouvrir dans le viewer",
   "live.noGame": "Aucune partie en cours pour ce joueur.",
   "live.result.white": "Victoire des blancs",
   "live.result.black": "Victoire des noirs",

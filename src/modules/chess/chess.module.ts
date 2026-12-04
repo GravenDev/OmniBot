@@ -9,6 +9,7 @@ import jumpModal from "#modules/chess/interactions/jump.modal.js";
 import listButton from "#modules/chess/interactions/list.button.js";
 import liveButton from "#modules/chess/interactions/live.button.js";
 import navButton from "#modules/chess/interactions/nav.button.js";
+import openButton from "#modules/chess/interactions/open.button.js";
 import pgnModal from "#modules/chess/interactions/pgn.modal.js";
 import pickButton from "#modules/chess/interactions/pick.button.js";
 import rangeModal from "#modules/chess/interactions/range.modal.js";
@@ -52,6 +53,7 @@ const chessModule = defineModule({
     registry.register(liveButton);
     registry.register(watchButton);
     registry.register(stopButton);
+    registry.register(openButton);
     registry.register(channelDeleteListener);
     for (const task of chessTasks()) registry.register(task);
   },
