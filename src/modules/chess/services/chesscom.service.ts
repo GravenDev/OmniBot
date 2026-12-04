@@ -58,7 +58,7 @@ class ChesscomService implements ChessSite, Service {
     // a daily game has just moved.
     const data = asObject(
       await requests.json(
-        `https://api.chess.com/pub/player/${encodeURIComponent(username)}/games`,
+        `https://api.chess.com/pub/player/${encodeURIComponent(username.toLowerCase())}/games`,
         { fresh: true }
       )
     );
@@ -88,7 +88,7 @@ class ChesscomService implements ChessSite, Service {
 
   async listGames(username: string): Promise<GameSummary[]> {
     const { since, until } = listWindow();
-    const indexUrl = `https://api.chess.com/pub/player/${encodeURIComponent(username)}/games/archives`;
+    const indexUrl = `https://api.chess.com/pub/player/${encodeURIComponent(username.toLowerCase())}/games/archives`;
     const archives = archivesFromIndex(await requests.json(indexUrl));
     const selected = intersectingArchives(archives, since, until);
     // Ongoing daily games are not in the archives. A failure here must not hide

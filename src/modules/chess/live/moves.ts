@@ -83,17 +83,28 @@ export const LIVE_MOVE_LINES = 8;
 export function moveNotation(
   steps: Step[],
   ply: number,
-  lines = LIVE_MOVE_LINES
+  lines = LIVE_MOVE_LINES,
+  start?: Pick<Chess, "turn" | "fullmoves">
 ): string {
   const played = Math.min(ply, steps.length);
-  const lastRound = Math.ceil(played / 2);
-  const firstRound = Math.max(1, lastRound - lines + 1);
+  if (played <= 0) return "";
+  const offset = start?.turn === "black" ? 1 : 0;
+  const baseFullmove = start?.fullmoves ?? 1;
+  const totalRounds = Math.ceil((played + offset) / 2);
+  const firstRoundOffset = Math.max(0, totalRounds - lines);
   const rows: string[] = [];
-  for (let round = firstRound; round <= lastRound; round++) {
-    const whiteIndex = (round - 1) * 2;
-    const white = whiteIndex < played ? steps[whiteIndex]?.san : undefined;
+  for (let r = firstRoundOffset; r < totalRounds; r++) {
+    const round = baseFullmove + r;
+    const whiteIndex = r * 2 - offset;
+    const blackIndex = whiteIndex + 1;
+    const white =
+      whiteIndex >= 0 && whiteIndex < played
+        ? steps[whiteIndex]?.san
+        : undefined;
     const black =
-      whiteIndex + 1 < played ? steps[whiteIndex + 1]?.san : undefined;
+      blackIndex >= 0 && blackIndex < played
+        ? steps[blackIndex]?.san
+        : undefined;
     rows.push(`${round}. ${white ?? "--"} ${black ?? "--"}`);
   }
   return rows.join("\n");

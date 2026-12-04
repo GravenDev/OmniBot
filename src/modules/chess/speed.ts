@@ -12,8 +12,17 @@ const API_SPEEDS: Record<string, Speed> = {
 
 /** Seconds of the base clock, or -1 when the tag is absent. */
 export function baseSeconds(timeControl: string): number {
-  const base = Number(timeControl.split("+")[0] ?? "");
-  return Number.isFinite(base) && base > 0 ? base : -1;
+  const [rawBase = "", rawInc = ""] = timeControl.split("+");
+  const trimmedBase = rawBase.trim();
+  if (!trimmedBase) return -1;
+  const base = Number(trimmedBase);
+  if (!Number.isFinite(base) || base < 0) return -1;
+  if (base === 0) {
+    const trimmedInc = rawInc.trim();
+    const inc = Number(trimmedInc);
+    return trimmedInc !== "" && Number.isFinite(inc) && inc > 0 ? 0 : -1;
+  }
+  return base;
 }
 
 /**
@@ -48,7 +57,19 @@ export function formatTimeControl(timeControl: string, t: TFunction): string {
   const [rawBase, rawIncrement] = timeControl.split("+");
   const base = Number(rawBase ?? "");
   const increment = Number(rawIncrement ?? 0);
-  if (!Number.isFinite(base) || base <= 0) return timeControl || "?";
-  const minutes = Math.round(base / 60);
-  return increment > 0 ? `${minutes}+${increment}` : `${minutes}`;
+  if (!Number.isFinite(base) || base < 0) return timeControl || "?";
+  if (base === 0) {
+    return Number.isFinite(increment) && increment > 0
+      ? `0+${increment}`
+      : timeControl || "?";
+  }
+  let baseLabel: string;
+  if (base % 60 === 0) {
+    baseLabel = String(base / 60);
+  } else if (base < 60) {
+    baseLabel = `${base}s`;
+  } else {
+    baseLabel = `${Math.floor(base / 60)}m${base % 60}s`;
+  }
+  return increment > 0 ? `${baseLabel}+${increment}` : baseLabel;
 }
