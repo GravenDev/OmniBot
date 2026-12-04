@@ -14,6 +14,7 @@ import { formatPly, formatPlyRange } from "#modules/chess/moves-range.js";
 import analyses, {
   analysisErrorKey,
 } from "#modules/chess/services/analyses.service.js";
+import animations from "#modules/chess/services/animations.service.js";
 import autoplay from "#modules/chess/services/autoplay.service.js";
 import store from "#modules/chess/services/session.service.js";
 import views from "#modules/chess/services/views.service.js";
@@ -27,9 +28,6 @@ import { applyPatch, ownedSession } from "./common.js";
 import { beginButtonEdit, queuedButtonEdit } from "./response.js";
 
 const logger = loggerMaker("chess");
-
-/** Prevents concurrent WebP encodes on the same session. */
-export const animatingSessions = new Set<string>();
 
 export const JUMP_MODAL_ID = "chess-jump";
 export const JUMP_FIELD_ID = "move";
@@ -105,7 +103,7 @@ async function handleAnimate(
   session: ChessSession,
   t: TFunction
 ): Promise<void> {
-  if (animatingSessions.has(session.id)) {
+  if (animations.isMaking(session.id)) {
     await interaction.deferUpdate();
     return;
   }
@@ -118,7 +116,7 @@ async function handleAnimate(
     if (!drawn) await replyEphemeral(interaction, t("error.expired"));
     return;
   }
-  animatingSessions.add(session.id);
+  animations.start(session.id);
   try {
     const edit = await beginButtonEdit(interaction);
     // Read once the busy view is up: an autoplay move landing while the press
@@ -146,7 +144,7 @@ async function handleAnimate(
       });
     }
   } finally {
-    animatingSessions.delete(session.id);
+    animations.finish(session.id);
   }
 }
 

@@ -2,12 +2,12 @@ import type { ButtonInteraction } from "discord.js";
 import { replyEphemeral } from "#lib/discord/reply.js";
 import { declareInteractionHandler } from "#lib/module/interaction.js";
 import type { TFunction } from "#lib/text/i18n.js";
+import animations from "#modules/chess/services/animations.service.js";
 import autoplay from "#modules/chess/services/autoplay.service.js";
 import store from "#modules/chess/services/session.service.js";
 import views from "#modules/chess/services/views.service.js";
 import type { ChessView } from "#modules/chess/types.js";
 import { type ChessMessage, movePly } from "#modules/chess/views.js";
-import { animatingSessions } from "./action.button.js";
 import { ownedSession } from "./common.js";
 import { earlyButtonEdit, queuedButtonEdit } from "./response.js";
 
@@ -67,7 +67,7 @@ export default declareInteractionHandler<ButtonInteraction>({
     }
     // An animation being made, or on screen, is not played: each move would
     // encode a new one. The busy view greys ▶ out; this covers a late press.
-    if (animatingSessions.has(session.id) || session.animated) {
+    if (animations.isMaking(session.id) || session.animated) {
       await interaction.deferUpdate();
       return;
     }
