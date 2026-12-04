@@ -11,6 +11,12 @@ export type ChessView = "board" | "analyse" | "report";
 export type ChessSide = "white" | "black";
 export type GameResult = "white" | "black" | "draw" | "unknown";
 
+/** Inclusive 1-based half-move range rendered in an animated board replay. */
+export interface PlyRange {
+  from: number;
+  to: number;
+}
+
 /** The tab a session opens on, before the member switches with the buttons. */
 export function viewForMode(mode: ChessMode): ChessView {
   if (mode === "report") return "report";
@@ -47,6 +53,11 @@ export interface ParsedGame {
   result: GameResult;
 }
 
+/** True when Stockfish can analyse the game (standard chess, Chess960 included). */
+export function isAnalysable(parsed: ParsedGame): boolean {
+  return parsed.variant === "chess";
+}
+
 export interface RatingCount {
   rating: Classification;
   count: number;
@@ -73,8 +84,14 @@ export interface ChessSession {
   parsed?: ParsedGame;
   ply: number;
   flipped: boolean;
+  /** Whether the board tab currently displays an animated WebP replay. */
+  animated?: boolean;
+  /** Active half-move range when `animated` is true; undefined = whole game. */
+  range?: PlyRange | undefined;
   analysis?: GameAnalysis;
   /** Shared by simultaneous button presses so the engine starts only once. */
   pendingAnalysis?: { readonly promise: Promise<GameAnalysis> };
+  /** Monotonic UI state revision to drop stale async renders/edits. */
+  revision?: number;
   expiresAt: number;
 }

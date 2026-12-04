@@ -42,6 +42,7 @@ class SessionService implements Service {
       page: 1,
       ply: 0,
       flipped,
+      revision: 0,
       expiresAt: Date.now() + SESSION_TTL_MS,
     };
     if (requestedPlayer) session.requestedPlayer = requestedPlayer;
@@ -85,11 +86,15 @@ class SessionService implements Service {
     const session = this.get(id);
     if (!session) return null;
     Object.assign(session, patch);
+    session.revision = (session.revision ?? 0) + 1;
     return session;
   }
 
   setAnalysis(id: string, analysis: GameAnalysis): ChessSession | null {
-    return this.update(id, { analysis });
+    const session = this.get(id);
+    if (!session) return null;
+    session.analysis = analysis;
+    return session;
   }
 
   sweep(): number {
