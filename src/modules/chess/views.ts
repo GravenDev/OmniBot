@@ -14,14 +14,17 @@ import { NO_MENTIONS } from "#lib/discord/mentions.js";
 import { pageRow } from "#lib/discord/pagination.js";
 import type { TFunction } from "#lib/text/i18n.js";
 import { truncate } from "#lib/text/markdown.js";
-import type { AnimationRenderer } from "#modules/chess/rendering/animate.js";
+import {
+  type AnimationRenderer,
+  animationPlies,
+} from "#modules/chess/rendering/animate.js";
 import { renderBoard } from "#modules/chess/rendering/board.js";
 import { ACCENT, ERROR_COLOR } from "#modules/chess/rendering/theme.js";
 import type { LinkedAccounts } from "#modules/chess/services/account.service.js";
 import type { RatingEmojis } from "#modules/chess/services/rating-emojis.service.js";
 import { isChessSite, SITE_NAMES } from "#modules/chess/sites/sources.js";
 import type { ChessSite } from "#modules/chess/types.js";
-import { animationPlies, formatPlyRange } from "./moves-range.js";
+import { formatPlyRange } from "./moves-range.js";
 import { OUTCOME_EMOJI, playerSide, requestedPlayerOf } from "./ratings.js";
 import { formatTimeControl, speedOf } from "./speed.js";
 import {
