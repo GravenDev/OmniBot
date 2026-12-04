@@ -42,6 +42,7 @@
   "viewer.subtitle": "{{speed}} {{clock}} · move {{ply}}/{{total}}",
   "viewer.subtitleAnimated": "{{speed}} {{clock}} · animation ({{total}} plies)",
   "viewer.subtitleAnimatedRange": "{{speed}} {{clock}} · moves {{range}}",
+  "viewer.sampled": "{{frames}} of {{positions}} positions shown",
   "viewer.game": "Game",
   "viewer.analyse": "Analyse",
   "viewer.report": "Report",

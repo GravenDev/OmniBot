@@ -601,6 +601,26 @@ describe("chess message views", () => {
     expect(json).toContain("chess-action:session-id:range");
   });
 
+  it("says the animation of a long game skips positions", async () => {
+    const moves = Array.from(
+      { length: 50 },
+      (_, i) => `${2 * i + 1}. Nf3 Nf6 ${2 * i + 2}. Ng1 Ng8`
+    ).join(" ");
+    const long = parseGame(`${moves} *`)!;
+    const json = JSON.stringify(
+      await chessView(session({ animated: true, parsed: long }), t, EMOJIS)
+    );
+    expect(json).toContain("viewer.subtitleAnimated");
+    expect(json).toContain(
+      'viewer.sampled {\\"frames\\":\\"120\\",\\"positions\\":\\"201\\"}'
+    );
+
+    const short = JSON.stringify(
+      await chessView(session({ animated: true }), t, EMOJIS)
+    );
+    expect(short).not.toContain("viewer.sampled");
+  });
+
   it("renders accountMessage for linked and unlinked platforms", () => {
     const mixed = JSON.stringify(accountMessage({ lichess: "Alice" }, t));
     expect(mixed).toContain("chess-account:unlink:lichess");

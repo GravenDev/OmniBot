@@ -20,7 +20,7 @@ import { ACCENT, ERROR_COLOR } from "#modules/chess/rendering/theme.js";
 import type { LinkedAccounts } from "#modules/chess/services/account.service.js";
 import type { RatingEmojis } from "#modules/chess/services/rating-emojis.service.js";
 import { isLiveSource, SITE_NAMES } from "#modules/chess/sites/sources.js";
-import { formatPlyRange } from "./moves-range.js";
+import { animationPlies, formatPlyRange } from "./moves-range.js";
 import { OUTCOME_EMOJI, playerSide } from "./ratings.js";
 import { formatTimeControl, speedOf } from "./speed.js";
 import {
@@ -502,6 +502,19 @@ function otherSideRow(session: ChessSession, t: TFunction) {
   );
 }
 
+/** Says how many positions a sampled animation shows, empty when it shows all. */
+function sampledNote(
+  session: ChessSession,
+  total: number,
+  t: TFunction
+): string {
+  if (total === 0) return "";
+  const { plies, positions } = animationPlies(total, session.range);
+  return plies.length < positions
+    ? ` · ${t("viewer.sampled", { frames: String(plies.length), positions: String(positions) })}`
+    : "";
+}
+
 function subtitle(session: ChessSession, t: TFunction): string {
   const headers = session.parsed?.headers;
   const timeControl = headers?.get("TimeControl") ?? "";
@@ -516,10 +529,10 @@ function subtitle(session: ChessSession, t: TFunction): string {
       total,
       session.parsed?.positions[0]
     );
-    if (formatted) {
-      return t("viewer.subtitleAnimatedRange", { ...base, range: formatted });
-    }
-    return t("viewer.subtitleAnimated", { ...base, total: String(total) });
+    const line = formatted
+      ? t("viewer.subtitleAnimatedRange", { ...base, range: formatted })
+      : t("viewer.subtitleAnimated", { ...base, total: String(total) });
+    return `${line}${sampledNote(session, total, t)}`;
   }
   return t("viewer.subtitle", {
     ...base,

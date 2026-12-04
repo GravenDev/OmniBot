@@ -42,6 +42,7 @@
   "viewer.subtitle": "{{speed}} {{clock}} · coup {{ply}}/{{total}}",
   "viewer.subtitleAnimated": "{{speed}} {{clock}} · animation ({{total}} demi-coups)",
   "viewer.subtitleAnimatedRange": "{{speed}} {{clock}} · coups {{range}}",
+  "viewer.sampled": "{{frames}} images sur {{positions}} positions",
   "viewer.game": "Partie",
   "viewer.analyse": "Analyser",
   "viewer.report": "Rapport",
