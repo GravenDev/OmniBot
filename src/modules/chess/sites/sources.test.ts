@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { isLiveSource, SITE_NAMES } from "./sources.js";
+import { isChessSite, SITE_NAMES } from "./sources.js";
 
-describe("isLiveSource", () => {
+describe("isChessSite", () => {
   it("knows the chess sites, not the other sources", () => {
-    expect(isLiveSource("lichess")).toBe(true);
-    expect(isLiveSource("chesscom")).toBe(true);
-    expect(isLiveSource("pgn")).toBe(false);
-    expect(isLiveSource("url")).toBe(false);
-    expect(isLiveSource("toString")).toBe(false);
+    expect(isChessSite("lichess")).toBe(true);
+    expect(isChessSite("chesscom")).toBe(true);
+    expect(isChessSite("pgn")).toBe(false);
+    expect(isChessSite("url")).toBe(false);
+    expect(isChessSite("toString")).toBe(false);
   });
 
   it("names each site as members read it", () => {

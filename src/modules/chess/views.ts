@@ -19,13 +19,13 @@ import { renderBoard } from "#modules/chess/rendering/board.js";
 import { ACCENT, ERROR_COLOR } from "#modules/chess/rendering/theme.js";
 import type { LinkedAccounts } from "#modules/chess/services/account.service.js";
 import type { RatingEmojis } from "#modules/chess/services/rating-emojis.service.js";
-import { isLiveSource, SITE_NAMES } from "#modules/chess/sites/sources.js";
+import { isChessSite, SITE_NAMES } from "#modules/chess/sites/sources.js";
+import type { ChessSite } from "#modules/chess/types.js";
 import { animationPlies, formatPlyRange } from "./moves-range.js";
 import { OUTCOME_EMOJI, playerSide, requestedPlayerOf } from "./ratings.js";
 import { formatTimeControl, speedOf } from "./speed.js";
 import {
   isAnalysable,
-  type ChessPlatform,
   type ChessSession,
   type ChessSide,
   type ChessView,
@@ -134,7 +134,7 @@ export function editable(message: ChessMessage): ChessEditMessage {
 }
 
 function sourceLabel(source: GameSummary["source"]): string {
-  return isLiveSource(source) ? SITE_NAMES[source] : source.toUpperCase();
+  return isChessSite(source) ? SITE_NAMES[source] : source.toUpperCase();
 }
 
 function dateLabel(playedAt: Date | null, locale: string): string {
@@ -214,7 +214,7 @@ function sourcesLabel(games: readonly GameSummary[]): string {
 
 /** Names the linked sites whose games could not be read. */
 export function unavailableNotice(
-  sources: readonly ChessPlatform[],
+  sources: readonly ChessSite[],
   t: TFunction
 ): string {
   return t("list.unavailable", {
@@ -242,8 +242,8 @@ export function listMessage(
             source: sourcesLabel(session.games),
             count: String(session.games.length),
           }),
-          ...(session.unavailableSources?.length
-            ? [`-# ${unavailableNotice(session.unavailableSources, t)}`]
+          ...(session.unavailableSites?.length
+            ? [`-# ${unavailableNotice(session.unavailableSites, t)}`]
             : []),
         ].join("\n")
       )
@@ -261,7 +261,7 @@ export function listMessage(
       session.mode === "view" &&
       !!game.ongoing &&
       !!game.url &&
-      isLiveSource(game.source);
+      isChessSite(game.source);
     container.addSectionComponents((section) =>
       section
         .addTextDisplayComponents((text) =>
@@ -802,7 +802,7 @@ export function accountMessage(
       text.setContent(`## ${t("account.title")}\n-# ${t("account.subtitle")}`)
     );
 
-  (Object.keys(SITE_NAMES) as ChessPlatform[]).forEach((id) => {
+  (Object.keys(SITE_NAMES) as ChessSite[]).forEach((id) => {
     const label = SITE_NAMES[id];
     const linked = accounts[id];
     const statusLine = linked

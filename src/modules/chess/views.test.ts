@@ -99,7 +99,7 @@ describe("chess message views", () => {
   it("says which site could not be reached when the list comes from the other", () => {
     const json = JSON.stringify(
       listMessage(
-        session({ games: [game], unavailableSources: ["chesscom"] }),
+        session({ games: [game], unavailableSites: ["chesscom"] }),
         t,
         "fr"
       )

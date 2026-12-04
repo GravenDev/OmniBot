@@ -25,9 +25,9 @@ import views from "#modules/chess/services/views.service.js";
 import watches, {
   fetchErrorKey,
 } from "#modules/chess/services/watches.service.js";
+import type { ChessSite } from "#modules/chess/types.js";
 import type {
   ChessMode,
-  ChessPlatform,
   ChessSide,
   GameSummary,
 } from "#modules/chess/types.js";
@@ -176,7 +176,7 @@ function pgnModal(mode: ChessMode, side: ChessSide, t: TFunction) {
 }
 
 interface ResolvedTarget {
-  platform: ChessPlatform;
+  platform: ChessSite;
   username: string;
 }
 
@@ -189,7 +189,7 @@ async function resolvePlayerTargets(
 ): Promise<TargetLookup> {
   const platform = interaction.options.getString(
     "platform"
-  ) as ChessPlatform | null;
+  ) as ChessSite | null;
   const username = interaction.options.getString("username")?.trim() || null;
   const member = interaction.options.getUser("member");
 
@@ -262,25 +262,25 @@ async function handleGames(
       )
     );
     const games: GameSummary[] = [];
-    const unavailableSources: ChessPlatform[] = [];
+    const unavailableSites: ChessSite[] = [];
     let firstError: unknown;
     results.forEach((result, index) => {
       if (result.status === "fulfilled") {
         games.push(...result.value);
         return;
       }
-      unavailableSources.push(resolved.targets[index]!.platform);
+      unavailableSites.push(resolved.targets[index]!.platform);
       firstError ??= result.reason;
     });
-    if (unavailableSources.length === resolved.targets.length) {
+    if (unavailableSites.length === resolved.targets.length) {
       throw firstError;
     }
     if (games.length === 0) {
       const empty = errorMessage(config.t, "error.noGames");
       await interaction.editReply(
         editable(
-          unavailableSources.length > 0
-            ? withNotice(empty, unavailableNotice(unavailableSources, config.t))
+          unavailableSites.length > 0
+            ? withNotice(empty, unavailableNotice(unavailableSites, config.t))
             : empty
         )
       );
@@ -303,7 +303,7 @@ async function handleGames(
             resolved.targets.map((target) => [target.platform, target.username])
           ),
         }),
-        ...(unavailableSources.length > 0 && { unavailableSources }),
+        ...(unavailableSites.length > 0 && { unavailableSites }),
       }
     );
     await interaction.editReply(

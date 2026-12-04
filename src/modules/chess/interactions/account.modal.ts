@@ -2,7 +2,7 @@ import type { ModalSubmitInteraction } from "discord.js";
 import { replyEphemeral } from "#lib/discord/reply.js";
 import { declareInteractionHandler } from "#lib/module/interaction.js";
 import accountStore from "#modules/chess/services/account.service.js";
-import { isLiveSource } from "#modules/chess/sites/sources.js";
+import { isChessSite } from "#modules/chess/sites/sources.js";
 import { accountMessage, editable } from "#modules/chess/views.js";
 import {
   ACCOUNT_MODAL_ID,
@@ -17,7 +17,7 @@ export default declareInteractionHandler<ModalSubmitInteraction>({
   check: (interaction): interaction is ModalSubmitInteraction =>
     interaction.isModalSubmit(),
   async execute(interaction, [platform], config) {
-    if (!platform || !isLiveSource(platform)) {
+    if (!platform || !isChessSite(platform)) {
       await replyEphemeral(interaction, config.t("error.invalid"));
       return;
     }
