@@ -25,7 +25,7 @@ describe("openBoard", () => {
       ownerId: "owner",
       mode: "report",
       side: "white",
-      requestedPlayer: "Alice",
+      requestedPlayers: { lichess: "Alice" },
     } as const;
     const asWhite = game("g1", "Alice", "Bob");
     const asBlack = game("g2", "Carol", "Alice");
@@ -83,7 +83,7 @@ describe("openGame", () => {
       "report",
       "white",
       [game("g1", "Carol", "Alice")],
-      { requestedPlayer: "Alice" }
+      { requestedPlayers: { lichess: "Alice" } }
     );
 
     const board = openGame(list, 0);
@@ -93,7 +93,7 @@ describe("openGame", () => {
       mode: "report",
       side: "black",
       flipped: true,
-      requestedPlayer: "Alice",
+      requestedPlayers: { lichess: "Alice" },
     });
   });
 
@@ -109,7 +109,7 @@ describe("openGame", () => {
     expect(openGame(list, 0)).toMatchObject({
       side: "black",
       flipped: true,
-      requestedPlayer: "alice_cc",
+      requestedPlayers: { chesscom: "alice_cc" },
     });
   });
 

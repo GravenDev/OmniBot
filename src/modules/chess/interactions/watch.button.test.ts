@@ -59,7 +59,7 @@ const session = {
   id: "session",
   ownerId: "owner",
   mode: "view",
-  requestedPlayer: "RedsTom",
+  requestedPlayers: { lichess: "RedsTom" },
   games: [
     {
       id: "I1hZ2msL",

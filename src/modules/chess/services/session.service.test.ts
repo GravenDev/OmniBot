@@ -35,9 +35,9 @@ describe("chess session store", () => {
 
   it("keeps the requested player for the game list", () => {
     const session = store.create("owner", "view", "white", [game], {
-      requestedPlayer: "Alice",
+      requestedPlayers: { lichess: "Alice" },
     });
-    expect(session.requestedPlayer).toBe("Alice");
+    expect(session.requestedPlayers).toEqual({ lichess: "Alice" });
   });
 
   it("opens a board on its parsed game, the requested player at the bottom", () => {

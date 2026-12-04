@@ -84,7 +84,7 @@ describe("chess message views", () => {
           { ...game, white: "Alice", black: "Bob" },
           { ...game, white: "Carol", black: "Alice", result: "black" },
         ],
-        requestedPlayer: "alice",
+        requestedPlayers: { lichess: "alice" },
       }),
       t,
       "fr"

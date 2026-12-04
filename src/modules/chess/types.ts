@@ -80,9 +80,7 @@ export interface ChessSession {
   view: ChessView;
   side: ChessSide;
   games: GameSummary[];
-  /** Username whose account supplied the list, when there is one. */
-  requestedPlayer?: string;
-  /** Username per site, for a list merged from several linked accounts. */
+  /** The account asked about, per site: one for a board, one or two for a list. */
   requestedPlayers?: Partial<Record<ChessSite, string>>;
   /** Linked sites whose games could not be fetched: the list lacks them. */
   unavailableSites?: ChessSite[];

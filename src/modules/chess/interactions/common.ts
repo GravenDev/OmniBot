@@ -51,17 +51,16 @@ export async function ownedSession(
  * button can still turn the board around afterwards.
  */
 export function openBoard(
-  owner: Pick<
-    ChessSession,
-    "ownerId" | "mode" | "side" | "requestedPlayer" | "requestedPlayers"
-  >,
+  owner: Pick<ChessSession, "ownerId" | "mode" | "side" | "requestedPlayers">,
   game: GameSummary,
   parsed: ParsedGame
 ): ChessSession {
   const requestedPlayer = requestedPlayerOf(owner, game);
   const played = playerSide(game, requestedPlayer);
   return store.create(owner.ownerId, owner.mode, played ?? owner.side, [game], {
-    requestedPlayer,
+    ...(requestedPlayer && {
+      requestedPlayers: { [game.source]: requestedPlayer },
+    }),
     parsed,
     flipped: played === "black",
   });
