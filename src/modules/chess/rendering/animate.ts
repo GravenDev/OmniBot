@@ -1,7 +1,6 @@
 import sharp from "sharp";
 import type { Classification } from "wintrchess/classify";
 import { eachLimited } from "#lib/runtime/concurrency.js";
-import { KeyedQueue } from "#lib/runtime/keyed-queue.js";
 import { animationPlies } from "#modules/chess/moves-range.js";
 import type { ParsedGame, PlyRange } from "#modules/chess/types.js";
 import { renderBoard } from "./board.js";
@@ -9,12 +8,9 @@ import { renderBoard } from "./board.js";
 export const STEP_DELAY_MS = 800;
 export const END_HOLD_MS = 2500;
 const FRAME_CONCURRENCY = 4;
-const MAX_QUEUED_ANIMATIONS = 4;
-// Animated WebP encoding expands all frames into a single RGBA strip (~500 MB
-// at 120×1024×1024): serialize renders so concurrent requests cannot OOM, and
-// cap the queue so requests do not pile up past Discord's interaction TTL.
-const renderQueue = new KeyedQueue();
-let queuedAnimations = 0;
+
+/** Draws an animated board; `AnimationsService.render` queues the calls. */
+export type AnimationRenderer = typeof renderAnimatedBoard;
 
 /**
  * Renders an animated WebP replaying `range` (inclusive 1-based plies) at
@@ -22,24 +18,7 @@ let queuedAnimations = 0;
  * move of the selection is visibly played. When `ratings` is provided (Analyse
  * tab), each move carries its classification badge.
  */
-export function renderAnimatedBoard(
-  game: ParsedGame,
-  range: PlyRange | undefined,
-  flipped: boolean,
-  ratings?: readonly Classification[]
-): Promise<Buffer> {
-  if (queuedAnimations >= MAX_QUEUED_ANIMATIONS) {
-    return Promise.reject(new Error("Animation queue is full"));
-  }
-  queuedAnimations += 1;
-  return renderQueue
-    .run("animate", () => encodeAnimatedBoard(game, range, flipped, ratings))
-    .finally(() => {
-      queuedAnimations -= 1;
-    });
-}
-
-async function encodeAnimatedBoard(
+export async function renderAnimatedBoard(
   game: ParsedGame,
   range: PlyRange | undefined,
   flipped: boolean,

@@ -14,7 +14,7 @@ import { NO_MENTIONS } from "#lib/discord/mentions.js";
 import { pageRow } from "#lib/discord/pagination.js";
 import type { TFunction } from "#lib/text/i18n.js";
 import { truncate } from "#lib/text/markdown.js";
-import { renderAnimatedBoard } from "#modules/chess/rendering/animate.js";
+import type { AnimationRenderer } from "#modules/chess/rendering/animate.js";
 import { renderBoard } from "#modules/chess/rendering/board.js";
 import { ACCENT, ERROR_COLOR } from "#modules/chess/rendering/theme.js";
 import type { LinkedAccounts } from "#modules/chess/services/account.service.js";
@@ -567,10 +567,14 @@ function playerName(session: ChessSession, side: ChessSide): string {
   );
 }
 
-async function renderSessionBoard(session: ChessSession, withRatings: boolean) {
+async function renderSessionBoard(
+  session: ChessSession,
+  withRatings: boolean,
+  animate: AnimationRenderer
+) {
   if (!session.parsed) throw new Error("No parsed game in this session");
   if (session.animated) {
-    return renderAnimatedBoard(
+    return animate(
       session.parsed,
       session.range,
       session.flipped,
@@ -689,6 +693,7 @@ async function boardView(
   emojis: RatingEmojis,
   ephemeral: boolean,
   options: BoardOptions,
+  animate: AnimationRenderer,
   analysis?: GameAnalysis
 ): Promise<ChessMessage> {
   // Snapshot before awaiting the render: a concurrent click mutating the live
@@ -696,7 +701,7 @@ async function boardView(
   // static buttons or vice versa.
   const snapshot: ChessSession = { ...session };
   const name = boardName(snapshot);
-  const image = await renderSessionBoard(snapshot, Boolean(analysis));
+  const image = await renderSessionBoard(snapshot, Boolean(analysis), animate);
   // The container ends with the board; the view switchers sit below it.
   return {
     components: [
@@ -757,22 +762,24 @@ export function reportMessage(
 
 /**
  * Renders the tab stored on the session. The analysis tab keeps the board and
- * adds the evaluation of every ply.
+ * adds the evaluation of every ply. `animate` draws an animated board: the
+ * views service hands the queued one, so no encoding skips the queue.
  */
 export async function chessView(
   session: ChessSession,
   t: TFunction,
   emojis: RatingEmojis,
-  ephemeral = true,
-  options: BoardOptions = {}
+  ephemeral: boolean,
+  options: BoardOptions,
+  animate: AnimationRenderer
 ): Promise<ChessMessage> {
   if (session.view === "report")
     return reportMessage(session, t, emojis, ephemeral);
   if (session.view === "board")
-    return boardView(session, t, emojis, ephemeral, options);
+    return boardView(session, t, emojis, ephemeral, options, animate);
   const analysis = session.analysis;
   if (!analysis) throw new Error("No analysis in this session");
-  return boardView(session, t, emojis, ephemeral, options, analysis);
+  return boardView(session, t, emojis, ephemeral, options, animate, analysis);
 }
 
 export function analysingMessage(t: TFunction): ChessMessage {

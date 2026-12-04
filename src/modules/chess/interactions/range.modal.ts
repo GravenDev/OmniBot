@@ -4,15 +4,12 @@ import { declareInteractionHandler } from "#lib/module/interaction.js";
 import { loggerMaker } from "#lib/runtime/logger.js";
 import type { TFunction } from "#lib/text/i18n.js";
 import { parsePlyRange } from "#modules/chess/moves-range.js";
+import animations from "#modules/chess/services/animations.service.js";
 import autoplay from "#modules/chess/services/autoplay.service.js";
 import views from "#modules/chess/services/views.service.js";
 import type { ChessSession, PlyRange } from "#modules/chess/types.js";
 import { editable, withNotice } from "#modules/chess/views.js";
-import {
-  animatingSessions,
-  RANGE_FIELD_ID,
-  RANGE_MODAL_ID,
-} from "./action.button.js";
+import { RANGE_FIELD_ID, RANGE_MODAL_ID } from "./action.button.js";
 import { applyPatch, ownedSession } from "./common.js";
 import { acknowledgeModal } from "./response.js";
 
@@ -24,7 +21,7 @@ async function renderRangeAnimation(
   patch: Partial<ChessSession>,
   t: TFunction
 ): Promise<void> {
-  animatingSessions.add(session.id);
+  animations.start(session.id);
   try {
     await acknowledgeModal(interaction);
     // Stops the autoplay, then reads the revision: a move landing meanwhile
@@ -58,7 +55,7 @@ async function renderRangeAnimation(
       });
     }
   } finally {
-    animatingSessions.delete(session.id);
+    animations.finish(session.id);
   }
 }
 
@@ -87,7 +84,7 @@ export default declareInteractionHandler<ModalSubmitInteraction>({
       return;
     }
 
-    if (animatingSessions.has(session.id)) {
+    if (animations.isMaking(session.id)) {
       if (interaction.isFromMessage()) await interaction.deferUpdate();
       else await replyEphemeral(interaction, config.t("error.invalid"));
       return;

@@ -2,12 +2,12 @@ import type { ButtonInteraction } from "discord.js";
 import { replyEphemeral } from "#lib/discord/reply.js";
 import { declareInteractionHandler } from "#lib/module/interaction.js";
 import { loggerMaker } from "#lib/runtime/logger.js";
+import animations from "#modules/chess/services/animations.service.js";
 import autoplay from "#modules/chess/services/autoplay.service.js";
 import store from "#modules/chess/services/session.service.js";
 import views from "#modules/chess/services/views.service.js";
 import type { ChessSession } from "#modules/chess/types.js";
 import { isMoveAction, movePly, withNotice } from "#modules/chess/views.js";
-import { animatingSessions } from "./action.button.js";
 import { applyPatch, ownedSession } from "./common.js";
 import { beginButtonEdit, queuedButtonEdit } from "./response.js";
 
@@ -45,11 +45,11 @@ export default declareInteractionHandler<ButtonInteraction>({
     }
 
     if (action === "flip" && session.animated) {
-      if (animatingSessions.has(session.id)) {
+      if (animations.isMaking(session.id)) {
         await interaction.deferUpdate();
         return;
       }
-      animatingSessions.add(session.id);
+      animations.start(session.id);
       const startRevision = session.revision;
       try {
         const edit = await beginButtonEdit(interaction);
@@ -80,7 +80,7 @@ export default declareInteractionHandler<ButtonInteraction>({
           });
         }
       } finally {
-        animatingSessions.delete(session.id);
+        animations.finish(session.id);
       }
       return;
     }

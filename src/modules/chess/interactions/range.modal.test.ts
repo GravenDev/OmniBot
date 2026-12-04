@@ -34,7 +34,7 @@ vi.mock("./common.js", async (importOriginal) => ({
   ownedSession: mocks.ownedSession,
 }));
 
-import { animatingSessions } from "./action.button.js";
+import animations from "#modules/chess/services/animations.service.js";
 import rangeModal from "./range.modal.js";
 
 const config = { t: (k: string) => k } as never;
@@ -75,7 +75,7 @@ describe("chess range modal", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    animatingSessions.clear();
+    animations.finish("s1");
     mocks.update.mockImplementation((_id, patch) =>
       Object.assign(currentSession, patch)
     );
@@ -117,7 +117,7 @@ describe("chess range modal", () => {
       "viewer.rangeInvalid"
     );
 
-    animatingSessions.add("s1");
+    animations.start("s1");
     mocks.ownedSession.mockResolvedValueOnce(currentSession);
     const busy = makeInteraction("1-2");
     await rangeModal.execute(busy as never, ["s1"], config);
@@ -186,6 +186,6 @@ describe("chess range modal", () => {
 
     expect(interaction.deferReply).toHaveBeenCalledTimes(1);
     expect(interaction.editReply).toHaveBeenCalledTimes(1);
-    expect(animatingSessions.has("s1")).toBe(false);
+    expect(animations.isMaking("s1")).toBe(false);
   });
 });

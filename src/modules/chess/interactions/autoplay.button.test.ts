@@ -53,7 +53,7 @@ vi.mock("./response.js", () => ({
   queuedButtonEdit: mocks.queuedButtonEdit,
 }));
 
-import { animatingSessions } from "./action.button.js";
+import animations from "#modules/chess/services/animations.service.js";
 import autoplayButton from "./autoplay.button.js";
 
 const config = { t: ((key: string) => key) as never } as never;
@@ -105,7 +105,7 @@ describe("chess autoplay button", () => {
   });
 
   it("does not play while the board's animation is being made", async () => {
-    animatingSessions.add("session-id");
+    animations.start("session-id");
     const deferUpdate = vi.fn(async () => undefined);
     try {
       await autoplayButton.execute(
@@ -114,7 +114,7 @@ describe("chess autoplay button", () => {
         config
       );
     } finally {
-      animatingSessions.delete("session-id");
+      animations.finish("session-id");
     }
 
     expect(deferUpdate).toHaveBeenCalledTimes(1);

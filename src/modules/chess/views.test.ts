@@ -6,10 +6,11 @@ import type { RatingEmojis } from "#modules/chess/services/rating-emojis.service
 import { RATING_ORDER, playerSide } from "./ratings.js";
 import type { ChessSession, GameAnalysis, GameSummary } from "./types.js";
 import {
+  type BoardOptions,
   EPHEMERAL_FLAGS,
   PUBLIC_FLAGS,
   accountMessage,
-  chessView,
+  chessView as drawView,
   listMessage,
   movePly,
   reportMessage,
@@ -19,9 +20,21 @@ import {
 vi.mock("#modules/chess/rendering/board.js", () => ({
   renderBoard: vi.fn(async () => Buffer.from("image")),
 }));
-vi.mock("#modules/chess/rendering/animate.js", () => ({
-  renderAnimatedBoard: vi.fn(async () => Buffer.from("webp")),
-}));
+
+/** The views service's call, with a stand-in for its queued renderer. */
+const animate = vi.fn(async () => Buffer.from("webp"));
+function chessView(
+  ...args: [
+    Parameters<typeof drawView>[0],
+    TFunction,
+    RatingEmojis,
+    boolean?,
+    BoardOptions?,
+  ]
+) {
+  const [session, translate, emojis, ephemeral = true, options = {}] = args;
+  return drawView(session, translate, emojis, ephemeral, options, animate);
+}
 
 const t: TFunction = (key, options) =>
   `${key}${options ? ` ${JSON.stringify(options)}` : ""}`;
