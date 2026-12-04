@@ -14,18 +14,9 @@ import {
   RANGE_MODAL_ID,
 } from "./action.button.js";
 import { applyPatch, ownedSession } from "./common.js";
+import { acknowledgeModal } from "./response.js";
 
 const logger = loggerMaker("chess");
-
-async function acknowledgeModal(
-  interaction: ModalSubmitInteraction
-): Promise<void> {
-  if (interaction.isFromMessage()) {
-    await interaction.deferUpdate();
-  } else {
-    await interaction.deferReply();
-  }
-}
 
 async function renderRangeAnimation(
   interaction: ModalSubmitInteraction,

@@ -20,13 +20,6 @@ class ChessAccountService implements Service {
     return accounts;
   }
 
-  async get(userId: string, platform: ChessPlatform): Promise<string | null> {
-    const row = await prisma.chessAccount.findUnique({
-      where: { userId_platform: { userId, platform } },
-    });
-    return row?.username ?? null;
-  }
-
   async link(
     userId: string,
     platform: ChessPlatform,

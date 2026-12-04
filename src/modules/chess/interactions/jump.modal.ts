@@ -7,6 +7,7 @@ import views from "#modules/chess/services/views.service.js";
 import { editable } from "#modules/chess/views.js";
 import { JUMP_FIELD_ID, JUMP_MODAL_ID } from "./action.button.js";
 import { applyPatch, ownedSession } from "./common.js";
+import { acknowledgeModal } from "./response.js";
 
 export default declareInteractionHandler<ModalSubmitInteraction>({
   customId: JUMP_MODAL_ID,
@@ -34,11 +35,7 @@ export default declareInteractionHandler<ModalSubmitInteraction>({
 
     // Acknowledged first: the queue may hold an edit longer than Discord's
     // 3 seconds to answer a modal.
-    if (interaction.isFromMessage()) {
-      await interaction.deferUpdate();
-    } else {
-      await interaction.deferReply();
-    }
+    await acknowledgeModal(interaction);
     await autoplay.exclusive(session.id, async () => {
       const updated = applyPatch(session, { ply: target, animated: false });
       const targetRevision = updated.revision;

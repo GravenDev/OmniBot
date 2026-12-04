@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   findMany: vi.fn(),
-  findUnique: vi.fn(),
   upsert: vi.fn(),
   deleteMany: vi.fn(),
 }));
@@ -11,7 +10,6 @@ vi.mock("#lib/runtime/database.js", () => ({
   default: {
     chessAccount: {
       findMany: mocks.findMany,
-      findUnique: mocks.findUnique,
       upsert: mocks.upsert,
       deleteMany: mocks.deleteMany,
     },
@@ -37,12 +35,6 @@ describe("ChessAccountService", () => {
   });
 
   it("gets, links, unlinks and removes user accounts", async () => {
-    mocks.findUnique.mockResolvedValueOnce({ username: "Alice" });
-    expect(await accountStore.get("u1", "lichess")).toBe("Alice");
-
-    mocks.findUnique.mockResolvedValueOnce(null);
-    expect(await accountStore.get("u1", "chesscom")).toBeNull();
-
     await accountStore.link("u1", "lichess", "Alice2");
     expect(mocks.upsert).toHaveBeenCalledWith({
       where: { userId_platform: { userId: "u1", platform: "lichess" } },

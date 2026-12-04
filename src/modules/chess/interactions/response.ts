@@ -105,6 +105,20 @@ export async function deferWithEphemeralStatus(
   };
 }
 
+/**
+ * Acknowledges a modal before a slow edit: one sent from a board updates that
+ * message, one from a command answers with a reply of its own.
+ */
+export async function acknowledgeModal(
+  interaction: ModalSubmitInteraction
+): Promise<void> {
+  if (interaction.isFromMessage()) {
+    await interaction.deferUpdate();
+  } else {
+    await interaction.deferReply();
+  }
+}
+
 /** Acknowledges a modal with an ephemeral status, then returns a public result. */
 export async function startDirectFlow(
   interaction: ModalSubmitInteraction,
