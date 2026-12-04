@@ -301,7 +301,7 @@ Les variantes (Atomic, Three-check, Roi de la colline…) s'affichent sur l'éch
 
 ### `/chess games [platform] [username] [member]`
 
-Liste, visible de vous seul, les parties d'un joueur des 30 derniers jours (50 au plus, 5 par page) ; sur Chess.com, ses parties par correspondance en cours viennent en tête. Sans `username`, le bot utilise le ou les comptes liés du membre (ou les vôtres si `member` est omis) ; si `username` est indiqué, `platform` est obligatoire. Le bouton **Voir** d'une partie la publie dans le salon, sur un échiquier où le joueur demandé est en bas ; une partie en cours affiche à la place **Regarder**, qui lance son suivi en direct (voir `/chess watch`).
+Liste, visible de vous seul, les parties d'un joueur des 30 derniers jours (50 au plus, 5 par page) ; sur Chess.com, ses parties par correspondance en cours viennent en tête. Sans `username`, le bot utilise le ou les comptes liés du membre (ou les vôtres si `member` est omis) ; si `username` est indiqué, `platform` est obligatoire. Quand les deux comptes liés sont lus et que les parties d'un des sites ne peuvent pas être lues (site en panne, compte renommé, limite de requêtes), la liste montre celles de l'autre et nomme celui qui manque. Le bouton **Voir** d'une partie la publie dans le salon, sur un échiquier où le joueur demandé est en bas ; une partie en cours affiche à la place **Regarder**, qui lance son suivi en direct (voir `/chess watch`).
 
 ### `/chess game [url]`
 

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { declareService, type Service } from "#lib/module/service.js";
 import type {
   ChessMode,
+  ChessPlatform,
   ChessSession,
   ChessSide,
   GameAnalysis,
@@ -18,6 +19,7 @@ const MAX_SESSIONS = 2_000;
 /** A list keeps the account it was fetched for; a board, its parsed game. */
 export interface SessionContent {
   requestedPlayer?: string | undefined;
+  unavailableSources?: ChessPlatform[];
   parsed?: ParsedGame;
   flipped?: boolean;
 }
@@ -30,7 +32,12 @@ class SessionService implements Service {
     mode: ChessMode,
     side: ChessSide,
     games: GameSummary[],
-    { requestedPlayer, parsed, flipped = false }: SessionContent = {}
+    {
+      requestedPlayer,
+      unavailableSources,
+      parsed,
+      flipped = false,
+    }: SessionContent = {}
   ): ChessSession {
     const session: ChessSession = {
       id: randomUUID(),
@@ -46,6 +53,7 @@ class SessionService implements Service {
       expiresAt: Date.now() + SESSION_TTL_MS,
     };
     if (requestedPlayer) session.requestedPlayer = requestedPlayer;
+    if (unavailableSources) session.unavailableSources = unavailableSources;
     if (parsed) session.parsed = parsed;
     this.makeRoom(ownerId);
     this.sessions.set(session.id, session);

@@ -212,6 +212,16 @@ function sourcesLabel(games: readonly GameSummary[]): string {
   return unique.size > 0 ? Array.from(unique).join(" · ") : "PGN";
 }
 
+/** Names the linked sites whose games could not be read. */
+export function unavailableNotice(
+  sources: readonly ChessPlatform[],
+  t: TFunction
+): string {
+  return t("list.unavailable", {
+    sources: sources.map((source) => SITE_NAMES[source]).join(", "),
+  });
+}
+
 export function listMessage(
   session: ChessSession,
   t: TFunction,
@@ -232,6 +242,9 @@ export function listMessage(
             source: sourcesLabel(session.games),
             count: String(session.games.length),
           }),
+          ...(session.unavailableSources?.length
+            ? [`-# ${unavailableNotice(session.unavailableSources, t)}`]
+            : []),
         ].join("\n")
       )
     );

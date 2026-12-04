@@ -80,6 +80,8 @@ export interface ChessSession {
   games: GameSummary[];
   /** Username whose account supplied the list, when there is one. */
   requestedPlayer?: string;
+  /** Linked sites whose games could not be fetched: the list lacks them. */
+  unavailableSources?: ChessPlatform[];
   page: number;
   parsed?: ParsedGame;
   ply: number;

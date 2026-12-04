@@ -32,6 +32,7 @@
 
   "list.title": "Recent games",
   "list.subtitle": "{{source}} · {{count}} games · last 30 days",
+  "list.unavailable": "Could not read the games on {{sources}} for now.",
   "list.view": "View",
   "list.watch": "Watch",
   "list.ongoing": "In progress",
