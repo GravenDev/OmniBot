@@ -301,7 +301,7 @@ describe("/chess games", () => {
       {
         requestedPlayer: undefined,
         requestedPlayers: { lichess: "Hero", chesscom: "Hero" },
-        unavailableSources: ["chesscom"],
+        unavailableSites: ["chesscom"],
       }
     );
   });

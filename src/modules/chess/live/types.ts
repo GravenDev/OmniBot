@@ -1,11 +1,9 @@
-import type { GameResult } from "#modules/chess/types.js";
-
-export type LiveSource = "lichess" | "chesscom";
+import type { ChessSite, GameResult } from "#modules/chess/types.js";
 
 /** One followed game, as stored in the database and shown in its message. */
 export interface LiveGame {
   id: string;
-  source: LiveSource;
+  source: ChessSite;
   gameId: string;
   url: string;
   guildId: string;
@@ -27,7 +25,7 @@ export interface LiveGame {
 
 /** A game as its site's feed shows it now. */
 export interface LiveSnapshot {
-  source: LiveSource;
+  source: ChessSite;
   gameId: string;
   url: string;
   white: string;

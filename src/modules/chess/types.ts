@@ -4,8 +4,10 @@ import type { Classification } from "wintrchess/classify";
 import type { Evaluation } from "wintrchess/engine";
 import type { Speed } from "./speed.js";
 
-export type ChessSource = "lichess" | "chesscom" | "url" | "pgn";
-export type ChessPlatform = "lichess" | "chesscom";
+/** A chess site the bot reads games from, as the module names it. */
+export type ChessSite = "lichess" | "chesscom";
+/** Where a game comes from: a chess site, a link, or a pasted PGN. */
+export type ChessSource = ChessSite | "url" | "pgn";
 export type ChessMode = "view" | "report" | "analyse";
 export type ChessView = "board" | "analyse" | "report";
 export type ChessSide = "white" | "black";
@@ -81,9 +83,9 @@ export interface ChessSession {
   /** Username whose account supplied the list, when there is one. */
   requestedPlayer?: string;
   /** Username per site, for a list merged from several linked accounts. */
-  requestedPlayers?: Partial<Record<ChessPlatform, string>>;
+  requestedPlayers?: Partial<Record<ChessSite, string>>;
   /** Linked sites whose games could not be fetched: the list lacks them. */
-  unavailableSources?: ChessPlatform[];
+  unavailableSites?: ChessSite[];
   page: number;
   parsed?: ParsedGame;
   ply: number;

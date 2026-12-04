@@ -1,6 +1,7 @@
 import { declareService, type Service } from "#lib/module/service.js";
 import prisma from "#lib/runtime/database.js";
-import type { LiveGame, LiveSource } from "#modules/chess/live/types.js";
+import type { LiveGame } from "#modules/chess/live/types.js";
+import type { ChessSite } from "#modules/chess/types.js";
 
 /** A watch to store: its id is generated unless the caller brings one. */
 export type NewLiveGame = Omit<LiveGame, "id" | "finished" | "result"> &
@@ -14,7 +15,7 @@ type Row =
 function fromRow(row: Row): LiveGame {
   return {
     id: row.id,
-    source: row.source as LiveSource,
+    source: row.source as ChessSite,
     gameId: row.gameId,
     url: row.url,
     guildId: row.guildId,

@@ -1,6 +1,7 @@
 import { DiscordAPIError, RESTJSONErrorCodes } from "discord.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { LiveGame, LiveSource } from "#modules/chess/live/types.js";
+import type { LiveGame } from "#modules/chess/live/types.js";
+import type { ChessSite } from "#modules/chess/types.js";
 
 const liveGame = vi.hoisted(() => vi.fn());
 const setMoves = vi.hoisted(() => vi.fn());
@@ -47,7 +48,7 @@ vi.mock("./sites.service.js", async (importOriginal) => {
     default: {
       moveStreams: actual.moveStreams,
       // Each site keeps its cadence and its stream; only the feed is faked.
-      siteOf: (source: LiveSource) =>
+      siteOf: (source: ChessSite) =>
         Object.assign(Object.create(actual.siteOf(source)), { liveGame }),
     },
   };

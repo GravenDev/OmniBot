@@ -1,9 +1,9 @@
 import { declareService, type Service } from "#lib/module/service.js";
 import prisma from "#lib/runtime/database.js";
-import { isLiveSource } from "#modules/chess/sites/sources.js";
-import type { ChessPlatform } from "#modules/chess/types.js";
+import { isChessSite } from "#modules/chess/sites/sources.js";
+import type { ChessSite } from "#modules/chess/types.js";
 
-export type LinkedAccounts = Partial<Record<ChessPlatform, string>>;
+export type LinkedAccounts = Partial<Record<ChessSite, string>>;
 
 /** Persists linked Lichess and Chess.com usernames per Discord user. */
 class ChessAccountService implements Service {
@@ -13,7 +13,7 @@ class ChessAccountService implements Service {
     });
     const accounts: LinkedAccounts = {};
     for (const row of rows) {
-      if (isLiveSource(row.platform)) {
+      if (isChessSite(row.platform)) {
         accounts[row.platform] = row.username;
       }
     }
@@ -22,7 +22,7 @@ class ChessAccountService implements Service {
 
   async link(
     userId: string,
-    platform: ChessPlatform,
+    platform: ChessSite,
     username: string
   ): Promise<void> {
     await prisma.chessAccount.upsert({
@@ -32,7 +32,7 @@ class ChessAccountService implements Service {
     });
   }
 
-  async unlink(userId: string, platform: ChessPlatform): Promise<boolean> {
+  async unlink(userId: string, platform: ChessSite): Promise<boolean> {
     const result = await prisma.chessAccount.deleteMany({
       where: { userId, platform },
     });

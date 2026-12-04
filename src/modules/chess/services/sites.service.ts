@@ -1,24 +1,25 @@
 import { declareService, type Service } from "#lib/module/service.js";
 import { gameSummaryFromPgn } from "#modules/chess/games/summary.js";
-import type { LiveSnapshot, LiveSource } from "#modules/chess/live/types.js";
+import type { LiveSnapshot } from "#modules/chess/live/types.js";
 import type {
   ChessSiteClient,
   MoveStream,
   ParsedGameUrl,
 } from "#modules/chess/sites/types.js";
 import { gameUrl } from "#modules/chess/sites/url.js";
+import type { ChessSite } from "#modules/chess/types.js";
 import type { GameSummary } from "#modules/chess/types.js";
 import chesscom from "./chesscom.service.js";
 import lichess from "./lichess.service.js";
 
 const SITES = { lichess, chesscom } satisfies Record<
-  LiveSource,
+  ChessSite,
   ChessSiteClient
 >;
 
 /** The chess sites, found by source or by game URL. */
 class SitesService implements Service {
-  siteOf(source: LiveSource): ChessSiteClient {
+  siteOf(source: ChessSite): ChessSiteClient {
     return SITES[source];
   }
 
@@ -36,7 +37,7 @@ class SitesService implements Service {
     throw new Error(`Unsupported game URL host: ${url.hostname}`);
   }
 
-  /** The game a page URL names, for `/chess view url`. */
+  /** The game a page URL names, for `/chess game url`. */
   async fetchGameFromUrl(url: string): Promise<GameSummary> {
     const game = this.parseGameUrl(url);
     const imported = await this.siteOf(game.source).importGame(game);

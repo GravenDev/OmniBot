@@ -1,12 +1,12 @@
-import type { LiveSource } from "#modules/chess/live/types.js";
+import type { ChessSite } from "#modules/chess/types.js";
 
 /** Each chess site's name, as members read it. */
 export const SITE_NAMES = {
   lichess: "Lichess",
   chesscom: "Chess.com",
-} satisfies Record<LiveSource, string>;
+} satisfies Record<ChessSite, string>;
 
-/** True for a game source that is a chess site, not a URL or a pasted PGN. */
-export function isLiveSource(source: string): source is LiveSource {
+/** True for a chess site's id, not a URL, a pasted PGN or another string. */
+export function isChessSite(source: string): source is ChessSite {
   return Object.hasOwn(SITE_NAMES, source);
 }

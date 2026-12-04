@@ -1,10 +1,6 @@
 import type { Classification } from "wintrchess/classify";
-import type {
-  ChessPlatform,
-  ChessSession,
-  ChessSide,
-  GameSummary,
-} from "./types.js";
+import type { ChessSite } from "#modules/chess/types.js";
+import type { ChessSession, ChessSide, GameSummary } from "./types.js";
 
 export const RATING_ASSETS: Record<Classification, string> = {
   brilliant: "brilliant",
@@ -45,8 +41,7 @@ export function requestedPlayerOf(
   game: GameSummary
 ): string | undefined {
   return (
-    owner.requestedPlayers?.[game.source as ChessPlatform] ??
-    owner.requestedPlayer
+    owner.requestedPlayers?.[game.source as ChessSite] ?? owner.requestedPlayer
   );
 }
 

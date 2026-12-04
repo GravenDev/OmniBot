@@ -1,13 +1,14 @@
-import type { LiveSnapshot, LiveSource } from "#modules/chess/live/types.js";
+import type { LiveSnapshot } from "#modules/chess/live/types.js";
+import type { ChessSite } from "#modules/chess/types.js";
 import type { GameSummary } from "#modules/chess/types.js";
 
 export interface ParsedGameUrl {
-  source: LiveSource;
+  source: ChessSite;
   id: string;
   kind?: "live" | "daily";
 }
 
-/** A game's PGN read from its site, for `/chess view url`. */
+/** A game's PGN read from its site, for `/chess game url`. */
 export interface ImportedPgn {
   pgn: string;
   timeClass?: string;
@@ -29,13 +30,13 @@ export interface MoveStream {
 
 /** What the module asks of a chess site: the rest never names one. */
 export interface ChessSiteClient {
-  readonly id: LiveSource;
+  readonly id: ChessSite;
   /**
    * The game a page URL names, null for another site's page; throws for a
    * page of this site that is no game.
    */
   parseUrl(url: URL, raw: string): ParsedGameUrl | null;
-  /** The player's games of the last days, for `/chess view`. */
+  /** The player's games of the last days, for `/chess games`. */
   listGames(username: string): Promise<GameSummary[]>;
   /** The PGN of the game a URL names. */
   importGame(game: ParsedGameUrl): Promise<ImportedPgn>;
