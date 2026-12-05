@@ -260,11 +260,7 @@ export function listMessage(
       );
     }
     const index = start + offset;
-    const watchable =
-      session.mode === "view" &&
-      !!game.ongoing &&
-      !!game.url &&
-      isChessSite(game.source);
+    const watchable = !!game.ongoing && !!game.url && isChessSite(game.source);
     container.addSectionComponents((section) =>
       section
         .addTextDisplayComponents((text) =>
@@ -783,10 +779,6 @@ export async function chessView(
   const analysis = session.analysis;
   if (!analysis) throw new Error("No analysis in this session");
   return boardView(session, t, emojis, ephemeral, options, animate, analysis);
-}
-
-export function analysingMessage(t: TFunction): ChessMessage {
-  return textMessage(t("viewer.analysing"));
 }
 
 export function preparingMessage(t: TFunction): ChessMessage {

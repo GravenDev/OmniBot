@@ -23,12 +23,7 @@ export default declareInteractionHandler<ButtonInteraction>({
     if (!session) return;
 
     const game = session.games[Number(rawIndex)];
-    if (
-      session.mode !== "view" ||
-      !game?.ongoing ||
-      !game.url ||
-      !interaction.guildId
-    ) {
+    if (!game?.ongoing || !game.url || !interaction.guildId) {
       await replyEphemeral(interaction, config.t("error.invalid"));
       return;
     }

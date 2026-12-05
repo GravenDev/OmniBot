@@ -42,7 +42,7 @@ const analysis: GameAnalysis = {
 describe("run", () => {
   it("keeps the analysis on a session that expired while it ran", async () => {
     vi.mocked(stockfish.analyse).mockResolvedValue(analysis);
-    const session = store.create("owner", "analyse", "white", [game], {
+    const session = store.create("owner", "white", [game], {
       parsed: parseGame(game.pgn)!,
     });
     // Evicted or swept while Stockfish ran: the store no longer has it.
@@ -63,7 +63,7 @@ describe("run", () => {
       })
     );
 
-    const session = store.create("owner", "analyse", "white", [game], {
+    const session = store.create("owner", "white", [game], {
       parsed: parseGame(game.pgn)!,
     });
 
@@ -83,7 +83,7 @@ describe("run", () => {
   it("reuses a completed analysis", async () => {
     vi.mocked(stockfish.analyse).mockReset();
     vi.mocked(stockfish.analyse).mockResolvedValue(analysis);
-    const session = store.create("owner", "report", "white", [game], {
+    const session = store.create("owner", "white", [game], {
       parsed: parseGame(game.pgn)!,
     });
     await analyses.run(session);
@@ -106,7 +106,7 @@ describe("run limits", () => {
   }
 
   function sessionOf(owner: string) {
-    const session = store.create(owner, "analyse", "white", [game], {
+    const session = store.create(owner, "white", [game], {
       parsed: parseGame(game.pgn)!,
     });
     return session;
@@ -195,15 +195,9 @@ describe("run of a variant", () => {
       ...game,
       pgn: '[Variant "Atomic"]\n[Result "*"]\n\n1. e4 e5 *',
     };
-    const session = store.create(
-      "variant-owner",
-      "analyse",
-      "white",
-      [atomic],
-      {
-        parsed: parseGame(atomic.pgn)!,
-      }
-    );
+    const session = store.create("variant-owner", "white", [atomic], {
+      parsed: parseGame(atomic.pgn)!,
+    });
 
     const refused = analyses.run(session);
     await expect(refused).rejects.toBeInstanceOf(Error);

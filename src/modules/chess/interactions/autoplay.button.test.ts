@@ -68,7 +68,6 @@ function session(overrides: Partial<ChessSession> = {}): ChessSession {
   return {
     id: "session-id",
     ownerId: "owner",
-    mode: "view",
     view: "board",
     side: "white",
     games: [],

@@ -71,7 +71,6 @@ function session(overrides: Partial<ChessSession> = {}): ChessSession {
   return {
     id: "session-id",
     ownerId: "owner",
-    mode: "report",
     view: "report",
     side: "white",
     games: [],
@@ -264,7 +263,7 @@ describe("chess action buttons", () => {
   });
 
   it("runs the analysis itself when the report is clicked first", async () => {
-    current = session({ mode: "report", view: "board" });
+    current = session({ view: "board" });
     mocks.ownedSession.mockResolvedValue(current);
 
     await action.execute({} as never, ["session-id", "report"], config);
@@ -324,7 +323,7 @@ describe("chess action buttons", () => {
   });
 
   it("refuses the switch before an analysis exists", async () => {
-    current = session({ mode: "view", view: "board" });
+    current = session({ view: "board" });
     mocks.ownedSession.mockResolvedValue(current);
 
     await action.execute({} as never, ["session-id", "opponent"], config);

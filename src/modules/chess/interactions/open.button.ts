@@ -51,7 +51,7 @@ export default declareInteractionHandler<ButtonInteraction>({
       }
       const side = flippedFlag === "1" ? "black" : "white";
       const session = openBoard(
-        { ownerId: interaction.user.id, mode: "view", side },
+        { ownerId: interaction.user.id, side },
         game,
         parsed
       );

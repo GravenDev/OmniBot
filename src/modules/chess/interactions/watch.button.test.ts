@@ -58,7 +58,6 @@ function interaction() {
 const session = {
   id: "session",
   ownerId: "owner",
-  mode: "view",
   requestedPlayers: { lichess: "RedsTom" },
   games: [
     {
@@ -154,17 +153,6 @@ describe("list watch button", () => {
   it("recognises button interactions", () => {
     expect(watchButton.check({ isButton: () => true } as never)).toBe(true);
     expect(watchButton.check({ isButton: () => false } as never)).toBe(false);
-  });
-
-  it("refuses a watch started from an analysis list", async () => {
-    const event = interaction();
-    mocks.ownedSession.mockResolvedValue({ ...session, mode: "analyse" });
-
-    await watchButton.execute(event as never, ["session", "0"], config);
-
-    expect(mocks.replyEphemeral).toHaveBeenCalledWith(event, "error.invalid");
-    expect(event.reply).not.toHaveBeenCalled();
-    expect(event.deferUpdate).not.toHaveBeenCalled();
   });
 
   it("says the watch did not start when it cannot be saved", async () => {
