@@ -5,7 +5,7 @@ Ce guide explique comment créer des commandes slash Discord dans vos modules. L
 ## Créer une commande
 
 ::: tip
-Définissez les noms et descriptions des commandes en anglais par défaut — ils servent de valeur de repli quand aucune traduction n'est disponible pour la locale du serveur. Dans ce bot, seules les descriptions sont localisées via `setDescriptionLocalizations()` ; les noms de commandes restent en anglais.
+Définissez les noms et descriptions des commandes en anglais par défaut — ils servent de valeur de repli quand aucune traduction n'est disponible pour la locale du serveur. Dans ce bot, seules les descriptions et les choix sont localisés (`setDescriptionLocalizations()`, le `name_localizations` d'un choix) ; les noms des commandes, sous-commandes et options restent en anglais. Discord affiche un nom dans la langue du client de chaque membre alors que le bot répond dans la langue du serveur : une réponse qui cite l'option `membre` enverrait un membre au client anglais chercher une option qu'il voit `member`. Un menu contextuel fait exception : son nom est le libellé de l'entrée du menu, il est donc traduit.
 :::
 
 ```typescript
@@ -207,7 +207,7 @@ data: new SlashCommandBuilder()
   .setDescriptionLocalizations({ fr: "Dit bonjour !" }),
 ```
 
-> Dans ce bot, seules les descriptions sont localisées. Les noms de commandes restent en anglais.
+> Dans ce bot, seules les descriptions et les choix sont localisés. Les noms des commandes, sous-commandes et options restent en anglais.
 
 Pour les chaînes spécifiques au module dans les réponses de commandes, utilisez `config.t()` pour chercher les traductions dans vos fichiers i18n :
 
