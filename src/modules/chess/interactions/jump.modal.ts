@@ -2,7 +2,7 @@ import type { ModalSubmitInteraction } from "discord.js";
 import { replyEphemeral } from "#lib/discord/reply.js";
 import { declareInteractionHandler } from "#lib/module/interaction.js";
 import { parseMoveTarget } from "#modules/chess/moves-range.js";
-import autoplay from "#modules/chess/services/autoplay.service.js";
+import store from "#modules/chess/services/session.service.js";
 import views from "#modules/chess/services/views.service.js";
 import { editable } from "#modules/chess/views.js";
 import { JUMP_FIELD_ID, JUMP_MODAL_ID } from "./action.button.js";
@@ -36,7 +36,7 @@ export default declareInteractionHandler<ModalSubmitInteraction>({
     // Acknowledged first: the queue may hold an edit longer than Discord's
     // 3 seconds to answer a modal.
     await acknowledgeModal(interaction);
-    await autoplay.exclusive(session.id, async () => {
+    await store.queueEdit(session.id, async () => {
       const updated = applyPatch(session, { ply: target, animated: false });
       const targetRevision = updated.revision;
       const snapshot = { ...updated };

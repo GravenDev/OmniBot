@@ -257,46 +257,7 @@ describe("chess message views", () => {
       "chess-action:session-id:board ♟️ viewer.game true",
       "chess-action:session-id:analyse 🔍 viewer.analyse false",
       "chess-action:session-id:report 📊 viewer.report false",
-      "chess-autoplay:session-id:play ▶ viewer.play false",
     ]);
-  });
-
-  it("offers to pause a board playing on its own", async () => {
-    const message = await chessView(session({ ply: 1 }), t, EMOJIS, true, {
-      playing: true,
-    });
-    const actions = message.components[1]?.toJSON() as ReturnType<
-      typeof JSON.parse
-    >;
-    expect(actions.components.at(-1)).toMatchObject({
-      custom_id: "chess-autoplay:session-id:pause",
-      label: "⏸ viewer.pause",
-      disabled: false,
-    });
-  });
-
-  it("disables play on a game without moves", async () => {
-    const message = await chessView(
-      session({ parsed: { ...parsed, steps: [] }, ply: 0 }),
-      t,
-      EMOJIS
-    );
-    const actions = message.components[1]?.toJSON() as ReturnType<
-      typeof JSON.parse
-    >;
-    expect(actions.components.at(-1)).toMatchObject({
-      custom_id: "chess-autoplay:session-id:play",
-      disabled: true,
-    });
-  });
-
-  it("keeps play out of the report, which has no board to move", () => {
-    const message = reportMessage(
-      session({ analysis, view: "report" }),
-      t,
-      EMOJIS
-    );
-    expect(JSON.stringify(message)).not.toContain("chess-autoplay");
   });
 
   it("disables analyse and report for a variant, which Stockfish cannot rate", async () => {
@@ -318,7 +279,6 @@ describe("chess message views", () => {
       "chess-action:session-id:board true",
       "chess-action:session-id:analyse true",
       "chess-action:session-id:report true",
-      "chess-autoplay:session-id:play false",
     ]);
   });
 
@@ -391,7 +351,6 @@ describe("chess message views", () => {
       "chess-action:session-id:board ♟️ viewer.game false",
       "chess-action:session-id:analyse 🔍 viewer.analyse true",
       "chess-action:session-id:report 📊 viewer.report false",
-      "chess-autoplay:session-id:play ▶ viewer.play false",
     ]);
   });
 
@@ -626,17 +585,6 @@ describe("chess message views", () => {
     expect(json).toContain("viewer.subtitleAnimatedRange");
     expect(json).toContain("analyse.animatedSummary");
     expect(json).toContain("chess-action:session-id:range");
-  });
-
-  it("disables ▶ while the board's animation is being made", async () => {
-    const json = JSON.stringify(
-      await chessView(session({ view: "board" }), t, EMOJIS, true, {
-        busy: "animate",
-      })
-    );
-    expect(json).toMatch(
-      /"custom_id":"chess-autoplay:session-id:play"[^}]*"disabled":true/
-    );
   });
 
   it("labels the animated range in the guild's language", async () => {

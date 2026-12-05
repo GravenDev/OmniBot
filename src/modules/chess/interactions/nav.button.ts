@@ -3,7 +3,6 @@ import { replyEphemeral } from "#lib/discord/reply.js";
 import { declareInteractionHandler } from "#lib/module/interaction.js";
 import { loggerMaker } from "#lib/runtime/logger.js";
 import animations from "#modules/chess/services/animations.service.js";
-import autoplay from "#modules/chess/services/autoplay.service.js";
 import store from "#modules/chess/services/session.service.js";
 import views from "#modules/chess/services/views.service.js";
 import type { ChessSession } from "#modules/chess/types.js";
@@ -58,14 +57,14 @@ export default declareInteractionHandler<ButtonInteraction>({
             { ...session, ...initialPatch },
             config.t
           );
-          await autoplay.exclusive(session.id, async () => {
+          await store.queueEdit(session.id, async () => {
             if (session.revision !== startRevision) return;
             applyPatch(session, initialPatch);
             await edit(animated);
           });
         } catch (error) {
           logger.error({ err: error }, "Chess flip animation failed");
-          await autoplay.exclusive(session.id, async () => {
+          await store.queueEdit(session.id, async () => {
             if (session.revision !== startRevision) return;
             const still = applyPatch(session, {
               ...initialPatch,

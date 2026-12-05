@@ -1,6 +1,6 @@
 import { MessageFlags } from "discord.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import autoplay from "#modules/chess/services/autoplay.service.js";
+import store from "#modules/chess/services/session.service.js";
 import { editable, type ChessMessage } from "#modules/chess/views.js";
 import {
   beginButtonEdit,
@@ -237,9 +237,9 @@ describe("queued board edits", () => {
     expect(fake.deferred.edit).not.toHaveBeenCalled();
   });
 
-  it("acknowledges a press while an autoplay edit is on its way", async () => {
+  it("acknowledges a press while another edit of the board is on its way", async () => {
     let land: () => void = () => undefined;
-    const inFlight = autoplay.exclusive(
+    const inFlight = store.queueEdit(
       "session",
       () => new Promise<void>((resolve) => (land = resolve))
     );

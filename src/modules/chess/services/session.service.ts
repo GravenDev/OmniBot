@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { declareService, type Service } from "#lib/module/service.js";
+import { KeyedQueue } from "#lib/runtime/keyed-queue.js";
 import {
   type ChessSession,
   type ChessSide,
@@ -24,6 +25,17 @@ export interface SessionContent {
 
 class SessionService implements Service {
   private readonly sessions = new Map<string, ChessSession>();
+  /**
+   * By session: the edits of its board, one at a time. Each press edits
+   * through its own interaction token, so Discord would not keep their order
+   * otherwise, and an older view could land last.
+   */
+  private readonly edits = new KeyedQueue();
+
+  /** Runs `task`, an edit of the board, once the edit in flight has landed. */
+  queueEdit<T>(sessionId: string, task: () => Promise<T>): Promise<T> {
+    return this.edits.run(sessionId, task);
+  }
 
   create(
     ownerId: string,

@@ -15,21 +15,18 @@ const mocks = vi.hoisted(() => ({
   replyEphemeral: vi.fn(),
   editButtonMessage: vi.fn(),
   queuedButtonEdit: vi.fn(),
-  exclusive: vi.fn(async (_id: string, task: () => Promise<unknown>) => task()),
+  queueEdit: vi.fn(async (_id: string, task: () => Promise<unknown>) => task()),
 }));
 
 vi.mock("#lib/discord/reply.js", () => ({
   replyEphemeral: mocks.replyEphemeral,
 }));
 vi.mock("#modules/chess/services/session.service.js", () => ({
-  default: { get: mocks.get, update: mocks.update },
+  default: { get: mocks.get, update: mocks.update, queueEdit: mocks.queueEdit },
 }));
 vi.mock("#modules/chess/views.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("#modules/chess/views.js")>()),
   errorMessage: mocks.errorMessage,
-}));
-vi.mock("#modules/chess/services/autoplay.service.js", () => ({
-  default: { exclusive: mocks.exclusive },
 }));
 vi.mock("#modules/chess/services/views.service.js", () => ({
   default: { chessView: mocks.chessView },
@@ -177,7 +174,7 @@ describe("chess navigation button", () => {
       "error.invalid"
     );
     expect(mocks.update).not.toHaveBeenCalled();
-    // An error alone leaves the board, and its autoplay, as they were.
+    // An error alone leaves the board as it was.
     expect(mocks.queuedButtonEdit).not.toHaveBeenCalled();
   });
 
@@ -211,7 +208,7 @@ describe("chess navigation button", () => {
     expect(current.flipped).toBe(true);
     expect(mocks.editButtonMessage).toHaveBeenCalledTimes(1);
     // Posted in the board's queue, after the edits pressed meanwhile.
-    expect(mocks.exclusive).toHaveBeenCalledWith(
+    expect(mocks.queueEdit).toHaveBeenCalledWith(
       "session-id",
       expect.any(Function)
     );

@@ -5,7 +5,6 @@ import type { ChessSession } from "#modules/chess/types.js";
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   replyEphemeral: vi.fn(),
-  stop: vi.fn(),
 }));
 
 vi.mock("#lib/discord/reply.js", () => ({
@@ -13,9 +12,6 @@ vi.mock("#lib/discord/reply.js", () => ({
 }));
 vi.mock("#modules/chess/services/session.service.js", () => ({
   default: { get: mocks.get },
-}));
-vi.mock("#modules/chess/services/autoplay.service.js", () => ({
-  default: { stop: mocks.stop },
 }));
 
 import { ownedSession } from "./common.js";
@@ -69,13 +65,5 @@ describe("ownedSession", () => {
       'error.notOwner:{"user":"<@someone-else>"}',
       NO_MENTIONS_REPLY
     );
-  });
-
-  it("leaves the board's autoplay alone: only a redraw stops it", async () => {
-    mocks.get.mockReturnValue(session());
-
-    await ownedSession(interaction, "session-id", t);
-
-    expect(mocks.stop).not.toHaveBeenCalled();
   });
 });

@@ -20,8 +20,7 @@ export type ChessInteraction =
 
 /**
  * The session behind a button, for its owner only. It changes nothing: a
- * handler that redraws the board stops its autoplay through
- * `autoplay.exclusive`.
+ * handler that redraws the board does it through `store.queueEdit`.
  */
 export async function ownedSession(
   interaction: ChessInteraction,
