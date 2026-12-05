@@ -45,7 +45,6 @@ export default declareCommand<SeniorityConfigSchema>({
         .addUserOption((option) =>
           option
             .setName("member")
-            .setNameLocalizations({ fr: "membre" })
             .setDescription("Member whose seniority to recompute")
             .setDescriptionLocalizations({
               fr: "Membre dont recalculer l'ancienneté",
