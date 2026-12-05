@@ -70,7 +70,7 @@ describe("chess live open button", () => {
       "https://www.chess.com/game/daily/12345"
     );
     expect(mocks.openBoard).toHaveBeenCalledWith(
-      { ownerId: "u1", mode: "view", side: "black" },
+      { ownerId: "u1", side: "black" },
       expect.anything(),
       expect.anything()
     );

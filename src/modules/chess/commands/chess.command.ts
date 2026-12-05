@@ -26,7 +26,6 @@ import watches, {
   fetchErrorKey,
 } from "#modules/chess/services/watches.service.js";
 import type {
-  ChessMode,
   ChessSite,
   ChessSide,
   GameSummary,
@@ -146,9 +145,9 @@ data.addSubcommand((sub) =>
     })
 );
 
-function pgnModal(mode: ChessMode, side: ChessSide, t: TFunction) {
+function pgnModal(side: ChessSide, t: TFunction) {
   const modal = new ModalBuilder()
-    .setCustomId(`${PGN_MODAL_ID}:${mode}:${side}`)
+    .setCustomId(`${PGN_MODAL_ID}:${side}`)
     .setTitle(t("pgn.title"));
 
   PGN_FIELD_IDS.forEach((id, index) => {
@@ -282,18 +281,12 @@ async function handleGames(
 
     games.sort(compareGames);
     const listedGames = games.slice(0, MAX_LISTED_GAMES);
-    const session = store.create(
-      interaction.user.id,
-      "view",
-      "white",
-      listedGames,
-      {
-        requestedPlayers: Object.fromEntries(
-          resolved.targets.map((target) => [target.platform, target.username])
-        ),
-        ...(unavailableSites.length > 0 && { unavailableSites }),
-      }
-    );
+    const session = store.create(interaction.user.id, "white", listedGames, {
+      requestedPlayers: Object.fromEntries(
+        resolved.targets.map((target) => [target.platform, target.username])
+      ),
+      ...(unavailableSites.length > 0 && { unavailableSites }),
+    });
     await interaction.editReply(
       editable(listMessage(session, config.t, config.locale))
     );
@@ -312,7 +305,7 @@ async function handleGame(
 ): Promise<void> {
   const url = interaction.options.getString("url")?.trim();
   if (!url) {
-    await interaction.showModal(pgnModal("view", "white", config.t));
+    await interaction.showModal(pgnModal("white", config.t));
     return;
   }
 
@@ -327,7 +320,7 @@ async function handleGame(
       return;
     }
     const session = openBoard(
-      { ownerId: interaction.user.id, mode: "view", side: "white" },
+      { ownerId: interaction.user.id, side: "white" },
       game,
       parsed
     );

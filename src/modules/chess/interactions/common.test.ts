@@ -23,7 +23,6 @@ describe("openBoard", () => {
   it("derives the side from the requested player of the game", () => {
     const owner = {
       ownerId: "owner",
-      mode: "report",
       side: "white",
       requestedPlayers: { lichess: "Alice" },
     } as const;
@@ -33,7 +32,7 @@ describe("openBoard", () => {
     expect(openBoard(owner, asWhite, parseGame(asWhite.pgn)!)).toMatchObject({
       side: "white",
       flipped: false,
-      view: "report",
+      view: "board",
       ply: 0,
     });
     expect(openBoard(owner, asBlack, parseGame(asBlack.pgn)!)).toMatchObject({
@@ -45,7 +44,7 @@ describe("openBoard", () => {
   it("keeps the explicit side when there is no requested player", () => {
     const pasted = game("g1", "Alice", "Bob");
     const board = openBoard(
-      { ownerId: "owner", mode: "report", side: "black" },
+      { ownerId: "owner", side: "black" },
       pasted,
       parseGame(pasted.pgn)!
     );
@@ -58,7 +57,7 @@ describe("openBoard", () => {
 
 describe("openGame", () => {
   it("gives every published board its own session, apart from the list", () => {
-    const list = store.create("owner", "view", "white", [
+    const list = store.create("owner", "white", [
       game("g1", "Alice", "Bob"),
       game("g2", "Carol", "Dave"),
     ]);
@@ -77,10 +76,9 @@ describe("openGame", () => {
     expect(list.parsed).toBeUndefined();
   });
 
-  it("keeps the owner, the mode and the requested player of the list", () => {
+  it("keeps the owner and the requested player of the list", () => {
     const list = store.create(
       "owner",
-      "report",
       "white",
       [game("g1", "Carol", "Alice")],
       { requestedPlayers: { lichess: "Alice" } }
@@ -90,7 +88,6 @@ describe("openGame", () => {
 
     expect(board).toMatchObject({
       ownerId: "owner",
-      mode: "report",
       side: "black",
       flipped: true,
       requestedPlayers: { lichess: "Alice" },
@@ -102,7 +99,7 @@ describe("openGame", () => {
       ...game("g1", "Carol", "alice_cc"),
       source: "chesscom" as const,
     };
-    const list = store.create("owner", "view", "white", [onChessCom], {
+    const list = store.create("owner", "white", [onChessCom], {
       requestedPlayers: { lichess: "Alice", chesscom: "alice_cc" },
     });
 
@@ -114,12 +111,12 @@ describe("openGame", () => {
   });
 
   it("returns null for a missing game", () => {
-    const list = store.create("owner", "view", "white", []);
+    const list = store.create("owner", "white", []);
     expect(openGame(list, 3)).toBeNull();
   });
 
   it("returns null for a game whose PGN does not replay", () => {
-    const list = store.create("owner", "view", "white", [
+    const list = store.create("owner", "white", [
       { ...game("g1", "Alice", "Bob"), pgn: "1. e4 e4 *" },
     ]);
     expect(openGame(list, 0)).toBeNull();

@@ -30,7 +30,6 @@ function session(): ChessSession {
   return {
     id: "session-id",
     ownerId: "owner",
-    mode: "view",
     view: "board",
     side: "white",
     games: [],

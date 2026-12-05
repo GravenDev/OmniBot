@@ -205,10 +205,9 @@ describe("/chess games", () => {
       pgn: "1. e4 *",
     };
     listGames.mockResolvedValue([game as never]);
-    createSession.mockImplementation((ownerId, mode, side, games) => ({
+    createSession.mockImplementation((ownerId, side, games) => ({
       id: "list-id",
       ownerId,
-      mode,
       view: "board",
       side,
       games,
@@ -226,15 +225,9 @@ describe("/chess games", () => {
       config as never
     );
 
-    expect(createSession).toHaveBeenCalledWith(
-      "owner",
-      "view",
-      "white",
-      [game],
-      {
-        requestedPlayers: { lichess: "RedsTom" },
-      }
-    );
+    expect(createSession).toHaveBeenCalledWith("owner", "white", [game], {
+      requestedPlayers: { lichess: "RedsTom" },
+    });
     expect(deferReply).toHaveBeenCalledWith({ flags: MessageFlags.Ephemeral });
     const listed = JSON.stringify(editReply.mock.calls[0]?.[0]);
     expect(listed).toContain("list.title");
@@ -278,7 +271,6 @@ describe("/chess games", () => {
     createSession.mockReturnValue({
       id: "list-id",
       ownerId: "owner",
-      mode: "view",
       view: "board",
       side: "white",
       games: [],
@@ -295,7 +287,6 @@ describe("/chess games", () => {
 
     expect(createSession).toHaveBeenCalledWith(
       "owner",
-      "view",
       "white",
       [{ id: "g1", source: "lichess" }],
       {
@@ -340,7 +331,6 @@ describe("/chess game & /chess account", () => {
     createSession.mockReturnValueOnce({
       id: "b1",
       ownerId: "owner",
-      mode: "view",
       view: "board",
       side: "white",
       games: [],

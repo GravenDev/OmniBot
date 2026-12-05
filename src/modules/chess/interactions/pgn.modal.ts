@@ -9,21 +9,13 @@ import {
 } from "#modules/chess/commands/chess.command.js";
 import { parseGame } from "#modules/chess/games/pgn.js";
 import { summaryOfGame } from "#modules/chess/games/summary.js";
-import analyses, {
-  analysisErrorKey,
-} from "#modules/chess/services/analyses.service.js";
 import views from "#modules/chess/services/views.service.js";
-import type { ChessMode, ChessSide } from "#modules/chess/types.js";
-import {
-  analysingMessage,
-  errorMessage,
-  preparingMessage,
-} from "#modules/chess/views.js";
+import type { ChessSide } from "#modules/chess/types.js";
+import { errorMessage, preparingMessage } from "#modules/chess/views.js";
 import { openBoard } from "./common.js";
 import { startDirectFlow } from "./response.js";
 
 const logger = loggerMaker("chess");
-const MODES = new Set<ChessMode>(["view", "report", "analyse"]);
 const SIDES = new Set<ChessSide>(["white", "black"]);
 
 export default declareInteractionHandler<ModalSubmitInteraction>({
@@ -31,12 +23,7 @@ export default declareInteractionHandler<ModalSubmitInteraction>({
   access: "everyone",
   check: (interaction): interaction is ModalSubmitInteraction =>
     interaction.isModalSubmit(),
-  async execute(interaction, [rawMode, rawSide], config) {
-    if (!MODES.has(rawMode as ChessMode)) {
-      await replyEphemeral(interaction, config.t("error.invalid"));
-      return;
-    }
-    const mode = rawMode as ChessMode;
+  async execute(interaction, [rawSide], config) {
     const side = SIDES.has(rawSide as ChessSide)
       ? (rawSide as ChessSide)
       : "white";
@@ -52,30 +39,14 @@ export default declareInteractionHandler<ModalSubmitInteraction>({
       return;
     }
 
-    const status =
-      mode === "view" ? preparingMessage(config.t) : analysingMessage(config.t);
-    const flow = await startDirectFlow(interaction, status);
+    const flow = await startDirectFlow(interaction, preparingMessage(config.t));
     try {
       const game = summaryOfGame(parsed, pgn, "pgn", `pgn-${randomUUID()}`);
       const session = openBoard(
-        { ownerId: interaction.user.id, mode, side },
+        { ownerId: interaction.user.id, side },
         game,
         parsed
       );
-
-      if (mode === "view") {
-        await flow.complete(await views.chessView(session, config.t, false));
-        return;
-      }
-
-      try {
-        await analyses.run(session);
-      } catch (error) {
-        logger.error({ err: error }, "Chess analysis failed on PGN game");
-        await flow.fail(errorMessage(config.t, analysisErrorKey(error)));
-        return;
-      }
-
       await flow.complete(await views.chessView(session, config.t, false));
     } catch (error) {
       logger.error({ err: error }, "Chess PGN flow failed");

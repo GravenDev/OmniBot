@@ -44,7 +44,6 @@ function makeSession(overrides: Partial<ChessSession> = {}): ChessSession {
   return {
     id: "s1",
     ownerId: "u1",
-    mode: "view",
     view: "board",
     side: "white",
     games: [],

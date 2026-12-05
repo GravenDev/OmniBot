@@ -23,7 +23,6 @@ const mocks = vi.hoisted(() => ({
     fail: vi.fn(async () => undefined),
   })),
   preparingMessage: vi.fn(() => ({ marker: "preparing" })),
-  analysingMessage: vi.fn(() => ({ marker: "analysing" })),
   chessView: vi.fn(async () => ({ marker: "board" })),
   errorMessage: vi.fn(() => ({ marker: "error" })),
 }));
@@ -49,7 +48,6 @@ vi.mock("#modules/chess/games/summary.js", () => ({
 }));
 vi.mock("#modules/chess/games/pgn.js", () => ({ parseGame: mocks.parseGame }));
 vi.mock("#modules/chess/views.js", () => ({
-  analysingMessage: mocks.analysingMessage,
   errorMessage: mocks.errorMessage,
   preparingMessage: mocks.preparingMessage,
 }));
@@ -82,63 +80,36 @@ describe("chess PGN modal", () => {
     } as never);
   });
 
-  it("rejects an unknown mode before reading the PGN", async () => {
-    await modal.execute(interaction, ["unknown", "white"], config);
-
-    expect(mocks.replyEphemeral).toHaveBeenCalledWith(
-      interaction,
-      "error.invalid"
-    );
-    expect(getTextInputValue).not.toHaveBeenCalled();
-  });
-
   it("refuses a PGN that cannot be read", async () => {
     mocks.parseGame.mockReturnValue(null as never);
 
-    await modal.execute(interaction, ["view", "white"], config);
+    await modal.execute(interaction, ["white"], config);
 
     expect(mocks.replyEphemeral).toHaveBeenCalledWith(interaction, "error.pgn");
     expect(mocks.startDirectFlow).not.toHaveBeenCalled();
   });
 
-  it("shows a pasted game without analysing it", async () => {
-    await modal.execute(interaction, ["view", "white"], config);
+  it("shows a pasted game without analysing it, on the side asked", async () => {
+    await modal.execute(interaction, ["black"], config);
 
     expect(mocks.preparingMessage).toHaveBeenCalled();
+    expect(mocks.openBoard).toHaveBeenCalledWith(
+      { ownerId: "owner", side: "black" },
+      expect.objectContaining({ id: "pgn-game" }),
+      { steps: [] }
+    );
     expect(mocks.analysesRun).not.toHaveBeenCalled();
     expect(flow.complete).toHaveBeenCalledWith({ marker: "board" });
   });
 
-  it("analyses a game for the report and finishes the flow", async () => {
-    await modal.execute(interaction, ["report", "black"], config);
-
-    expect(mocks.analysingMessage).toHaveBeenCalled();
-    expect(mocks.openBoard).toHaveBeenCalledWith(
-      { ownerId: "owner", mode: "report", side: "black" },
-      expect.objectContaining({ id: "pgn-game" }),
-      { steps: [] }
-    );
-    expect(mocks.analysesRun).toHaveBeenCalled();
-    expect(flow.complete).toHaveBeenCalledWith({ marker: "board" });
-  });
-
   it("falls back to White for an unknown side", async () => {
-    await modal.execute(interaction, ["analyse", "red"], config);
+    await modal.execute(interaction, ["red"], config);
 
     expect(mocks.openBoard).toHaveBeenCalledWith(
-      { ownerId: "owner", mode: "analyse", side: "white" },
+      { ownerId: "owner", side: "white" },
       expect.anything(),
       expect.anything()
     );
-  });
-
-  it("fails the flow when analysis throws", async () => {
-    mocks.analysesRun.mockRejectedValueOnce(new Error("boom"));
-
-    await modal.execute(interaction, ["analyse", "white"], config);
-
-    expect(flow.fail).toHaveBeenCalledWith({ marker: "error" });
-    expect(flow.complete).not.toHaveBeenCalled();
   });
 
   it("fails the flow when the session cannot be created", async () => {
@@ -146,7 +117,7 @@ describe("chess PGN modal", () => {
       throw new Error("boom");
     });
 
-    await modal.execute(interaction, ["analyse", "white"], config);
+    await modal.execute(interaction, ["white"], config);
 
     expect(flow.fail).toHaveBeenCalledWith({ marker: "error" });
   });

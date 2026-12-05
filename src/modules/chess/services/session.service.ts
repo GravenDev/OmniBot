@@ -1,14 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { declareService, type Service } from "#lib/module/service.js";
 import {
-  type ChessMode,
   type ChessSession,
   type ChessSide,
   type ChessSite,
   type GameAnalysis,
   type GameSummary,
   type ParsedGame,
-  viewForMode,
 } from "#modules/chess/types.js";
 
 const SESSION_TTL_MS = 60 * 60 * 1000;
@@ -29,7 +27,6 @@ class SessionService implements Service {
 
   create(
     ownerId: string,
-    mode: ChessMode,
     side: ChessSide,
     games: GameSummary[],
     {
@@ -42,8 +39,7 @@ class SessionService implements Service {
     const session: ChessSession = {
       id: randomUUID(),
       ownerId,
-      mode,
-      view: viewForMode(mode),
+      view: "board",
       side,
       games,
       page: 1,

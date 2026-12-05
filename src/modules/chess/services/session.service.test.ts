@@ -18,23 +18,17 @@ const game: GameSummary = {
 
 describe("chess session store", () => {
   it("creates and updates a session", () => {
-    const session = store.create("owner", "view", "white", [game]);
+    const session = store.create("owner", "white", [game]);
     expect(store.get(session.id)).toMatchObject({ ownerId: "owner", page: 1 });
     expect(store.update(session.id, { page: 3 })?.page).toBe(3);
   });
 
-  it("opens each mode on its own tab", () => {
-    expect(store.create("owner", "view", "white", [game]).view).toBe("board");
-    expect(store.create("owner", "analyse", "white", [game]).view).toBe(
-      "analyse"
-    );
-    expect(store.create("owner", "report", "white", [game]).view).toBe(
-      "report"
-    );
+  it("opens every session on the board tab", () => {
+    expect(store.create("owner", "white", [game]).view).toBe("board");
   });
 
   it("keeps the requested player for the game list", () => {
-    const session = store.create("owner", "view", "white", [game], {
+    const session = store.create("owner", "white", [game], {
       requestedPlayers: { lichess: "Alice" },
     });
     expect(session.requestedPlayers).toEqual({ lichess: "Alice" });
@@ -42,7 +36,7 @@ describe("chess session store", () => {
 
   it("opens a board on its parsed game, the requested player at the bottom", () => {
     const parsed = parseGame(game.pgn)!;
-    const session = store.create("owner", "analyse", "black", [game], {
+    const session = store.create("owner", "black", [game], {
       parsed,
       flipped: true,
     });
@@ -50,7 +44,7 @@ describe("chess session store", () => {
   });
 
   it("drops expired sessions", () => {
-    const session = store.create("owner", "view", "white", [game]);
+    const session = store.create("owner", "white", [game]);
     store.update(session.id, { expiresAt: Date.now() - 1 });
     expect(store.sweep()).toBeGreaterThanOrEqual(1);
     expect(store.get(session.id)).toBeNull();

@@ -76,7 +76,6 @@ function session(overrides: Partial<ChessSession> = {}): ChessSession {
   return {
     id: "session-id",
     ownerId: "owner",
-    mode: "view",
     view: "board",
     side: "white",
     games: [game],
@@ -293,7 +292,7 @@ describe("chess message views", () => {
 
   it("keeps play out of the report, which has no board to move", () => {
     const message = reportMessage(
-      session({ analysis, mode: "report", view: "report" }),
+      session({ analysis, view: "report" }),
       t,
       EMOJIS
     );
@@ -352,7 +351,7 @@ describe("chess message views", () => {
 
   it("shows the move and its evaluation in the analyse tab", async () => {
     const message = await chessView(
-      session({ analysis, mode: "analyse", view: "analyse", ply: 1 }),
+      session({ analysis, view: "analyse", ply: 1 }),
       t,
       EMOJIS
     );
@@ -366,7 +365,7 @@ describe("chess message views", () => {
 
   it("separates the board from the analysis readout", async () => {
     const message = await chessView(
-      session({ analysis, mode: "analyse", view: "analyse", ply: 1 }),
+      session({ analysis, view: "analyse", ply: 1 }),
       t,
       EMOJIS
     );
@@ -376,7 +375,7 @@ describe("chess message views", () => {
 
   it("disables the analyse button while that tab is open", async () => {
     const message = await chessView(
-      session({ analysis, mode: "analyse", view: "analyse", ply: 1 }),
+      session({ analysis, view: "analyse", ply: 1 }),
       t,
       EMOJIS
     );
@@ -474,7 +473,7 @@ describe("chess message views", () => {
 
   it("renders the tab stored on the session", async () => {
     const message = await chessView(
-      session({ analysis, mode: "analyse", view: "analyse", ply: 1 }),
+      session({ analysis, view: "analyse", ply: 1 }),
       t,
       EMOJIS
     );
@@ -489,11 +488,7 @@ describe("chess message views", () => {
   });
 
   it("reports without a board attachment", () => {
-    const message = reportMessage(
-      session({ analysis, mode: "report" }),
-      t,
-      EMOJIS
-    );
+    const message = reportMessage(session({ analysis }), t, EMOJIS);
     const json = JSON.stringify(message);
     expect(message.files).toBeUndefined();
     expect(json).toContain(":best:");
@@ -502,11 +497,7 @@ describe("chess message views", () => {
   });
 
   it("puts the other-side switch inside the report container", () => {
-    const message = reportMessage(
-      session({ analysis, mode: "report" }),
-      t,
-      EMOJIS
-    );
+    const message = reportMessage(session({ analysis }), t, EMOJIS);
     expect(message.components).toHaveLength(2);
     const container = message.components[0]?.toJSON() as ReturnType<
       typeof JSON.parse
@@ -538,7 +529,7 @@ describe("chess message views", () => {
 
   it("titles the report with the player and side stored on the session", () => {
     const message = reportMessage(
-      session({ analysis, mode: "report", side: "black" }),
+      session({ analysis, side: "black" }),
       t,
       EMOJIS
     );
@@ -548,7 +539,7 @@ describe("chess message views", () => {
     expect(json).toContain("report.side.black");
 
     const flipped = reportMessage(
-      session({ analysis, mode: "report", side: "white" }),
+      session({ analysis, side: "white" }),
       t,
       EMOJIS
     );
@@ -557,10 +548,9 @@ describe("chess message views", () => {
   });
 
   it("marks public reports differently from ephemeral responses", () => {
-    expect(
-      reportMessage(session({ analysis, mode: "report" }), t, EMOJIS, false)
-        .flags
-    ).toBe(PUBLIC_FLAGS);
+    expect(reportMessage(session({ analysis }), t, EMOJIS, false).flags).toBe(
+      PUBLIC_FLAGS
+    );
   });
 
   it("writes the accuracy with the reader's decimal separator", async () => {

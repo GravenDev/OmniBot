@@ -8,7 +8,6 @@ import type { Speed } from "./speed.js";
 export type ChessSite = "lichess" | "chesscom";
 /** Where a game comes from: a chess site, a link, or a pasted PGN. */
 export type ChessSource = ChessSite | "url" | "pgn";
-export type ChessMode = "view" | "report" | "analyse";
 export type ChessView = "board" | "analyse" | "report";
 export type ChessSide = "white" | "black";
 export type GameResult = "white" | "black" | "draw" | "unknown";
@@ -17,13 +16,6 @@ export type GameResult = "white" | "black" | "draw" | "unknown";
 export interface PlyRange {
   from: number;
   to: number;
-}
-
-/** The tab a session opens on, before the member switches with the buttons. */
-export function viewForMode(mode: ChessMode): ChessView {
-  if (mode === "report") return "report";
-  if (mode === "analyse") return "analyse";
-  return "board";
 }
 
 export interface GameSummary {
@@ -76,7 +68,6 @@ export interface GameAnalysis {
 export interface ChessSession {
   id: string;
   ownerId: string;
-  mode: ChessMode;
   view: ChessView;
   side: ChessSide;
   games: GameSummary[];
