@@ -8,9 +8,10 @@ import {
 const MAX_QUEUED_ANIMATIONS = 4;
 
 /**
- * The animated boards being made. Encoding an animated WebP expands all its
- * frames into one RGBA strip (~500 MB at 120×1024×1024): encodings run one at
- * a time so concurrent ones cannot exhaust memory, and at most four are taken
+ * The animated boards being made. Encoding an animated WebP of 120 frames at
+ * 1024×1024 takes about 160 MB more at its peak (measured; the RGBA strip of
+ * 500 MB it could take is never held whole): encodings run one at a time so
+ * concurrent ones cannot exhaust memory, and at most four are taken
  * at once, the one being encoded included, so requests do not pile up past
  * Discord's interaction token. A board makes one
  * animation at a time.
