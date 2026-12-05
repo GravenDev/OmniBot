@@ -77,8 +77,6 @@ const ACTION_EMOJIS = {
   analyse: "🔍",
   report: "📊",
   otherSide: "🔄",
-  play: "▶",
-  pause: "⏸",
   animate: "🎬",
   stopAnimate: "⏹",
   range: "✂️",
@@ -91,8 +89,6 @@ export type BusyAction = "board" | "analyse" | "report" | "animate";
 
 /** How a board view is drawn beyond what the session stores. */
 export interface BoardOptions {
-  /** Autoplay runs: the toggle offers to pause rather than to play. */
-  playing?: boolean;
   /** Action button currently processing in the background. */
   busy?: BusyAction;
 }
@@ -387,35 +383,6 @@ export function boardFrame(
     );
 }
 
-/**
- * Plays the game a ply at a time, or pauses it. It sits with the view
- * switchers: the navigation row inside the container already holds Discord's
- * five buttons.
- */
-function autoplayButton(
-  session: ChessSession,
-  t: TFunction,
-  playing: boolean,
-  busy?: BusyAction
-) {
-  const action = playing ? "pause" : "play";
-  const label = t(playing ? "viewer.pause" : "viewer.play");
-  return (
-    new ButtonBuilder()
-      .setCustomId(`chess-autoplay:${session.id}:${action}`)
-      .setLabel(`${ACTION_EMOJIS[action]} ${label}`)
-      .setStyle(ButtonStyle.Secondary)
-      // Off while an animation is made: it would play on the animated board.
-      .setDisabled(!session.parsed?.steps.length || busy === "animate")
-  );
-}
-
-/**
- * Game, analyse and report always sit below the container, never inside it.
- * All three stay visible; the button for the view already on screen is
- * disabled, not removed. The board tabs add the autoplay toggle: four buttons
- * at most, under Discord's five.
- */
 /** Board-level tools below navigation in static mode: jump to move & animate. */
 function staticToolsRow(
   session: ChessSession,
@@ -466,11 +433,16 @@ function animatedToolsRow(
   );
 }
 
+/**
+ * Game, analyse and report always sit below the container, never inside it.
+ * All three stay visible; the button for the view already on screen is
+ * disabled, not removed.
+ */
 function actionsRow(
   session: ChessSession,
   t: TFunction,
   current: ChessView,
-  { playing = false, busy }: BoardOptions = {}
+  { busy }: BoardOptions = {}
 ) {
   const analysable = session.parsed ? isAnalysable(session.parsed) : true;
   const analysisRunning = busy === "analyse" || busy === "report";
@@ -495,9 +467,6 @@ function actionsRow(
           (action.id !== "board" && (!analysable || analysisRunning))
       );
   });
-  if (current !== "report" && !session.animated) {
-    buttons.push(autoplayButton(session, t, playing, busy));
-  }
   return new ActionRowBuilder<ButtonBuilder>().addComponents(buttons);
 }
 

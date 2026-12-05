@@ -5,7 +5,6 @@ const mocks = vi.hoisted(() => ({
   attach: vi.fn(),
   register: vi.fn(),
   forget: vi.fn(),
-  stopGuild: vi.fn(),
   removeMember: vi.fn(async () => ["a"]),
   removeGuild: vi.fn(async () => ["a", "b"]),
   removeUser: vi.fn(async () => undefined),
@@ -28,9 +27,6 @@ vi.mock("#modules/chess/interactions/account.modal.js", () => ({
 vi.mock("#modules/chess/interactions/action.button.js", () => ({
   default: mocks.registerHandlers("action"),
 }));
-vi.mock("#modules/chess/interactions/autoplay.button.js", () => ({
-  default: { id: "autoplay-button" },
-}));
 vi.mock("#modules/chess/interactions/jump.modal.js", () => ({
   default: mocks.registerHandlers("jump"),
 }));
@@ -42,9 +38,6 @@ vi.mock("#modules/chess/interactions/open.button.js", () => ({
 }));
 vi.mock("#modules/chess/services/account.service.js", () => ({
   default: { removeUser: mocks.removeUser },
-}));
-vi.mock("#modules/chess/services/autoplay.service.js", () => ({
-  default: { stopGuild: mocks.stopGuild },
 }));
 vi.mock("#modules/chess/interactions/list.button.js", () => ({
   default: mocks.registerHandlers("list"),
@@ -105,11 +98,10 @@ describe("chess module", () => {
 
     expect(mocks.ensureRatingEmojis).toHaveBeenCalledWith(client);
     expect(mocks.attach).toHaveBeenCalledWith(client, chessModule);
-    expect(mocks.register).toHaveBeenCalledTimes(18);
+    expect(mocks.register).toHaveBeenCalledTimes(17);
     // Sweeping in-memory sessions and resuming watches are not purges of
     // stored data: they run only where the module loaded.
     expect(mocks.register).toHaveBeenCalledWith({ id: "resume" });
-    expect(mocks.register).toHaveBeenCalledWith({ id: "autoplay-button" });
     expect(chessModule.maintenanceTasks).toBeUndefined();
   });
 
@@ -133,7 +125,6 @@ describe("chess module", () => {
     await chessModule.onUninstall?.({} as never, { id: "guild" } as never);
     expect(mocks.removeGuild).toHaveBeenCalledWith("guild");
     expect(mocks.forget.mock.calls).toEqual([["a"], ["b"]]);
-    expect(mocks.stopGuild).toHaveBeenCalledWith("guild");
   });
 
   it("still loads without its emojis, so /privacy delete keeps reaching it", async () => {
@@ -143,6 +134,6 @@ describe("chess module", () => {
     await expect(
       chessModule.onLoad?.({} as never, registry)
     ).resolves.toBeUndefined();
-    expect(mocks.register).toHaveBeenCalledTimes(18);
+    expect(mocks.register).toHaveBeenCalledTimes(17);
   });
 });

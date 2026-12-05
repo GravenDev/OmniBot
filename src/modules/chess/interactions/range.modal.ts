@@ -5,7 +5,7 @@ import { loggerMaker } from "#lib/runtime/logger.js";
 import type { TFunction } from "#lib/text/i18n.js";
 import { parsePlyRange } from "#modules/chess/moves-range.js";
 import animations from "#modules/chess/services/animations.service.js";
-import autoplay from "#modules/chess/services/autoplay.service.js";
+import store from "#modules/chess/services/session.service.js";
 import views from "#modules/chess/services/views.service.js";
 import type { ChessSession, PlyRange } from "#modules/chess/types.js";
 import { editable, withNotice } from "#modules/chess/views.js";
@@ -24,21 +24,21 @@ async function renderRangeAnimation(
   animations.start(session.id);
   try {
     await acknowledgeModal(interaction);
-    // Stops the autoplay, then reads the revision: a move landing meanwhile
-    // is drawn before it, and must not void the animation.
-    const startRevision = await autoplay.exclusive(session.id, () =>
+    // Reads the revision once the edit in flight has landed: it is drawn
+    // before the animation, and must not void it.
+    const startRevision = await store.queueEdit(session.id, () =>
       Promise.resolve(session.revision)
     );
     try {
       const message = await views.chessView({ ...session, ...patch }, t);
-      await autoplay.exclusive(session.id, async () => {
+      await store.queueEdit(session.id, async () => {
         if (session.revision !== startRevision) return;
         applyPatch(session, patch);
         await interaction.editReply(editable(message));
       });
     } catch (error) {
       logger.error({ err: error }, "Chess range animation failed");
-      await autoplay.exclusive(session.id, async () => {
+      await store.queueEdit(session.id, async () => {
         if (session.revision !== startRevision) return;
         // The board asked for, still, with the reason the animation is missing;
         // the range that failed is not kept for the next 🎬.

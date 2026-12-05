@@ -47,8 +47,6 @@
   "viewer.game": "Partie",
   "viewer.analyse": "Analyser",
   "viewer.report": "Rapport",
-  "viewer.play": "Lecture",
-  "viewer.pause": "Pause",
   "viewer.animate": "Animer",
   "viewer.static": "Statique",
   "viewer.loading": "En cours…",

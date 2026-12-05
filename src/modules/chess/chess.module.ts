@@ -4,7 +4,6 @@ import chessCommand from "#modules/chess/commands/chess.command.js";
 import accountButton from "#modules/chess/interactions/account.button.js";
 import accountModal from "#modules/chess/interactions/account.modal.js";
 import actionButton from "#modules/chess/interactions/action.button.js";
-import autoplayButton from "#modules/chess/interactions/autoplay.button.js";
 import jumpModal from "#modules/chess/interactions/jump.modal.js";
 import listButton from "#modules/chess/interactions/list.button.js";
 import liveButton from "#modules/chess/interactions/live.button.js";
@@ -17,7 +16,6 @@ import stopButton from "#modules/chess/interactions/stop.button.js";
 import watchButton from "#modules/chess/interactions/watch.button.js";
 import channelDeleteListener from "#modules/chess/listeners/channel-delete.listener.js";
 import accountStore from "#modules/chess/services/account.service.js";
-import autoplay from "#modules/chess/services/autoplay.service.js";
 import liveStore from "#modules/chess/services/live-store.service.js";
 import ratingEmojis from "#modules/chess/services/rating-emojis.service.js";
 import watcher from "#modules/chess/services/watcher.service.js";
@@ -48,7 +46,6 @@ const chessModule = defineModule({
     registry.register(pickButton);
     registry.register(navButton);
     registry.register(actionButton);
-    registry.register(autoplayButton);
     registry.register(accountButton);
     registry.register(liveButton);
     registry.register(watchButton);
@@ -78,7 +75,6 @@ const chessModule = defineModule({
   async onUninstall(_client, guild) {
     const ids = await liveStore.removeGuild(guild.id);
     for (const id of ids) watcher.forget(id);
-    autoplay.stopGuild(guild.id);
   },
 });
 

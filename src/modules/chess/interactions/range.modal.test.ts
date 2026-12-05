@@ -14,20 +14,17 @@ const mocks = vi.hoisted(() => ({
     marker: s.animated ? "animated" : "static",
     range: s.range,
   })),
-  exclusive: vi.fn(async (_id: string, task: () => Promise<unknown>) => task()),
+  queueEdit: vi.fn(async (_id: string, task: () => Promise<unknown>) => task()),
 }));
 
 vi.mock("#lib/discord/reply.js", () => ({
   replyEphemeral: mocks.replyEphemeral,
 }));
 vi.mock("#modules/chess/services/session.service.js", () => ({
-  default: { update: mocks.update },
+  default: { update: mocks.update, queueEdit: mocks.queueEdit },
 }));
 vi.mock("#modules/chess/services/views.service.js", () => ({
   default: { chessView: mocks.chessView },
-}));
-vi.mock("#modules/chess/services/autoplay.service.js", () => ({
-  default: { exclusive: mocks.exclusive },
 }));
 vi.mock("./common.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./common.js")>()),
@@ -124,7 +121,7 @@ describe("chess range modal", () => {
     expect(busy.editReply).not.toHaveBeenCalled();
   });
 
-  it("shows the range when an autoplay move lands while the modal is acknowledged", async () => {
+  it("shows the range when another edit lands while the modal is acknowledged", async () => {
     currentSession = makeSession({ animated: false });
     mocks.ownedSession.mockResolvedValueOnce(currentSession);
     const interaction = makeInteraction("1-2");
@@ -135,7 +132,7 @@ describe("chess range modal", () => {
 
     await rangeModal.execute(interaction as never, ["s1"], config);
 
-    expect(mocks.exclusive).toHaveBeenCalledTimes(2);
+    expect(mocks.queueEdit).toHaveBeenCalledTimes(2);
     expect(interaction.editReply).toHaveBeenCalledWith(
       expect.objectContaining({ marker: "animated" })
     );

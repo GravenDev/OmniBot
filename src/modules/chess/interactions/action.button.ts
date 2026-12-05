@@ -12,7 +12,6 @@ import analyses, {
   analysisErrorKey,
 } from "#modules/chess/services/analyses.service.js";
 import animations from "#modules/chess/services/animations.service.js";
-import autoplay from "#modules/chess/services/autoplay.service.js";
 import store from "#modules/chess/services/session.service.js";
 import views from "#modules/chess/services/views.service.js";
 import type { ChessSession, ChessView } from "#modules/chess/types.js";
@@ -105,24 +104,24 @@ async function handleAnimate(
   animations.start(session.id);
   try {
     const edit = await beginButtonEdit(interaction);
-    // Read once the busy view is up: an autoplay move landing while the press
-    // was acknowledged is drawn before it, and must not void the animation.
-    const startRevision = await autoplay.exclusive(session.id, async () => {
+    // Read once the busy view is up: an edit landing while the press was
+    // acknowledged is drawn before it, and must not void the animation.
+    const startRevision = await store.queueEdit(session.id, async () => {
       await edit(await views.chessView(session, t, true, { busy: "animate" }));
       return session.revision;
     });
-    // Posted in the queue, which stops a ▶ pressed on the busy view: an
-    // autoplay left running would encode a new animation every move.
+    // Posted in the queue, after any edit of the board on its way; a press
+    // that moved the board meanwhile voids the animation.
     try {
       const animated = await views.chessView({ ...session, animated: true }, t);
-      await autoplay.exclusive(session.id, async () => {
+      await store.queueEdit(session.id, async () => {
         if (session.revision !== startRevision) return;
         applyPatch(session, { animated: true });
         await edit(animated);
       });
     } catch (error) {
       logger.error({ err: error }, "Chess animation failed from viewer");
-      await autoplay.exclusive(session.id, async () => {
+      await store.queueEdit(session.id, async () => {
         if (session.revision !== startRevision) return;
         await edit(
           withNotice(await views.chessView(session, t), t("error.animation"))
@@ -162,7 +161,7 @@ async function handleAnalysis(
     await analyses.run(session);
   } catch (error) {
     logger.error({ err: error }, "Chess analysis failed from viewer");
-    await autoplay.exclusive(session.id, async () => {
+    await store.queueEdit(session.id, async () => {
       const current = await views.chessView(session, t);
       await edit(withNotice(current, t(analysisErrorKey(error))));
     });
@@ -173,7 +172,7 @@ async function handleAnalysis(
     interaction.message?.flags?.has(MessageFlags.Ephemeral) ?? false;
   let result: ChessMessage | undefined;
   try {
-    await autoplay.exclusive(session.id, async () => {
+    await store.queueEdit(session.id, async () => {
       applyPatch(session, patch);
       result = await views.chessView(session, t, ephemeral);
       await edit(result);

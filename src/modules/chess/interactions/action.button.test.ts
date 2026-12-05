@@ -23,7 +23,7 @@ const mocks = vi.hoisted(() => {
     })),
     replyEphemeral: vi.fn(),
     analysesRun: vi.fn(async () => undefined),
-    exclusive: vi.fn(),
+    queueEdit: vi.fn(),
     queued: false,
   };
 });
@@ -32,7 +32,7 @@ vi.mock("#lib/discord/reply.js", () => ({
   replyEphemeral: mocks.replyEphemeral,
 }));
 vi.mock("#modules/chess/services/session.service.js", () => ({
-  default: { get: mocks.get, update: mocks.update },
+  default: { get: mocks.get, update: mocks.update, queueEdit: mocks.queueEdit },
 }));
 vi.mock("#modules/chess/views.js", () => ({
   errorMessage: mocks.errorMessage,
@@ -40,9 +40,6 @@ vi.mock("#modules/chess/views.js", () => ({
 }));
 vi.mock("#modules/chess/services/views.service.js", () => ({
   default: { chessView: mocks.chessView },
-}));
-vi.mock("#modules/chess/services/autoplay.service.js", () => ({
-  default: { exclusive: mocks.exclusive },
 }));
 vi.mock("./common.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./common.js")>()),
@@ -103,7 +100,7 @@ describe("chess action buttons", () => {
     mocks.get.mockImplementation(() => current);
     // One task at a time, as the board's queue runs them.
     let queue: Promise<unknown> = Promise.resolve();
-    mocks.exclusive.mockImplementation(
+    mocks.queueEdit.mockImplementation(
       (_id: string, task: () => Promise<unknown>) => {
         const done = queue.then(async () => {
           mocks.queued = true;
@@ -121,7 +118,7 @@ describe("chess action buttons", () => {
     mocks.queuedButtonEdit.mockImplementation(
       async (pressed: unknown, id: string, render: () => Promise<unknown>) => {
         const edit = await mocks.beginButtonEdit(pressed);
-        return mocks.exclusive(id, async () => {
+        return mocks.queueEdit(id, async () => {
           const message = await render();
           if (!message) return null;
           await edit(message);
@@ -131,7 +128,7 @@ describe("chess action buttons", () => {
     );
   });
 
-  it("switches tabs in the board's edit queue, stopping its autoplay", async () => {
+  it("switches tabs in the board's edit queue", async () => {
     current = session({ analysis, view: "board" });
     mocks.ownedSession.mockResolvedValue(current);
     await action.execute({} as never, ["session-id", "analyse"], config);
@@ -157,7 +154,7 @@ describe("chess action buttons", () => {
     expect(queued[0]).toBe(true);
   });
 
-  it("opens the finished analysis in the board's edit queue, stopping an autoplay started meanwhile", async () => {
+  it("opens the finished analysis in the board's edit queue", async () => {
     current = session({ view: "board" });
     mocks.ownedSession.mockResolvedValue(current);
     const queued: boolean[] = [];
@@ -168,7 +165,7 @@ describe("chess action buttons", () => {
     await action.execute({} as never, ["session-id", "report"], config);
 
     expect(queued).toEqual([true, true]);
-    expect(mocks.exclusive).toHaveBeenCalledTimes(2);
+    expect(mocks.queueEdit).toHaveBeenCalledTimes(2);
   });
 
   it("shows a failed analysis in the board's edit queue", async () => {
@@ -197,7 +194,7 @@ describe("chess action buttons", () => {
     expect(current.side).toBe("white");
   });
 
-  it("posts the result apart when its edit fails, leaving the queue to give ▶ back", async () => {
+  it("posts the result apart when its edit fails", async () => {
     current = session({ view: "board" });
     mocks.ownedSession.mockResolvedValue(current);
     mocks.edit
@@ -215,8 +212,8 @@ describe("chess action buttons", () => {
 
     expect(followUp).toHaveBeenCalledTimes(1);
     expect(followUp).toHaveBeenCalledWith({ marker: "report" });
-    // The queue sees the failed redraw, and settles the autoplay it stopped.
-    await expect(mocks.exclusive.mock.results[1]!.value).rejects.toThrow(
+    // The queue sees the failed redraw.
+    await expect(mocks.queueEdit.mock.results[1]!.value).rejects.toThrow(
       "Unknown Webhook"
     );
   });
@@ -319,7 +316,7 @@ describe("chess action buttons", () => {
 
     expect(mocks.replyEphemeral).toHaveBeenCalledWith({}, "error.pgn");
     expect(mocks.edit).not.toHaveBeenCalled();
-    expect(mocks.exclusive).not.toHaveBeenCalled();
+    expect(mocks.queueEdit).not.toHaveBeenCalled();
   });
 
   it("refuses the switch before an analysis exists", async () => {
@@ -390,11 +387,11 @@ describe("chess action buttons", () => {
     });
   });
 
-  it("shows the animation when an autoplay move lands while the press is acknowledged", async () => {
+  it("shows the animation when another edit lands while the press is acknowledged", async () => {
     current = session({ view: "board", animated: false, revision: 0 });
     mocks.ownedSession.mockResolvedValue(current);
     mocks.beginButtonEdit.mockImplementationOnce(async () => {
-      // The autoplay's last move, drawn before the press stopped it.
+      // A move drawn while the press was acknowledged.
       current.ply = 1;
       current.revision = (current.revision ?? 0) + 1;
       return mocks.edit;

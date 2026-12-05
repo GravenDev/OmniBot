@@ -1,5 +1,5 @@
 import type { ButtonInteraction, ModalSubmitInteraction } from "discord.js";
-import autoplay from "#modules/chess/services/autoplay.service.js";
+import store from "#modules/chess/services/session.service.js";
 import { editable, type ChessMessage } from "#modules/chess/views.js";
 
 /** A status shown while the work runs, then replaced by its outcome. */
@@ -45,9 +45,9 @@ export async function editButtonMessage(
 
 /**
  * Redraws a board session from a button. The press is acknowledged at once,
- * within Discord's 3 seconds; the board's autoplay stops now, and `render`,
- * which applies the press to the session as it stands by then, then the edit
- * wait for any edit of the board already on its way. `render` gives null when
+ * within Discord's 3 seconds; `render`, which applies the press to the
+ * session as it stands by then, then the edit wait for any edit of the board
+ * already on its way. `render` gives null when
  * the session is gone: nothing is drawn, and null comes back. Otherwise the
  * edit comes back, for a later redraw of the same message.
  */
@@ -57,7 +57,7 @@ export async function queuedButtonEdit(
   render: () => Promise<ChessMessage | null>
 ): Promise<((message: ChessMessage) => Promise<void>) | null> {
   const acknowledged = earlyButtonEdit(interaction);
-  return autoplay.exclusive(sessionId, async () => {
+  return store.queueEdit(sessionId, async () => {
     // Acknowledged first: unacknowledged, the press changes nothing, and a
     // failed render after it can still be answered with a follow-up.
     const edit = await acknowledged;
