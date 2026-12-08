@@ -54,7 +54,7 @@
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/vitest-runner": "10.1.1",
     "@types/node": "26.6.6",
-    "@vitest/coverage-v8": "5.1.1",
+    "@vitest/coverage-v8": "5.1.2",
     "knip": "6.44.2",
     "lefthook": "2.2.1",
     "oxfmt": "0.79.0",
@@ -63,7 +63,7 @@
     "prisma": "catalog:",
     "tsx": "4.23.15",
     "typescript": "7.0.2",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   },
   "packageManager": "pnpm@12.23.0"
 }
