@@ -204,8 +204,8 @@ importers:
         specifier: 7.10.1
         version: 7.10.1(prisma@7.10.1(@types/node@26.6.6)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2)
       chessops:
-        specifier: 0.15.1
-        version: 0.15.1
+        specifier: 0.15.2
+        version: 0.15.2
       croner:
         specifier: 11.0.1
         version: 11.0.1
@@ -2892,8 +2892,8 @@ packages:
   chardet@2.2.0:
     resolution: {integrity: sha512-rddelWYNPRrXq6PtNEN2S3f6t9ILzvqaN5pVgi4kqt9jHQaXIial9PznB5iSPVlQSLNaaH22ItWz3EJtQ10+OA==}
 
-  chessops@0.15.1:
-    resolution: {integrity: sha512-hQDwv90AFkrPEsRJBebh3ZE+xDga25TCCv4lavNT2plZmd33UKNFYaZsE+7rafMbnBRrDEWUVsSYFqY3qCIGZw==}
+  chessops@0.15.2:
+    resolution: {integrity: sha512-hmszjYaj+ANrWja8NZdo9qEHP/CDMcfsrR6WDHaZ9qYdI+YIeE9HIydt9T/qMS9Sug1QZ3bpGleb+RB7lR8usA==}
 
   chokidar@5.0.0:
     resolution: {integrity: sha512-TQMmc3w+5AxjpL8iIiwebF73dRDF4fBIieAqGn9RGCWaEVwQ6Fb2cGe31Yns0RRIzii5goJ1Y7xbMwo1TxMplw==}
@@ -6718,7 +6718,7 @@ snapshots:
 
   chardet@2.2.0: {}
 
-  chessops@0.15.1:
+  chessops@0.15.2:
     dependencies:
       '@badrap/result': 0.3.1
 
@@ -8278,7 +8278,7 @@ snapshots:
   wintrchess@1.2.12(openai@6.49.0(ws@8.23.0)(zod@4.6.7)):
     dependencies:
       '@openrouter/sdk': 0.9.11
-      chessops: 0.15.1
+      chessops: 0.15.2
       openai: 6.49.0(ws@8.23.0)(zod@4.6.7)
 
   wrap-ansi@9.0.2:
