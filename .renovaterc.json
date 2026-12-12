@@ -135,9 +135,12 @@
       "allowedVersions": "<7.10.0 || >=8.0.0"
     },
     {
-      "description": "TypeScript compiles the shipped code and is published without npm provenance, so only the 7-day age guards it: reviewed by hand. lefthook and tsx only run on contributors' machines (git hooks, pnpm dev with the dev bot's token) and carry provenance, which pnpm's trustPolicy checks: automerged with the devDependencies, reading a bump by hand would not spot a compromised release that keeps its provenance",
+      "description": "TypeScript compiles the shipped code and is published without npm provenance, so only the 7-day age guards it: merged by hand, once scripts/check-npm-release.ts (the command the pull request gives) finds its tarballs in its GitHub release. lefthook and tsx only run on contributors' machines (git hooks, pnpm dev with the dev bot's token) and carry provenance, which pnpm's trustPolicy checks: automerged with the devDependencies, reading a bump by hand would not spot a compromised release that keeps its provenance",
       "matchPackageNames": ["typescript"],
-      "automerge": false
+      "automerge": false,
+      "prBodyNotes": [
+        "⚠️ TypeScript is published without npm provenance: before merging, check that npm serves the tarballs of its GitHub release with `node scripts/check-npm-release.ts typescript {{{newVersion}}}`."
+      ]
     },
     {
       "description": "Stryker runs only in the weekly mutation workflow, which no pull request triggers, and its config works around 10.1.1 (stryker.config.js): a bump the CI cannot judge, reviewed by hand with a `pnpm mutation` run",
