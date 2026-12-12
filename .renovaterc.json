@@ -122,8 +122,8 @@
       "allowedVersions": "<7.10.0 || >=8.0.0"
     },
     {
-      "description": "Build tooling compiles the shipped code or runs on contributors' machines: reviewed by hand",
-      "matchPackageNames": ["typescript", "tsx", "lefthook"],
+      "description": "TypeScript compiles the shipped code and is published without npm provenance, so only the 7-day age guards it: reviewed by hand. lefthook and tsx only run on contributors' machines (git hooks, pnpm dev with the dev bot's token) and carry provenance, which pnpm's trustPolicy checks: automerged with the devDependencies, reading a bump by hand would not spot a compromised release that keeps its provenance",
+      "matchPackageNames": ["typescript"],
       "automerge": false
     },
     {
