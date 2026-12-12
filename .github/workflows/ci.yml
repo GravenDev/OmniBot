@@ -278,6 +278,42 @@ jobs:
             echo "$malicious"
             exit 1
           fi
+      # TypeScript is published on npm without provenance (.renovaterc.json):
+      # when a pull request changes its version, every tarball of the new
+      # version must be a file of its GitHub release, or it is as suspect as a
+      # malicious package. Renovate merges those updates once every check is
+      # green, so these steps never depend on a branch name: on any other pull
+      # request they compare two versions and stop. The script is read from the
+      # base branch, out of the pull request's reach; the job itself, like every
+      # workflow of a pull request, is the branch's own: a pull request that
+      # also changes .github/workflows/ is read before its green check is
+      # trusted. It vouches for what npm serves, not for pnpm-lock.yaml.
+      - name: Compare the TypeScript versions
+        id: typescript
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --quiet --depth=1 origin "$BASE_REF"
+          base=$(git show FETCH_HEAD:package.json | jq -er '.devDependencies.typescript')
+          head=$(jq -er '.devDependencies.typescript' package.json)
+          echo "TypeScript $base on the base branch, $head in the pull request"
+          if [ "$head" != "$base" ]; then
+            git show FETCH_HEAD:scripts/check-npm-release.ts > "$RUNNER_TEMP/check-npm-release.ts"
+            echo "version=$head" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          BASE_REF: ${{ github.base_ref }}
+      - name: Set up Node.js
+        if: steps.typescript.outputs.version
+        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          install_args: node
+          cache: false
+      - name: Check the TypeScript tarballs against its GitHub release
+        if: steps.typescript.outputs.version
+        run: node "$RUNNER_TEMP/check-npm-release.ts" typescript "$VERSION"
+        env:
+          VERSION: ${{ steps.typescript.outputs.version }}
+          GITHUB_TOKEN: ${{ github.token }}
 
   docker:
     runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-26.04' || 'blacksmith-4vcpu-ubuntu-2604' }}
