@@ -37,6 +37,7 @@ export default {
     "!src/lib/runtime/logger.ts",
     "!src/lib/runtime/database.ts",
     "lint/commit-subject.js",
+    "scripts/check-npm-release.ts",
     "scripts/copy-check.ts",
     "scripts/find-similar.ts",
     "scripts/release-notes.ts",
