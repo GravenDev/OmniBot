@@ -145,6 +145,13 @@
       "automerge": false
     },
     {
+      "description": "Automerge PostgreSQL minors (17.11 → 17.12): a minor keeps the data files, no migration needed. compose.yaml and compose.prod.yaml move in the same PR, and the docker job's smoke test runs the Prisma migrations and starts the bot against the image of compose.prod.yaml, digest included. Nobody reads the release notes: their REINDEX advisories target indexes this schema lacks (built CONCURRENTLY, GIN, BRIN, hash, extensions), and musl does not collate by locale. The prod database restarts on the next deploy",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["postgres"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "automerge": true
+    },
+    {
       "description": "A Postgres major needs a data migration (pg_upgrade or dump/restore): only on request from the dependency dashboard",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["postgres"],
