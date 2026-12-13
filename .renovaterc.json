@@ -99,6 +99,12 @@
       "automerge": true
     },
     {
+      "description": "Automerge chessops patches: the chess module's tests replay and check moves through it. Still 0.x, so its minors may break its API and stay manual",
+      "matchPackageNames": ["chessops"],
+      "matchUpdateTypes": ["patch"],
+      "automerge": true
+    },
+    {
       "description": "Our own images follow releases through the latest tag and the deploy webhook: never pinned",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["ghcr.io/gravendev/**"],
