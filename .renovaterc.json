@@ -36,7 +36,7 @@
       "automerge": true
     },
     {
-      "description": "Automerge runtime libraries the tests cover (scheduler, translations, logs, emoji data): a regression fails the CI. discord.js, sharp, @napi-rs/canvas and @mathjax/src stay manual: the tests see neither the gateway nor the rendering",
+      "description": "Automerge runtime libraries the tests cover (scheduler, translations, logs, emoji data): a regression fails the CI. discord.js, sharp and @mathjax/src stay manual: the tests see neither the gateway nor every rendering (for @napi-rs/canvas, see the next rule)",
       "matchDepTypes": ["dependencies"],
       "matchPackageNames": ["croner", "i18next", "pino", "emojibase-data"],
       "matchUpdateTypes": ["minor", "patch"],
@@ -109,6 +109,13 @@
       "matchDatasources": ["docker"],
       "matchPackageNames": ["ghcr.io/gravendev/**"],
       "pinDigests": false
+    },
+    {
+      "description": "Automerge @napi-rs/canvas (minor + patch) once its images are the same: the render-diff workflow draws every preview file (*.preview.ts) with the old and the new version and fails on any pixel that differs, listing the images that differ in a comment, with the run's artifact holding them before and after, to judge by hand. Renovate merges itself (platformAutomerge off) because it waits for every check, and render-diff, run only when what draws may change, cannot be a required one. sharp stays manual: its animated chess boards are lossy WebP, which a new libwebp changes pixel by pixel; its PNGs get the comment all the same",
+      "matchPackageNames": ["@napi-rs/canvas"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "automerge": true,
+      "platformAutomerge": false
     },
     {
       "description": "Automerge the Dockerfile frontend (docker/dockerfile, minor + patch): the pull request's docker job builds both images with the new one and smoke-tests them, which catches a broken update. The frontend turns the Dockerfile into the build steps of the image a tag pushes and deploys, so a compromised one is guarded by the 7-day release age only, as for the actions. Majors stay manual",
