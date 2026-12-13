@@ -1,10 +1,10 @@
+import { isRecord } from "#lib/runtime/http.js";
+
 export type JsonObject = Record<string, unknown>;
 
 /** A JSON object from a site's answer, or null for anything else. */
 export function asObject(value: unknown): JsonObject | null {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as JsonObject)
-    : null;
+  return isRecord(value) ? value : null;
 }
 
 /** A non-blank string field of a site's answer. */

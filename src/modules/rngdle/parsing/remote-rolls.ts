@@ -1,3 +1,5 @@
+import { isRecord } from "#lib/runtime/http.js";
+
 export interface RemoteRoll {
   id: string;
   number: number;
@@ -7,10 +9,6 @@ export interface RemoteRoll {
 }
 
 export class RngdleApiError extends Error {}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
 
 function parseRoll(value: unknown): RemoteRoll {
   if (

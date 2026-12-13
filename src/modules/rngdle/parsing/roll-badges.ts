@@ -1,3 +1,5 @@
+import { isRecord } from "#lib/runtime/http.js";
+
 export interface RollBadge {
   id: string;
   label: string;
@@ -11,10 +13,6 @@ export interface RollBadges {
   number: number;
   score: number;
   badges: RollBadge[];
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
 }
 
 function parseBadge(value: unknown): RollBadge | null {

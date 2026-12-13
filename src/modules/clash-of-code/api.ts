@@ -1,3 +1,5 @@
+import { isRecord } from "#lib/runtime/http.js";
+
 const AVATAR_URL = "https://static.codingame.com/servlet/fileservlet";
 
 export type ClashMode = "FASTEST" | "SHORTEST" | "REVERSE";
@@ -52,10 +54,6 @@ export function avatarUrl(avatarId: bigint): string {
 
 export function isClashMode(value: unknown): value is ClashMode {
   return CLASH_MODES.includes(value as ClashMode);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
 }
 
 function optionalInteger(value: unknown): number | null {

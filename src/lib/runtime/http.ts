@@ -3,6 +3,14 @@ import { setTimeout as sleep } from "node:timers/promises";
 /** Sent with every request to another site, so its owner can reach us. */
 export const USER_AGENT = "OmniBot (+https://github.com/GravenDev/OmniBot)";
 
+/**
+ * Whether a value read from another site's JSON answer is an object, whose
+ * fields can be read by name: neither null nor an array.
+ */
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 /** A rate limit or a server error: the same request may succeed later. */
 const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
 

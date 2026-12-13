@@ -160,7 +160,7 @@ Shared code lives in `src/lib/` (imported as `#lib/…`), plus the root of `src/
 | `#lib/runtime/database.js`       | the Prisma client (default export `prisma`) and the `Prisma` namespace                                                 |
 | `#lib/runtime/env.js`            | `isDevMode`, `devGuildId`, `uptimeKumaPushUrl`                                                                         |
 | `#lib/runtime/guild-loop.js`     | `forEachGuild`, `presentGuilds`: a task over a list of guilds (a module's activated ones), skipping those the bot left |
-| `#lib/runtime/http.js`           | `fetchWithRetry` (429 and 5xx retried after `Retry-After`), `retryAfterMs`, `USER_AGENT` for other sites               |
+| `#lib/runtime/http.js`           | `fetchWithRetry` (429 and 5xx retried after `Retry-After`), `retryAfterMs`, `USER_AGENT`, `isRecord` for other sites   |
 | `#lib/runtime/keyed-queue.js`    | `KeyedQueue`: run tasks one at a time per key                                                                          |
 | `#lib/runtime/log-throttle.js`   | `LogThrottle`: the same warning once, then at debug level                                                              |
 | `#lib/runtime/logger.js`         | `loggerMaker(name)`, the shared pino logger                                                                            |

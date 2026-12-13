@@ -53,6 +53,13 @@ const REPORT = {
 };
 
 describe("parseReport", () => {
+  it("refuses an array, as a body or as a player", () => {
+    expect(() => parseReport([])).toThrow(ClashApiError);
+    expect(() => parseReport({ ...REPORT, players: [[]] })).toThrow(
+      ClashApiError
+    );
+  });
+
   it("reads the game and sorts the players by rank", () => {
     const report = parseReport(REPORT);
     expect(report).toMatchObject({

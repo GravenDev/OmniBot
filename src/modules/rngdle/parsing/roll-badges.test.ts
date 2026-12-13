@@ -15,6 +15,13 @@ function body(number: number) {
 }
 
 describe("parseRollBadges", () => {
+  it("refuses an array, as the answer or as a badge", () => {
+    expect(parseRollBadges(111883, [])).toBeNull();
+    expect(
+      parseRollBadges(111883, { ...body(111883), badges: [[]] })
+    ).toBeNull();
+  });
+
   it("reads the badges of a number", () => {
     expect(parseRollBadges(111883, body(111883))).toEqual({
       number: 111883,

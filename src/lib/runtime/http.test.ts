@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const sleep = vi.hoisted(() => vi.fn(async (_ms: number) => undefined));
 vi.mock("node:timers/promises", () => ({ setTimeout: sleep }));
 
-import { fetchWithRetry, retryAfterMs, USER_AGENT } from "./http.js";
+import { fetchWithRetry, isRecord, retryAfterMs, USER_AGENT } from "./http.js";
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -142,5 +142,18 @@ describe("fetchWithRetry", () => {
     expect(response.status).toBe(404);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(sleep).not.toHaveBeenCalled();
+  });
+});
+
+describe("isRecord", () => {
+  it("accepts an object, whose fields can be read by name", () => {
+    expect(isRecord({})).toBe(true);
+    expect(isRecord({ rolls: [] })).toBe(true);
+  });
+
+  it("refuses null, an array and every other JSON value", () => {
+    for (const value of [null, undefined, [], [1], "x", 1, true]) {
+      expect(isRecord(value), JSON.stringify(value)).toBe(false);
+    }
   });
 });
