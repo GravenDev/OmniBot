@@ -26,9 +26,9 @@
     "format": "oxfmt --write && oxlint --fix --fix-suggestions",
     "new-module": "node scripts/new-module.ts",
     "render-preview": "node scripts/render-preview.ts",
-    "copy-check": "node scripts/copy-check.ts",
+    "copy-check": "node scripts/duplicates/copy-check.ts",
     "knip": "knip",
-    "find-similar": "node scripts/find-similar.ts",
+    "find-similar": "node scripts/duplicates/find-similar.ts",
     "prisma:generate": "prisma generate --no-hints",
     "prisma:migrate": "prisma migrate dev && prisma generate --no-hints",
     "prisma:studio": "prisma studio --no-hints"

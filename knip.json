@@ -6,6 +6,7 @@
         "src/modules/*/*.module.ts!",
         "src/**/*.preview.ts",
         "scripts/*.ts",
+        "scripts/duplicates/*.ts",
         "lint/*.js"
       ],
       "project": [

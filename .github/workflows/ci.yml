@@ -63,7 +63,7 @@ jobs:
       # listed by the subsystem review, not refused here.
       - name: Check for code copied between modules
         if: github.event_name == 'pull_request'
-        run: node scripts/copy-check.ts HEAD^1
+        run: node scripts/duplicates/copy-check.ts HEAD^1
 
   # Pull requests are merged by rebase: each commit becomes a line of the
   # release's changelog. Their subjects follow commitlint.config.js, as the
@@ -143,7 +143,7 @@ jobs:
         id: similar
         run: |
           # A failed script lists nothing rather than failing the job.
-          found=$(node scripts/find-similar.ts --since HEAD^1) || found=''
+          found=$(node scripts/duplicates/find-similar.ts --since HEAD^1) || found=''
           [ -n "$found" ] || exit 0
           # Backticks in a path would close the fence: they are dropped.
           section=$(printf '### Fonctions qui ressemblent à du code existant\n\nCette pull request ajoute des fonctions qui ressemblent à d’autres, par la forme de leur code, leur nom ou leurs appels : des fonctions du dépôt, ou d’autres qu’elle ajoute aussi. Pour chacune : réutiliser ou étendre l’autre, mettre les deux en commun, ou dire en réponse pourquoi aucune ne convient. Ce n’est qu’un indice, il ne bloque rien.\n\n```text\n%s\n```\n' "$(printf '%s' "$found" | tr -d '`')")
