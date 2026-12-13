@@ -1,19 +1,26 @@
 // Turns the report of `render-preview --all --report` into the body of a pull
 // request comment: the images that differ from the base branch, how much, and
 // a link to the run whose `render-diff` artifact holds them, before and after.
-// The comment carries no image: a token of GitHub Actions cannot attach one,
-// and images pushed to the repository would stay in its storage.
+// A token of GitHub Actions cannot attach an image to a comment, and images
+// pushed to the repository would stay in its storage: the job that posts the
+// comment shows them through Argos instead, in place of IMAGES_MARKER.
 //
-//   node scripts/render-diff-comment.ts <report.json> <body.md> --run <url> [--all]
+//   node scripts/render-diff-comment.ts <report.json> <body.md> --run <url> [--upload <dir>] [--all]
 //
 // Only the images that differ are listed, the identical ones only counted;
-// --all lists them too, to check the comment itself. Exit 0, 2 on a usage
+// --all lists them too, to check the comment itself. --upload copies the
+// images that differ into <dir>, each pair under a name of its own, with
+// names.json mapping each name to the image's title. Exit 0, 2 on a usage
 // error.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const MARKER = "<!-- render-preview -->";
+/** Where the job that posts the comment puts the images, or nothing. */
+export const IMAGES_MARKER = "<!-- render-preview:images -->";
+/** Pairs shown as images: each costs two of Argos's monthly allowance. */
+export const MAX_UPLOADED = 40;
 
 export interface ReportedPair {
   preview: string;
@@ -99,6 +106,7 @@ export function commentBody(
     "",
     summary(changed.length, added.length, pairs.length),
     ...tableLines(shown, run),
+    ...(shown.length > 0 ? ["", IMAGES_MARKER] : []),
   ];
   const differing = changed.length + added.length;
   if (!all && identical.length > 0 && differing > 0) {
@@ -114,23 +122,77 @@ export function commentBody(
   return `${lines.join("\n")}\n`;
 }
 
+/** The pairs worth showing as images: those that differ, largest change first. */
+export function uploadedPairs(pairs: ReportedPair[]): ReportedPair[] {
+  const changed = pairs
+    .filter((pair) => pair.before !== null && pair.pixels !== 0)
+    .toSorted((a, b) => (b.pixels ?? Infinity) - (a.pixels ?? Infinity));
+  const added = pairs.filter((pair) => pair.before === null);
+  return [...changed, ...added].slice(0, MAX_UPLOADED);
+}
+
+/**
+ * A pair's name on Argos, unique across preview files (two may name an entry
+ * alike) and made of the characters a file name keeps everywhere:
+ * `modules.chess.rendering.board--initial`.
+ */
+export function uploadName({ preview, name }: ReportedPair): string {
+  const file = preview
+    .replace(/^src\//, "")
+    .replace(/\.preview\.ts$/, "")
+    .replaceAll("/", ".");
+  return `${file}--${name}`.replaceAll(/[^A-Za-z0-9._-]/g, "_");
+}
+
+/** Copies the pairs to show into dir, and maps their names to titles. */
+export function stageUploads(pairs: ReportedPair[], dir: string): void {
+  fs.mkdirSync(dir, { recursive: true });
+  const titles: Record<string, string> = {};
+  for (const pair of uploadedPairs(pairs)) {
+    const name = uploadName(pair);
+    titles[name] = title(pair);
+    if (pair.before !== null) {
+      fs.copyFileSync(pair.before, path.join(dir, `${name}-before.png`));
+    }
+    fs.copyFileSync(pair.after, path.join(dir, `${name}-after.png`));
+  }
+  fs.writeFileSync(path.join(dir, "names.json"), JSON.stringify(titles));
+}
+
 const USAGE =
-  "usage: node scripts/render-diff-comment.ts <report.json> <body.md> --run <url> [--all]";
+  "usage: node scripts/render-diff-comment.ts <report.json> <body.md> --run <url> [--upload <dir>] [--all]";
+
+/** The value of an option, and the arguments without it. */
+function takeOption(
+  args: string[],
+  option: string
+): { value: string | undefined; rest: string[] } | null {
+  const at = args.indexOf(option);
+  if (at === -1) return { value: undefined, rest: args };
+  const value = args[at + 1];
+  if (value === undefined || value.startsWith("--")) return null;
+  return { value, rest: args.toSpliced(at, 2) };
+}
 
 export function main(args: string[]): number {
   const all = args.includes("--all");
-  const rest = args.filter((arg) => arg !== "--all");
-  const at = rest.indexOf("--run");
-  const run = at === -1 ? undefined : rest[at + 1];
-  const [report, body, ...extra] = at === -1 ? rest : rest.toSpliced(at, 2);
-  if (!report || !body || !run || extra.length > 0) {
+  const run = takeOption(
+    args.filter((arg) => arg !== "--all"),
+    "--run"
+  );
+  const upload = run && takeOption(run.rest, "--upload");
+  const [report, body, ...extra] = upload?.rest ?? [];
+  if (!run?.value || !upload || !report || !body || extra.length > 0) {
     console.error(USAGE);
     return 2;
   }
   const { pairs } = JSON.parse(fs.readFileSync(report, "utf8")) as {
     pairs: ReportedPair[];
   };
-  fs.writeFileSync(body, commentBody(pairs, { all, run }));
+  fs.writeFileSync(body, commentBody(pairs, { all, run: run.value }));
+  if (upload.value !== undefined) {
+    stageUploads(pairs, upload.value);
+  }
   return 0;
 }
 
