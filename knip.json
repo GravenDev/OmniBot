@@ -18,7 +18,8 @@
       "ignoreDependencies": [
         "pino-pretty",
         "@stryker-mutator/api",
-        "stockfish"
+        "stockfish",
+        "jscpd"
       ],
       "ignoreBinaries": ["git-cliff", "osv-scanner"]
     }

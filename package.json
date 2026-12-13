@@ -29,6 +29,7 @@
     "copy-check": "node scripts/duplicates/copy-check.ts",
     "knip": "knip",
     "find-similar": "node scripts/duplicates/find-similar.ts",
+    "renamed-copies": "node scripts/duplicates/renamed-copies.ts",
     "prisma:generate": "prisma generate --no-hints",
     "prisma:migrate": "prisma migrate dev && prisma generate --no-hints",
     "prisma:studio": "prisma studio --no-hints"
@@ -57,6 +58,7 @@
     "@types/node": "26.6.6",
     "@vitest/coverage-v8": "5.1.2",
     "fast-png": "8.0.0",
+    "jscpd": "5.4.3",
     "knip": "6.44.2",
     "lefthook": "2.3.1",
     "oxc-parser": "0.156.0",

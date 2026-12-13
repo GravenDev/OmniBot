@@ -731,7 +731,7 @@ function stateDirOf(root: string): string {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Removes the state files of sessions untouched for a day. */
-function forgetOldSessions(dir: string): void {
+export function forgetOldSessions(dir: string): void {
   let names: string[];
   try {
     names = fs.readdirSync(dir);
@@ -753,7 +753,9 @@ function forgetOldSessions(dir: string): void {
  * sibling worktree or one under .claude/worktrees/, not only the session's
  * project directory.
  */
-function checkoutOf(file: string): { root: string; file: string } | null {
+export function checkoutOf(
+  file: string
+): { root: string; file: string } | null {
   try {
     const real = fs.realpathSync(file);
     const root = execFileSync("git", ["rev-parse", "--show-toplevel"], {

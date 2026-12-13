@@ -134,7 +134,7 @@ pnpm test -- --watch         # Mode watch
 unitaire échoue : un mutant qui survit, c'est du code que les tests exécutent
 sans le vérifier. Le périmètre est `src/lib/` (sauf le dessin sur canvas, le
 logger, le client Prisma et les faux objets des tests), `lint/commit-subject.js` et les scripts de
-développement `copy-check`, `find-similar`, `release-notes` et `source-files`,
+développement `copy-check`, `find-similar`, `renamed-copies`, `release-notes` et `source-files`,
 fixé dans `stryker.config.js`.
 
 ```bash
