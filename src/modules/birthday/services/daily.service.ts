@@ -9,6 +9,7 @@ import {
 import configService from "#core/config/services/config.service.js";
 import moduleService from "#core/guild-modules/services/module.service.js";
 import mentionService from "#core/pings/services/mention.service.js";
+import { logGuildFailure } from "#lib/discord/errors.js";
 import { allMembers } from "#lib/discord/guild-members.js";
 import { renderCelebrationImage } from "#lib/images/celebration-card.js";
 import { celebrationMessage, postCard } from "#lib/images/post-card.js";
@@ -28,7 +29,6 @@ import {
   type WishMessage,
 } from "#modules/birthday/announcements.js";
 import type { BirthdayConfigSchema } from "#modules/birthday/birthday.config.js";
-import { logFailure } from "#modules/birthday/failures.js";
 import birthdayService from "./birthday.service.js";
 import calendarService from "./calendar.service.js";
 import portraitsService from "./portraits.service.js";
@@ -159,7 +159,8 @@ async function updateRole(
   ];
   for (const change of changes) {
     await change().catch((err: unknown) =>
-      logFailure(
+      logGuildFailure(
+        logger,
         err,
         `Failed to update the birthday role | guildId = ${guildId}`
       )
@@ -240,7 +241,8 @@ class DailyService implements Service {
     const today = localTime(now, config.get("timeZone"));
     await announceBirthdays(guild, config, members, today).catch(
       (err: unknown) =>
-        logFailure(
+        logGuildFailure(
+          logger,
           err,
           `Failed to announce the birthdays | guildId = ${guildId}`
         )
@@ -249,7 +251,8 @@ class DailyService implements Service {
     await calendarService
       .postMonthly(guildId, config, members, today)
       .catch((err: unknown) =>
-        logFailure(
+        logGuildFailure(
+          logger,
           err,
           `Failed to post the birthday calendar | guildId = ${guildId}`
         )

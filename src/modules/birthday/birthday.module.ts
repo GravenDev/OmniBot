@@ -1,12 +1,12 @@
 import { GatewayIntentBits, Partials } from "discord.js";
 import configService from "#core/config/services/config.service.js";
+import { logGuildFailure } from "#lib/discord/errors.js";
 import { defineModule } from "#lib/module/module.js";
 import type { ScheduledTask } from "#lib/module/task.js";
 import { loggerMaker } from "#lib/runtime/logger.js";
 import { birthdayConfigSchema } from "./birthday.config.js";
 import birthdayAdminCommand from "./commands/birthday-admin.command.js";
 import birthdayCommand from "./commands/birthday.command.js";
-import { logFailure } from "./failures.js";
 import announceButton from "./interactions/announce.button.js";
 import guildMemberRemoveListener from "./listeners/guild-member-remove.listener.js";
 import birthdayService from "./services/birthday.service.js";
@@ -66,7 +66,8 @@ const birthdayModule = defineModule({
       );
       await roleService.dropAll(config, guild.id);
     } catch (err) {
-      logFailure(
+      logGuildFailure(
+        logger,
         err,
         `Failed to take back the birthday role on uninstall | guildId = ${guild.id}`
       );
@@ -92,7 +93,8 @@ const birthdayModule = defineModule({
         );
         await roleService.drop(config, guildId, userId);
       } catch (err) {
-        logFailure(
+        logGuildFailure(
+          logger,
           err,
           `Failed to load the config to take back the birthday role | guildId = ${guildId}`
         );

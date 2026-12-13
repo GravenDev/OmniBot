@@ -100,7 +100,7 @@ Shared code lives in `src/lib/` (imported as `#lib/…`), plus the root of `src/
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `#lib/discord/channel-audience.js` | channels and categories a config excludes: `isExcluded`, `excludedIdsOf`, `isNsfw`                             |
 | `#lib/discord/colors.js`           | `Colors`: the embed colours shared by the core and the modules                                                 |
-| `#lib/discord/errors.js`           | `isDiscordApiError`, `isApiError`, `apiErrorCode`, `isGuildSetupError`                                         |
+| `#lib/discord/errors.js`           | `isDiscordApiError`, `isApiError`, `apiErrorCode`, `isGuildSetupError`, `logGuildFailure`                      |
 | `#lib/discord/guild-members.js`    | `allMembers`, `loadAllMembers`: a whole guild's members, shared between modules                                |
 | `#lib/discord/member-presence.js`  | `sweepStoredMembers`, `memberPresence`: stored members checked against who is still on a guild                 |
 | `#lib/discord/mentions.js`         | `NO_MENTIONS`, `NO_MENTIONS_REPLY`                                                                             |

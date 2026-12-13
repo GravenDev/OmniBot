@@ -1,6 +1,12 @@
 import { DiscordAPIError, RESTJSONErrorCodes } from "discord.js";
-import { describe, expect, it } from "vitest";
-import { apiErrorCode, isApiError, isDiscordApiError } from "./errors.js";
+import { describe, expect, it, vi } from "vitest";
+import type { Logger } from "#lib/runtime/logger.js";
+import {
+  apiErrorCode,
+  isApiError,
+  isDiscordApiError,
+  logGuildFailure,
+} from "./errors.js";
 
 function apiError(code: unknown): DiscordAPIError {
   return new DiscordAPIError(
@@ -47,5 +53,29 @@ describe("discord-errors", () => {
     expect(
       isApiError(apiError("invalid_grant"), RESTJSONErrorCodes.UnknownMessage)
     ).toBe(false);
+  });
+});
+
+describe("logGuildFailure", () => {
+  const logger = () => ({ warn: vi.fn(), error: vi.fn() });
+
+  it("warns when the guild's setup is the cause, which repeats until an admin acts", () => {
+    const log = logger();
+    const err = apiError(RESTJSONErrorCodes.MissingPermissions);
+
+    logGuildFailure(log as unknown as Logger, err, "Failed");
+
+    expect(log.warn).toHaveBeenCalledWith({ err }, "Failed");
+    expect(log.error).not.toHaveBeenCalled();
+  });
+
+  it("logs anything else as an error", () => {
+    const log = logger();
+    const err = new Error("network");
+
+    logGuildFailure(log as unknown as Logger, err, "Failed");
+
+    expect(log.error).toHaveBeenCalledWith({ err }, "Failed");
+    expect(log.warn).not.toHaveBeenCalled();
   });
 });

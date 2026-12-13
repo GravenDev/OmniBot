@@ -1,4 +1,5 @@
 import { DiscordAPIError, RESTJSONErrorCodes } from "discord.js";
+import type { Logger } from "#lib/runtime/logger.js";
 
 // Whether Discord's API refused the call, whatever the reason: as opposed to
 // a network failure or a bug, which deserve to be rethrown.
@@ -38,4 +39,19 @@ export function isGuildSetupError(err: unknown): boolean {
     RESTJSONErrorCodes.UnknownChannel,
     RESTJSONErrorCodes.UnknownRole
   );
+}
+
+// A guild's task that failed, logged as a warning when the guild's setup is the
+// cause (isGuildSetupError), which repeats until an admin acts, and as an error
+// otherwise.
+export function logGuildFailure(
+  logger: Logger,
+  err: unknown,
+  message: string
+): void {
+  if (isGuildSetupError(err)) {
+    logger.warn({ err }, message);
+  } else {
+    logger.error({ err }, message);
+  }
 }

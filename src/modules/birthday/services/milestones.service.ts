@@ -1,16 +1,19 @@
+import { logGuildFailure } from "#lib/discord/errors.js";
 import { NO_MENTIONS } from "#lib/discord/mentions.js";
 import type { ConfigProvider } from "#lib/module/config.js";
 import { declareService, type Service } from "#lib/module/service.js";
 import { KeyedQueue } from "#lib/runtime/keyed-queue.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import { milestoneEmbed } from "#modules/birthday/announcements.js";
 import type { BirthdayConfigSchema } from "#modules/birthday/birthday.config.js";
-import { logFailure } from "#modules/birthday/failures.js";
 import {
   expectedFirstCollision,
   newMilestones,
   sharedDates,
 } from "#modules/birthday/paradox.js";
 import birthdayService from "./birthday.service.js";
+
+const logger = loggerMaker("birthday");
 
 class MilestonesService implements Service {
   private readonly queue = new KeyedQueue();
@@ -58,7 +61,8 @@ class MilestonesService implements Service {
             allowedMentions: NO_MENTIONS,
           })
           .catch((err: unknown) =>
-            logFailure(
+            logGuildFailure(
+              logger,
               err,
               `Failed to announce a paradox milestone | guildId = ${guildId}`
             )
