@@ -67,3 +67,62 @@ export function readIfPresent(full: string): string | null {
     throw err;
   }
 }
+
+/**
+ * The lines a change adds to the source files of src/, by file: `against` is
+ * `["--cached"]` for the staged changes, or a ref for the working tree
+ * against it. A moved file adds no line, whatever the user's diff settings.
+ */
+export function changedLines(
+  root: string,
+  against: string[]
+): Map<string, Set<number>> {
+  const diff = execFileSync(
+    "git",
+    [
+      "-c",
+      "core.quotePath=false",
+      "diff",
+      "-U0",
+      "--no-color",
+      "--no-ext-diff",
+      "--diff-filter=AMR",
+      // Whatever diff.mnemonicPrefix, diff.noprefix or diff.renames say:
+      // addedLines reads b/, and a moved file adds no line.
+      "--src-prefix=a/",
+      "--dst-prefix=b/",
+      "--find-renames",
+      ...against,
+      "--",
+      "src",
+    ],
+    { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }
+  );
+  return new Map([...addedLines(diff)].filter(([file]) => isSourceFile(file)));
+}
+
+/** Added line numbers per file, from a `git diff -U0` output. */
+export function addedLines(diff: string): Map<string, Set<number>> {
+  const added = new Map<string, Set<number>>();
+  let current: Set<number> | undefined;
+  for (const line of diff.split("\n")) {
+    // A path with a space ends with a tab.
+    const file = /^\+\+\+ b\/(.+?)\t?$/.exec(line);
+    if (file) {
+      current = new Set();
+      added.set(file[1]!, current);
+      continue;
+    }
+    if (line.startsWith("+++ ")) {
+      current = undefined; // a deleted file
+      continue;
+    }
+    const hunk = /^@@ -\S+ \+(\d+)(?:,(\d+))? @@/.exec(line);
+    if (hunk && current) {
+      const start = Number(hunk[1]);
+      const count = hunk[2] === undefined ? 1 : Number(hunk[2]);
+      for (let n = start; n < start + count; n++) current.add(n);
+    }
+  }
+  return added;
+}

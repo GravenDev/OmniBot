@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { byCodePoint, readIfPresent } from "./source-files.js";
+import { addedLines, byCodePoint, readIfPresent } from "./source-files.js";
 
 describe("byCodePoint", () => {
   it("orders by UTF-8 bytes like git, beyond the BMP too", () => {
@@ -35,5 +35,34 @@ describe("readIfPresent", () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("addedLines", () => {
+  it("reads a path with a space, which git ends with a tab", () => {
+    const diff = ["+++ b/src/a b.ts\t", "@@ -0,0 +1 @@", "+x"].join("\n");
+    expect(addedLines(diff)).toEqual(new Map([["src/a b.ts", new Set([1])]]));
+  });
+
+  it("collects the added line numbers of each file, skipping deletions", () => {
+    const diff = [
+      "diff --git a/src/a.ts b/src/a.ts",
+      "--- a/src/a.ts",
+      "+++ b/src/a.ts",
+      "@@ -3,0 +4,2 @@ export function f() {",
+      "+one",
+      "+two",
+      "@@ -10 +12 @@",
+      "-old",
+      "+new",
+      "@@ -20,3 +21,0 @@",
+      "diff --git a/src/b.ts b/src/b.ts",
+      "--- a/src/b.ts",
+      "+++ /dev/null",
+      "@@ -1,2 +0,0 @@",
+    ].join("\n");
+    expect(addedLines(diff)).toEqual(
+      new Map([["src/a.ts", new Set([4, 5, 12])]])
+    );
   });
 });
