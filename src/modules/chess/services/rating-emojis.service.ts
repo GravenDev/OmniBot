@@ -45,7 +45,7 @@ function unavailable(reason: string, cause?: unknown): never {
 const EMOJI_SIZE = 128;
 const RATINGS = new URL("../assets/ratings/", import.meta.url);
 
-function emojiImage(name: string): Promise<Buffer> {
+export function emojiImage(name: string): Promise<Buffer> {
   return sharp(fileURLToPath(new URL(`${name}.png`, RATINGS)))
     .resize(EMOJI_SIZE, EMOJI_SIZE)
     .png()
