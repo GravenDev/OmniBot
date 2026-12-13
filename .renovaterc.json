@@ -135,11 +135,12 @@
       "allowedVersions": "<7.10.0 || >=8.0.0"
     },
     {
-      "description": "TypeScript compiles the shipped code and is published without npm provenance, so only the 7-day age guards it: merged by hand, once scripts/check-npm-release.ts (the command the pull request gives) finds its tarballs in its GitHub release. lefthook and tsx only run on contributors' machines (git hooks, pnpm dev with the dev bot's token) and carry provenance, which pnpm's trustPolicy checks: automerged with the devDependencies, reading a bump by hand would not spot a compromised release that keeps its provenance",
+      "description": "TypeScript compiles the shipped code and is published without npm provenance, so pnpm's trustPolicy cannot guard it. Automerged once the malware job of ci.yml, a required check, is green: it fails unless every tarball npm serves is a file of TypeScript's GitHub release (scripts/check-npm-release.ts), whatever the branch is named. Majors stay manual. lefthook and tsx only run on contributors' machines (git hooks, pnpm dev with the dev bot's token) and carry provenance, which pnpm's trustPolicy checks: automerged with the devDependencies, reading a bump by hand would not spot a compromised release that keeps its provenance",
       "matchPackageNames": ["typescript"],
-      "automerge": false,
+      "matchUpdateTypes": ["minor", "patch"],
+      "automerge": true,
       "prBodyNotes": [
-        "⚠️ TypeScript is published without npm provenance: before merging, check that npm serves the tarballs of its GitHub release with `node scripts/check-npm-release.ts typescript {{{newVersion}}}`."
+        "⚠️ TypeScript is published without npm provenance: the `malware` check compares its tarballs with its GitHub release, and the pull request merges only once it is green. To run it yourself: `node scripts/check-npm-release.ts typescript {{{newVersion}}}`."
       ]
     },
     {
