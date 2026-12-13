@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { captureOutput, dropGitEnv, envWithoutGit } from "../test-support.js";
 import {
   callsIn,
   command,
@@ -18,7 +19,6 @@ import {
   toolCallOf,
   type FunctionInfo,
 } from "./find-similar.js";
-import { captureOutput, dropGitEnv, envWithoutGit } from "./test-support.js";
 
 describe("functionsIn", () => {
   const source = [

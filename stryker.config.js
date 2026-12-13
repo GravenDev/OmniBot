@@ -38,10 +38,10 @@ export default {
     "!src/lib/runtime/database.ts",
     "lint/commit-subject.js",
     "scripts/check-npm-release.ts",
-    "scripts/copy-check.ts",
-    "scripts/find-similar.ts",
+    "scripts/duplicates/copy-check.ts",
+    "scripts/duplicates/find-similar.ts",
     "scripts/release-notes.ts",
-    "scripts/source-files.ts",
+    "scripts/duplicates/source-files.ts",
   ],
   coverageAnalysis: "perTest",
   // A mutant in code run only when a file loads (a top-level constant) needs

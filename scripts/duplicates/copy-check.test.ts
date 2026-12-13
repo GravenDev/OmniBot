@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { captureOutput, dropGitEnv, envWithoutGit } from "../test-support.js";
 import {
   addedLines,
   allowedNear,
@@ -14,7 +15,6 @@ import {
   significantLines,
   main,
 } from "./copy-check.js";
-import { captureOutput, dropGitEnv, envWithoutGit } from "./test-support.js";
 
 const LOGIC = [
   "const channel = guild.channels.cache.get(id);",

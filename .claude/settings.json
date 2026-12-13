@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/find-similar.ts\" --hook || true",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/duplicates/find-similar.ts\" --hook || true",
             "timeout": 15
           }
         ]

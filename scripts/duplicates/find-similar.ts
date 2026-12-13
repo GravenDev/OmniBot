@@ -5,9 +5,9 @@
 // meaningful words (addDays ↔ addDays, counted ↔ isCounted) or body makes
 // mostly the same calls, when the shapes agree too (see similarTo).
 //
-//   node scripts/find-similar.ts <file> [<function>...]   # every top-level function of <file>, or those named
-//   node scripts/find-similar.ts --since <base>           # the functions a branch adds to src/ since <base>
-//   node scripts/find-similar.ts --hook                   # Claude Code PostToolUse hook (JSON on stdin)
+//   node scripts/duplicates/find-similar.ts <file> [<function>...]   # every top-level function of <file>, or those named
+//   node scripts/duplicates/find-similar.ts --since <base>           # the functions a branch adds to src/ since <base>
+//   node scripts/duplicates/find-similar.ts --hook                   # Claude Code PostToolUse hook (JSON on stdin)
 //
 // Only top-level functions are looked at — `function f`, `const f = (…) =>`,
 // exported or not — as oxfmt lays them out (see functionsIn). It is a hint,
@@ -911,7 +911,7 @@ export function command(
   const [target, ...names] = args;
   if (!target || target.startsWith("-")) {
     process.stderr.write(
-      "usage: node scripts/find-similar.ts <file> [<function>...] | --since <base> | --hook\n"
+      "usage: node scripts/duplicates/find-similar.ts <file> [<function>...] | --since <base> | --hook\n"
     );
     return 2;
   }

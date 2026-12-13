@@ -3,9 +3,9 @@
 // already holds it. The copy belongs in a shared function instead — an
 // existing one extended, or a new one in #lib.
 //
-//   node scripts/copy-check.ts --staged      # the staged changes (pre-commit)
-//   node scripts/copy-check.ts <ref>         # the working tree against <ref> (CI: HEAD^1)
-//   node scripts/copy-check.ts ... --min-lines <n>   # default 6
+//   node scripts/duplicates/copy-check.ts --staged      # the staged changes (pre-commit)
+//   node scripts/duplicates/copy-check.ts <ref>         # the working tree against <ref> (CI: HEAD^1)
+//   node scripts/duplicates/copy-check.ts ... --min-lines <n>   # default 6
 //
 // Lines are compared trimmed, with spaces collapsed; blank lines, comments,
 // imports, lone brackets and lone names (a long import or list, one per line)
@@ -348,7 +348,7 @@ export function main(argv: string[], cwd = process.cwd()): number {
   const options = parseArgs(argv);
   if (typeof options === "string") {
     process.stderr.write(
-      `copy-check: ${options}\nusage: node scripts/copy-check.ts (--staged | <ref>) [--min-lines <n>]\n`
+      `copy-check: ${options}\nusage: node scripts/duplicates/copy-check.ts (--staged | <ref>) [--min-lines <n>]\n`
     );
     return 2;
   }
