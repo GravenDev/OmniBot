@@ -1,6 +1,7 @@
-import type { Client } from "discord.js";
+import { MessageFlags, RESTJSONErrorCodes, type Client } from "discord.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Module } from "#lib/module/module.js";
+import { discordRefusal } from "#lib/testing.js";
 import type { ServerStatsConfigSchema } from "./server-stats.config.js";
 
 vi.mock("#core/runtime.js", () => ({ modules: [], client: {} }));
@@ -46,7 +47,11 @@ const { postReport, serverStatsMaintenanceTasks, serverStatsTasks } =
   await import("./tasks.js");
 
 const module = { id: "server-stats" } as Module<ServerStatsConfigSchema>;
-const guild = { id: "guild-1", channels: { cache: new Map() } };
+const guild = {
+  id: "guild-1",
+  channels: { cache: new Map() },
+  members: { me: { id: "bot" } },
+};
 const client = {
   guilds: {
     cache: {
@@ -132,6 +137,9 @@ describe("postReport", () => {
       name: "server-stats.png",
     });
     expect(message.allowedMentions).toEqual({ parse: [] });
+    expect(send.mock.calls[0]![0]).toMatchObject({
+      flags: MessageFlags.SuppressNotifications,
+    });
   });
 
   it("compares the day with the days counted before it, skipping those without data", async () => {
@@ -171,6 +179,72 @@ describe("postReport", () => {
       { insights: { messages: { change: number } } },
     ];
     expect(context.insights.messages.change).toBeNull();
+  });
+
+  function refusingChannel(missing: string[], code: number, status = 403) {
+    const send = vi
+      .fn()
+      .mockRejectedValueOnce(discordRefusal(code, status))
+      .mockResolvedValueOnce({});
+    return {
+      send,
+      channel: {
+        isSendable: () => true,
+        send,
+        isDMBased: () => false,
+        permissionsFor: (): unknown => ({ has: () => missing.length === 0 }),
+      },
+    };
+  }
+
+  it("posts the text alone, naming the permission, when the bot cannot attach files", async () => {
+    const { send, channel } = refusingChannel(
+      ["AttachFiles"],
+      RESTJSONErrorCodes.MissingPermissions
+    );
+    mocks.getConfigForModuleIn.mockResolvedValue(fakeConfig(channel));
+    mocks.dailyStats.mockResolvedValue(stats);
+
+    await postReport(client, module, "guild-1", day);
+
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send.mock.calls[1]![0]).toMatchObject({
+      content: "Server stats\nreport.imageRefused",
+    });
+    expect(send.mock.calls[1]![0]).not.toHaveProperty("files");
+  });
+
+  it("says the image is missing, without blaming the permission, when the bot's own permissions are unknown", async () => {
+    const { send, channel } = refusingChannel(
+      [],
+      RESTJSONErrorCodes.MissingPermissions
+    );
+    // Discord.js gives null when it cannot resolve the bot's permissions.
+    channel.permissionsFor = () => null;
+    mocks.getConfigForModuleIn.mockResolvedValue(fakeConfig(channel));
+    mocks.dailyStats.mockResolvedValue(stats);
+
+    await postReport(client, module, "guild-1", day);
+
+    expect(send.mock.calls[1]![0]).toMatchObject({
+      content: "Server stats\nreport.imageMissing",
+    });
+  });
+
+  it("says the image is missing, without blaming the permission, when Discord refused it for another reason", async () => {
+    const { send, channel } = refusingChannel(
+      [],
+      RESTJSONErrorCodes.RequestEntityTooLarge,
+      413
+    );
+    mocks.getConfigForModuleIn.mockResolvedValue(fakeConfig(channel));
+    mocks.dailyStats.mockResolvedValue(stats);
+
+    await postReport(client, module, "guild-1", day);
+
+    expect(send.mock.calls[1]![0]).toMatchObject({
+      content: "Server stats\nreport.imageMissing",
+    });
   });
 
   it("posts nothing without a report channel", async () => {

@@ -1,6 +1,6 @@
-import { Collection, MessageFlags } from "discord.js";
+import { Collection, MessageFlags, RESTJSONErrorCodes } from "discord.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { silenceLogs } from "#lib/testing.js";
+import { silenceLogs, discordRefusal } from "#lib/testing.js";
 import type { ClashReport } from "#modules/clash-of-code/api.js";
 
 const mocks = vi.hoisted(() => ({
@@ -73,7 +73,7 @@ function report(overrides: Partial<ClashReport> = {}): ClashReport {
   };
 }
 
-const send = vi.fn(async () => ({}));
+const send = vi.fn(async (_message: Record<string, unknown>) => ({}));
 const removeReaction = vi.fn(async () => undefined);
 const client = {
   user: { id: "bot" },
@@ -160,6 +160,27 @@ describe("watch", () => {
       })
     );
     expect(removeReaction).toHaveBeenCalledWith("bot");
+  });
+
+  it("posts the result text alone when Discord refuses the image", async () => {
+    send.mockRejectedValueOnce(
+      discordRefusal(RESTJSONErrorCodes.MissingPermissions)
+    );
+    mocks.fetchClashReport
+      .mockResolvedValueOnce(report({ finished: false }))
+      .mockResolvedValueOnce(report());
+    await watch();
+
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS);
+
+    expect(send).toHaveBeenCalledTimes(2);
+    const retry = send.mock.calls[1]![0];
+    expect(retry).not.toHaveProperty("files");
+    expect(retry).toMatchObject({
+      allowedMentions: { parse: [] },
+      flags: MessageFlags.SuppressNotifications,
+      content: expect.stringContaining("Ada"),
+    });
   });
 
   it("does nothing for a game the guild already knows", async () => {
