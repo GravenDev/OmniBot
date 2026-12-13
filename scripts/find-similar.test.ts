@@ -12,6 +12,7 @@ import {
   nameWords,
   newFunctions,
   similarTo,
+  since,
   stateFileFor,
   toolCallOf,
   type FunctionInfo,
@@ -488,5 +489,111 @@ describe("hook", () => {
     expect(r.status).toBe(0);
     expect(r.stdout).toBe("");
     expect(r.stderr).toMatch(/find-similar:/);
+  });
+});
+
+describe("since", () => {
+  const env = envWithoutGit();
+  let dir: string;
+
+  beforeEach(dropGitEnv);
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  function git(...args: string[]) {
+    const r = spawnSync(
+      "git",
+      ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args],
+      { cwd: dir, env, encoding: "utf8" }
+    );
+    expect(r.status, r.stderr).toBe(0);
+  }
+
+  function write(file: string, content: string) {
+    fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+    fs.writeFileSync(path.join(dir, file), content);
+  }
+
+  /** A base commit with addDays and an existing module, then the branch's commit. */
+  function branch(
+    changes: Record<string, string>,
+    removed: string[] = [],
+    atBase: Record<string, string> = {}
+  ) {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "find-similar-since-"));
+    git("init", "-q");
+    write(
+      "src/lib/time/calendar.ts",
+      "export function addDays(day: string, n: number) {\n  return shift(day, n);\n}\n"
+    );
+    write(
+      "src/modules/a/old.ts",
+      "export function addMonths(day: string, n: number) {\n  return shift(day, n);\n}\n"
+    );
+    for (const [file, content] of Object.entries(atBase)) write(file, content);
+    git("add", "-A");
+    git("commit", "-qm", "base");
+    for (const [file, content] of Object.entries(changes)) write(file, content);
+    for (const file of removed) fs.rmSync(path.join(dir, file));
+    git("add", "-A");
+    git("commit", "-qm", "branch");
+  }
+
+  const run = (base = "HEAD^1") => captureOutput(() => since(base, dir));
+
+  it("lists the functions the branch adds that look like existing ones", () => {
+    branch({
+      "src/modules/b/x.ts":
+        "export function addDays(d: string, n: number) {\n  return d + n;\n}\n" +
+        "\nexport function render(): string {\n  return paint();\n}\n",
+    });
+
+    const r = run();
+
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain("addDays  src/modules/b/x.ts:1\n");
+    expect(r.stdout).toContain("  addDays  src/lib/time/calendar.ts:1");
+    expect(r.stdout).not.toContain("render");
+  });
+
+  it("skips the functions a changed file already had, and the tests", () => {
+    branch({
+      "src/modules/a/old.ts":
+        "export function addMonths(day: string, n: number) {\n  return shift(day, n + 0);\n}\n",
+      "src/modules/a/old.test.ts":
+        "export function addDays(d: string, n: number) {\n  return d + n;\n}\n",
+    });
+
+    expect(run().stdout).toBe("");
+  });
+
+  it("reads a moved file at its old path, so its functions are not new", () => {
+    const copy =
+      "export function addDays(d: string, n: number) {\n  return d + n;\n}\n";
+    branch({ "src/modules/b/rendering/x.ts": copy }, ["src/modules/b/x.ts"], {
+      "src/modules/b/x.ts": copy,
+    });
+
+    expect(run().stdout).toBe("");
+  });
+
+  it("reads a path with accents as git writes it", () => {
+    branch({
+      "src/modules/défi/x.ts":
+        "export function addDays(d: string, n: number) {\n  return d + n;\n}\n",
+    });
+
+    expect(run().stdout).toContain("addDays  src/modules/défi/x.ts:1\n");
+  });
+
+  it("refuses a base git does not know", () => {
+    branch({ "README.md": "x\n" });
+
+    const r = run("no-such-ref");
+
+    expect(r.status).toBe(2);
+    expect(r.stderr).toContain("no-such-ref");
   });
 });

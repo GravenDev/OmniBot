@@ -4,11 +4,18 @@
 // counted ↔ isCounted), or whose body makes mostly the same calls.
 //
 //   node scripts/find-similar.ts <file> [<function>...]   # every top-level function of <file>, or those named
+//   node scripts/find-similar.ts --since <base>           # the functions a branch adds to src/ since <base>
 //   node scripts/find-similar.ts --hook                   # Claude Code PostToolUse hook (JSON on stdin)
 //
 // Only top-level functions are looked at — `function f`, `const f = (…) =>`,
 // exported or not — as oxfmt lays them out (see functionsIn). It is a hint,
 // not a proof: names and calls only.
+//
+// --since is for the contributors who do not run Claude Code: CI lists, in
+// the pull request's CI report comment, the functions it adds that look like
+// existing ones, without failing it (the similar-functions job of ci.yml). A
+// function counts as added when its file did not declare it at the merge base
+// of <base> and HEAD; tests are left out.
 //
 // Command output: per function, "<name>  <file>:<line>" then one indented line
 // per candidate, "<name>  <file>:<line>  <why>"; nothing when none. Exit 0, or
@@ -28,6 +35,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 // `.ts`, not `.js`: node runs this file as is, without the src/ build.
+import { renamesIn } from "./copy-check.ts";
 import {
   byCodePoint,
   isSourceFile,
@@ -492,6 +500,71 @@ export function hook(
   );
 }
 
+/**
+ * The functions of src/ that HEAD adds since the merge base of `base`, with
+ * the existing ones they look like, printed as the command prints them.
+ * Exported so tests run it in-process.
+ */
+export function since(base: string, cwd = process.cwd()): number {
+  const git = (...args: string[]) =>
+    execFileSync("git", args, {
+      cwd,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+  let root: string;
+  let mergeBase: string;
+  try {
+    root = git("rev-parse", "--show-toplevel").trim();
+    mergeBase = git("merge-base", base, "HEAD").trim();
+  } catch {
+    process.stderr.write(`find-similar: no merge base of ${base} and HEAD\n`);
+    return 2;
+  }
+  // A moved file is read at its old path, else all its functions look new.
+  const changed = git(
+    "-c",
+    "core.quotePath=false",
+    "diff",
+    "--name-status",
+    "--find-renames",
+    "--diff-filter=AMR",
+    mergeBase,
+    "HEAD"
+  );
+  const renamed = renamesIn(changed);
+  const files = changed
+    .split("\n")
+    .map((line) => line.split("\t").at(-1) ?? "")
+    .filter((file) => file && isSourceFile(file));
+  const added = files.flatMap((file) => {
+    let before = "";
+    try {
+      before = git("show", `${mergeBase}:${renamed.get(file) ?? file}`);
+    } catch {
+      // A new file: every function is added.
+    }
+    const after = readIfPresent(path.join(root, file)) ?? "";
+    return newFunctions({ file, before, after }).map((name) => ({
+      file,
+      name,
+    }));
+  });
+  if (added.length === 0) return 0;
+  const corpus = corpusOf(root);
+  for (const fn of corpus.filter((f) =>
+    added.some((a) => a.file === f.file && a.name === f.name)
+  )) {
+    const candidates = similarTo(fn, corpus);
+    if (candidates.length === 0) continue;
+    process.stdout.write(
+      `${fn.name}  ${fn.file}:${fn.line}\n` +
+        candidates.map((c) => `  ${describeCandidate(c)}\n`).join("")
+    );
+  }
+  return 0;
+}
+
 /** The command, from `cwd`; exported so tests run it in-process. */
 export function command(
   args: string[],
@@ -500,7 +573,7 @@ export function command(
   const [target, ...names] = args;
   if (!target || target.startsWith("-")) {
     process.stderr.write(
-      "usage: node scripts/find-similar.ts <file> [<function>...] | --hook\n"
+      "usage: node scripts/find-similar.ts <file> [<function>...] | --since <base> | --hook\n"
     );
     return 2;
   }
@@ -544,6 +617,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     } catch (err) {
       process.stderr.write(`find-similar: ${String(err)}\n`);
     }
+  } else if (args[0] === "--since" && args[1]) {
+    process.exitCode = since(args[1]);
   } else {
     process.exitCode = command(args);
   }

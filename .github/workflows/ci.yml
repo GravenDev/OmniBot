@@ -119,6 +119,41 @@ jobs:
           delimiter="EOF_$(openssl rand -hex 16)"
           printf 'section<<%s\n%s\n%s\n' "$delimiter" "$section" "$delimiter" >> "$GITHUB_OUTPUT"
 
+  # A hint for the contributors without Claude Code, whose sessions run it
+  # after every edit: the functions a pull request adds that look like
+  # existing ones, for the CI report below. Never fails, since names and calls
+  # alike prove nothing. No dependency is installed: only Node runs the pull
+  # request's own script, with a read-only token.
+  similar-functions:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-26.04
+    permissions: *read-only
+    outputs:
+      section: ${{ steps.similar.outputs.section }}
+
+    steps:
+      # Two commits deep: HEAD^1 is the base branch, as for the copy check.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Set up Node
+        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          install_args: node
+          cache: false
+      - name: List added functions that look like existing ones
+        id: similar
+        run: |
+          # A failed script lists nothing rather than failing the job.
+          found=$(node scripts/find-similar.ts --since HEAD^1) || found=''
+          [ -n "$found" ] || exit 0
+          # Backticks in a path would close the fence: they are dropped.
+          section=$(printf '### Fonctions qui ressemblent à du code existant\n\nCette pull request ajoute des fonctions dont le nom ou les appels ressemblent à des fonctions existantes. Pour chacune : réutiliser ou étendre l’existante, ou dire en réponse pourquoi aucune ne convient. Ce n’est qu’un indice, il ne bloque rien.\n\n```text\n%s\n```\n' "$(printf '%s' "$found" | tr -d '`')")
+          printf '%s\n' "$section" >> "$GITHUB_STEP_SUMMARY"
+          delimiter="EOF_$(openssl rand -hex 16)"
+          printf 'section<<%s\n%s\n%s\n' "$delimiter" "$section" "$delimiter" >> "$GITHUB_OUTPUT"
+
   # One comment for what the jobs above report, updated on every push, rather
   # than one comment each. A single job writes it: two jobs editing the same
   # comment at once would overwrite each other. It runs no code of the pull
@@ -126,7 +161,7 @@ jobs:
   # token goes to a pull request from this repository only, whose author can
   # already change this workflow; a fork's sections stay in each job's summary.
   pr-report:
-    needs: [changelog-preview]
+    needs: [changelog-preview, similar-functions]
     if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-26.04
     permissions:
@@ -140,16 +175,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CHANGELOG: ${{ needs.changelog-preview.outputs.section }}
           CHANGELOG_RESULT: ${{ needs.changelog-preview.result }}
+          SIMILAR: ${{ needs.similar-functions.outputs.section }}
+          SIMILAR_RESULT: ${{ needs.similar-functions.result }}
         run: |
           marker='<!-- ci-report -->'
           # A job that did not succeed left no section, which would read as
           # nothing to report: the comment stays as the last push left it,
           # and the failed check says why.
-          for result in "$CHANGELOG_RESULT"; do
+          for result in "$CHANGELOG_RESULT" "$SIMILAR_RESULT"; do
             if [ "$result" != success ]; then exit 0; fi
           done
           body=''
-          for section in "$CHANGELOG"; do
+          for section in "$CHANGELOG" "$SIMILAR"; do
             if [ -n "$section" ]; then body=$(printf '%s\n\n%s' "$body" "$section"); fi
           done
           # Only this workflow's own comments: the token cannot edit anyone
