@@ -47,7 +47,7 @@
       "automerge": true
     },
     {
-      "description": "Automerge runtime libraries the tests cover (scheduler, translations, logs, emoji data): a regression fails the CI. discord.js, sharp and @mathjax/src stay manual: the tests see neither the gateway nor every rendering (for @napi-rs/canvas, see the next rule)",
+      "description": "Automerge runtime libraries the tests cover (scheduler, translations, logs, emoji data): a regression fails the CI. discord.js and @mathjax/src stay manual: the tests see neither the gateway nor every rendering (for @napi-rs/canvas and sharp, see the next rule)",
       "matchDepTypes": ["dependencies"],
       "matchPackageNames": ["croner", "i18next", "pino", "emojibase-data"],
       "matchUpdateTypes": ["minor", "patch"],
@@ -122,8 +122,8 @@
       "pinDigests": false
     },
     {
-      "description": "Automerge @napi-rs/canvas (minor + patch) once its images are the same: the render-diff workflow draws every preview file (*.preview.ts) with the old and the new version and fails on any pixel that differs, listing the images that differ in a comment, with the run's artifact holding them before and after, to judge by hand. Renovate merges itself (platformAutomerge off) because it waits for every check, and render-diff, run only when what draws may change, cannot be a required one. sharp stays manual: its animated chess boards are lossy WebP, which a new libwebp changes pixel by pixel; its PNGs get the comment all the same",
-      "matchPackageNames": ["@napi-rs/canvas"],
+      "description": "Automerge @napi-rs/canvas and sharp (minor + patch) once their images are the same: the render-diff workflow draws every preview file (*.preview.ts) with the old and the new version and fails on any PNG pixel that differs, or on an animated WebP whose frames, durations or loop change or whose weight moves by more than 10 % (lossy, its pixels move with every libwebp), listing the images that differ in a comment, shown before and after, to judge by hand. A frame of each phase sharp composes before the encoder (landed, fading, thrown confetti over the card) is drawn as a PNG too and compared pixel by pixel: a drift of the encoder alone passes, while what is judged on structure and weight only is the encoding itself and the card's tiling under every frame. Renovate merges itself (platformAutomerge off) because it waits for every check, and render-diff, run only when what draws may change, cannot be a required one",
+      "matchPackageNames": ["@napi-rs/canvas", "sharp"],
       "matchUpdateTypes": ["minor", "patch"],
       "automerge": true,
       "platformAutomerge": false
