@@ -1,6 +1,7 @@
 # The images the bot draws, before and after a pull request: every preview
 # file (*.preview.ts) is drawn on the base branch, with its own dependencies,
-# and on the pull request, then compared pixel by pixel (scripts/render-preview.ts).
+# and on the pull request, then compared: a PNG pixel by pixel, an animated
+# WebP, lossy, on its structure and its file size (scripts/render-preview.ts).
 # The images that differ are listed in a comment, shown before | after through
 # Argos (argos-ci.com), which hosts them for 30 days: a token of GitHub Actions
 # cannot attach an image to a comment. Without Argos (down, or its monthly
@@ -25,6 +26,7 @@ on:
       # Not only rendering/: some modules draw from their root or a service.
       - src/**
       - scripts/render-preview.ts
+      - scripts/webp-structure.ts
       - scripts/render-diff-comment.ts
       - .github/workflows/render-diff.yml
   # To check the comment itself: every pair, identical ones included. Started
@@ -111,7 +113,7 @@ jobs:
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           node scripts/render-diff-comment.ts previews/report.json previews/comment.md --run "$RUN" --upload previews/upload $ALL
-          if jq -e '.pairs | all(.pixels == 0)' previews/report.json > /dev/null; then
+          if jq -e '.pairs | all(.same)' previews/report.json > /dev/null; then
             echo "differs=false" >> "$GITHUB_OUTPUT"
           else
             echo "differs=true" >> "$GITHUB_OUTPUT"
@@ -194,11 +196,12 @@ jobs:
         run: |
           upload="$GITHUB_WORKSPACE/previews/upload"
           # The artifact comes from a job that ran the pull request's code:
-          # only plain PNG files named as render-diff-comment.ts names them.
+          # only plain PNG and WebP files named as render-diff-comment.ts
+          # names them.
           files=()
-          for file in "$upload"/*.png; do
+          for file in "$upload"/*.png "$upload"/*.webp; do
             [ -e "$file" ] || continue
-            if ! [[ "$(basename "$file")" =~ ^[A-Za-z0-9._-]+-(before|after)\.png$ ]] ||
+            if ! [[ "$(basename "$file")" =~ ^[A-Za-z0-9._-]+-(before|after)\.(png|webp)$ ]] ||
               [ -L "$file" ] || [ ! -f "$file" ]; then
               echo "::error::Unexpected image: $file"
               exit 1
@@ -216,9 +219,26 @@ jobs:
           # but without the provenance npm only gives public repositories:
           # pnpm's trust policy takes it for a takeover. Spared by name, for
           # this command only, as every later release will be alike.
-          pnpm --silent --config.trust-policy-exclude=@vercel/detect-agent \
-            --package="$ARGOS_CLI" dlx argos media upload \
-            --no-compress --json "${files[@]}" > "$RUNNER_TEMP/argos.json"
+          #
+          # One batch a format: the CLI refuses a whole batch for one file it
+          # refuses, and the PNG pairs must not go with an animated WebP.
+          for format in png webp; do
+            batch=()
+            for file in "${files[@]}"; do
+              if [[ "$file" == *".$format" ]]; then batch+=("$file"); fi
+            done
+            if [ "${#batch[@]}" -eq 0 ]; then continue; fi
+            pnpm --silent --config.trust-policy-exclude=@vercel/detect-agent \
+              --package="$ARGOS_CLI" dlx argos media upload \
+              --no-compress --json "${batch[@]}" > "$RUNNER_TEMP/argos-$format.json" || {
+              echo "::warning::Argos refused the $format images: the artifact holds them"
+              rm -f "$RUNNER_TEMP/argos-$format.json"
+            }
+          done
+          # What came back, PNG and WebP together; none at all keeps the link.
+          shopt -s nullglob
+          jq -n '[inputs | select(type == "array")] | add // []' \
+            "$RUNNER_TEMP"/argos-*.json < /dev/null > "$RUNNER_TEMP/argos.json"
           # The shape the table below reads: anything else keeps the link.
           jq -e 'type == "array" and length > 0 and all(.[];
               (.name | type) == "string" and (.markdown | type) == "string"
@@ -229,8 +249,10 @@ jobs:
           jq -r --slurpfile titles "$titles" '
             def cell: tostring | gsub("\\|"; "\\|");
             def side($state): map(select(.state == $state))[0].markdown // "—";
-            group_by(.name)
-            | map((.[0].name | sub("\\.png$"; "")) as $key
+            # By name without its extension: an entry whose format changed
+            # keeps one row.
+            group_by(.name | sub("\\.(png|webp)$"; ""))
+            | map((.[0].name | sub("\\.(png|webp)$"; "")) as $key
                 | "| \($titles[0][$key] // $key | cell) | \(side("before")) | \(side("after")) |")
             | ["### Images", "", "| Image | Avant | Après |", "| --- | --- | --- |"]
               + . + ["", "Hébergées par [Argos](https://argos-ci.com) pendant 30 jours."]

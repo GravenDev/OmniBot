@@ -21,6 +21,8 @@ export const MARKER = "<!-- render-preview -->";
 export const IMAGES_MARKER = "<!-- render-preview:images -->";
 /** Pairs shown as images: each costs two of Argos's monthly allowance. */
 export const MAX_UPLOADED = 40;
+/** render-preview's WEBP_SIZE_TOLERANCE, in percent: the reader's wording. */
+const TOLERANCE = 10;
 
 export interface ReportedPair {
   preview: string;
@@ -28,7 +30,13 @@ export interface ReportedPair {
   /** Null for an image the base cannot draw. */
   before: string | null;
   after: string;
+  /** PNG pixels that differ; null when the sizes do, or for a WebP. */
   pixels: number | null;
+  /** For a WebP: same structure or not, and the file size change (0.05 for +5 %). */
+  webp?: { structure: boolean; size: number };
+  /** When the entry was drawn in another format than before. */
+  formats?: { before: "png" | "webp"; after: "png" | "webp" };
+  same: boolean;
 }
 
 /** A preview file and entry, as a reader names them: `birthday-card › single`. */
@@ -41,8 +49,32 @@ function plural(n: number, ending = "s"): string {
   return n > 1 ? ending : "";
 }
 
-function difference({ before, pixels }: ReportedPair): string {
+/** A file size change as a reader reads it: `+4 %`, `−12 %`. */
+function percent(size: number): string {
+  const rounded = Math.round(size * 100);
+  if (rounded === 0) return "±0 %";
+  return `${rounded > 0 ? "+" : "−"}${Math.abs(rounded)} %`;
+}
+
+const FORMAT_NAMES = { png: "PNG", webp: "WebP" } as const;
+
+function difference({
+  before,
+  pixels,
+  webp,
+  formats,
+  same,
+}: ReportedPair): string {
   if (before === null) return "nouvelle";
+  if (formats) {
+    return `format ${FORMAT_NAMES[formats.before]} → ${FORMAT_NAMES[formats.after]}`;
+  }
+  if (webp) {
+    if (!webp.structure) return "animation différente";
+    return same
+      ? `identique (WebP, poids ${percent(webp.size)})`
+      : `poids ${percent(webp.size)}`;
+  }
   if (pixels === null) return "taille différente";
   if (pixels === 0) return "identique";
   const count = pixels.toLocaleString("fr-FR");
@@ -56,7 +88,7 @@ function cell(text: string): string {
 
 function summary(changed: number, added: number, total: number): string {
   if (changed === 0 && added === 0) {
-    return `Les ${total} images des prévisualisations sont identiques au pixel près.`;
+    return `Les ${total} images des prévisualisations sont identiques.`;
   }
   const isNew = added > 1 ? "sont nouvelles" : "est nouvelle";
   if (changed === 0) {
@@ -78,6 +110,7 @@ function tableLines(shown: ReportedPair[], run: string): string[] {
     ),
     "",
     `Les images avant / après sont dans l'artefact \`render-diff\` du [run](${run}), rangées par fichier de prévisualisation.`,
+    `Un PNG est identique au pixel près ; un WebP animé, compressé avec perte, l'est à structure égale (images, durées, boucle) et à ±${TOLERANCE} % de poids.`,
   ];
 }
 
@@ -86,12 +119,8 @@ export function commentBody(
   { all = false, run }: { all?: boolean; run: string }
 ): string {
   const added = pairs.filter((pair) => pair.before === null);
-  const changed = pairs.filter(
-    (pair) => pair.before !== null && pair.pixels !== 0
-  );
-  const identical = pairs.filter(
-    (pair) => pair.before !== null && pair.pixels === 0
-  );
+  const changed = pairs.filter((pair) => pair.before !== null && !pair.same);
+  const identical = pairs.filter((pair) => pair.before !== null && pair.same);
   // The differences first, the largest first: a size change moves every pixel.
   const shown = [
     ...changed.toSorted(
@@ -125,7 +154,7 @@ export function commentBody(
 /** The pairs worth showing as images: those that differ, largest change first. */
 export function uploadedPairs(pairs: ReportedPair[]): ReportedPair[] {
   const changed = pairs
-    .filter((pair) => pair.before !== null && pair.pixels !== 0)
+    .filter((pair) => pair.before !== null && !pair.same)
     .toSorted((a, b) => (b.pixels ?? Infinity) - (a.pixels ?? Infinity));
   const added = pairs.filter((pair) => pair.before === null);
   return [...changed, ...added].slice(0, MAX_UPLOADED);
@@ -151,10 +180,13 @@ export function stageUploads(pairs: ReportedPair[], dir: string): void {
   for (const pair of uploadedPairs(pairs)) {
     const name = uploadName(pair);
     titles[name] = title(pair);
+    // The format each side was drawn in: a WebP stays one.
     if (pair.before !== null) {
-      fs.copyFileSync(pair.before, path.join(dir, `${name}-before.png`));
+      const format = path.extname(pair.before);
+      fs.copyFileSync(pair.before, path.join(dir, `${name}-before${format}`));
     }
-    fs.copyFileSync(pair.after, path.join(dir, `${name}-after.png`));
+    const format = path.extname(pair.after);
+    fs.copyFileSync(pair.after, path.join(dir, `${name}-after${format}`));
   }
   fs.writeFileSync(path.join(dir, "names.json"), JSON.stringify(titles));
 }
