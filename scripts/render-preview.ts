@@ -2,6 +2,7 @@
 // --before, on another commit, so a change to an image can be shown side by side.
 //
 //   pnpm render-preview <file.preview.ts> [--before <ref>] [--out <dir>] [--only <name>]
+//   pnpm render-preview --all [--before <ref> [--install]] [--out <dir>] [--report <file.json>]
 //   pnpm render-preview --clean <worktree path>
 //
 // A preview file exports a record of named renderers, each returning a PNG:
@@ -18,12 +19,22 @@
 // narrow column can shorten it past recognition; real data containing such a
 // word must be renamed).
 //
+// --all draws every preview file of the repository, each into its own folder
+// of <out> named after its path. --install gives the "before" worktree its own
+// dependencies, installed from its lockfile, instead of a link to the current
+// ones: the pair then differs by the dependencies, which is how an update of
+// sharp or @napi-rs/canvas is judged. --report writes every pair to a JSON
+// file: preview file, name, both images, and how many pixels differ.
+//
 // Output: the path of each image written, then `identical: <name>` for each
-// pair that came out byte-equal; on stderr, `worktree: <path>` for the
-// temporary worktree, which `--clean <path>` removes if a stopped run left
-// it (and refuses any other folder). Relative arguments are resolved against
-// the directory pnpm was called from; printed paths are absolute. Exit 0 when every entry drew on every side asked, 1 when one
-// failed or nothing was drawn, 2 on a usage error.
+// pair whose pixels are the same, `differs: <name> (<n> pixels)` for the
+// others, `(size)` when the sizes differ, and with --all `new: <name>` for an
+// entry the base cannot draw; on stderr, `worktree: <path>` for the temporary
+// worktree, which `--clean <path>` removes if a stopped run left it (and
+// refuses any other folder). Relative arguments are resolved against the
+// directory pnpm was called from; printed paths are absolute. Exit 0 when
+// every entry drew on every side asked (with --all, on the "after" side), 1
+// when one failed or nothing was drawn, 2 on a usage error.
 import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -34,14 +45,18 @@ import { createCanvas } from "@napi-rs/canvas";
 type Previews = Record<string, () => Promise<Buffer>>;
 
 export interface Options {
+  /** Empty with --all. */
   file: string;
   before: string | null;
   out: string;
   only: string | null;
+  all: boolean;
+  install: boolean;
+  report: string | null;
 }
 
 const USAGE =
-  "usage: pnpm render-preview <file.preview.ts> [--before <ref>] [--out <dir>] [--only <name>]";
+  "usage: pnpm render-preview <file.preview.ts> | --all [--before <ref> [--install]] [--out <dir>] [--only <name>] [--report <file.json>]";
 
 export function parseArgs(args: string[]): Options {
   const options: Options = {
@@ -49,15 +64,25 @@ export function parseArgs(args: string[]): Options {
     before: null,
     out: path.join(os.tmpdir(), "render-preview"),
     only: null,
+    all: false,
+    install: false,
+    report: null,
   };
   for (let index = 0; index < args.length; index++) {
     const arg = args[index]!;
-    if (arg === "--before" || arg === "--out" || arg === "--only") {
+    if (
+      arg === "--before" ||
+      arg === "--out" ||
+      arg === "--only" ||
+      arg === "--report"
+    ) {
       const value = args[++index];
       if (!value || value.startsWith("--")) {
         throw new Error(`${arg} needs a value\n${USAGE}`);
       }
-      options[arg.slice(2) as "before" | "out" | "only"] = value;
+      options[arg.slice(2) as "before" | "out" | "only" | "report"] = value;
+    } else if (arg === "--all" || arg === "--install") {
+      options[arg.slice(2) as "all" | "install"] = true;
     } else if (arg.startsWith("--")) {
       throw new Error(`unknown option ${arg}\n${USAGE}`);
     } else if (options.file) {
@@ -65,6 +90,20 @@ export function parseArgs(args: string[]): Options {
     } else {
       options.file = arg;
     }
+  }
+  return checked(options);
+}
+
+/** The combinations parseArgs refuses once every argument is read. */
+function checked(options: Options): Options {
+  if (options.install && options.before === null) {
+    throw new Error(`--install needs --before\n${USAGE}`);
+  }
+  if (options.all) {
+    if (options.file) {
+      throw new Error(`--all or a preview file, not both\n${USAGE}`);
+    }
+    return options;
   }
   if (!options.file) {
     throw new Error(USAGE);
@@ -191,12 +230,18 @@ function render(
   }
   // What did draw still counts when another entry failed: its pair can be
   // compared.
-  return { written, ok: result.status === 0 && written.length > 0 };
+  return {
+    written,
+    ok: result.status === 0 && written.length > 0,
+    stopped: result.signal === "SIGINT" || result.signal === "SIGTERM",
+  };
 }
 
 interface Drawn {
   written: string[];
   ok: boolean;
+  /** Ctrl-C reached the child: the files left are not drawn. */
+  stopped?: boolean;
 }
 
 function git(cwd: string, ...args: string[]): string {
@@ -239,7 +284,17 @@ function provideLibImports(root: string, tree: string, files: string[]): void {
   }
 }
 
-function renderBefore(root: string, options: Options): Drawn {
+/**
+ * Draws the "before" side of each file in one temporary worktree of
+ * options.before: the same preview files, drawn by the old code, or with
+ * --install by the old dependencies.
+ */
+function renderBefore(
+  root: string,
+  files: string[],
+  options: Options,
+  outOf: (file: string) => string
+): Drawn[] {
   const ref = git(root, "rev-parse", "--verify", `${options.before}^{commit}`);
   const tree = fs.mkdtempSync(path.join(os.tmpdir(), "render-preview-"));
   // Named, so that a run stopped before its cleanup knows which leftover is
@@ -254,33 +309,72 @@ function renderBefore(root: string, options: Options): Drawn {
     // The old tree has neither the dependencies nor, maybe, this script or the
     // preview file: link the former, copy the latter. A junction is what
     // Windows lets anyone create for a directory; elsewhere it is a symlink.
-    for (const shared of ["node_modules", "src/generated"]) {
-      if (fs.existsSync(path.join(root, shared))) {
-        const link = path.join(tree, shared);
-        fs.rmSync(link, { recursive: true, force: true });
-        fs.symlinkSync(path.join(root, shared), link, "junction");
+    // With --install, it installs its own dependencies instead, from its own
+    // lockfile, scripts off as everywhere else.
+    const shared = options.install
+      ? ["src/generated"]
+      : ["node_modules", "src/generated"];
+    for (const link of shared) {
+      if (fs.existsSync(path.join(root, link))) {
+        fs.rmSync(path.join(tree, link), { recursive: true, force: true });
+        fs.symlinkSync(
+          path.join(root, link),
+          path.join(tree, link),
+          "junction"
+        );
       }
     }
-    // The preview file, and the helpers it imports, which older commits lack.
-    const relative = path.relative(root, options.file);
-    for (const file of [
-      relative,
-      path.join("src", "lib", "images", "preview.ts"),
-    ]) {
+    if (options.install) {
+      installDependencies(tree);
+    }
+    // The preview files, and the helpers they import, which older commits lack.
+    const helper = path.join("src", "lib", "images", "preview.ts");
+    const relatives = files.map((file) => path.relative(root, file));
+    for (const file of [...relatives, helper]) {
       fs.mkdirSync(path.dirname(path.join(tree, file)), { recursive: true });
       fs.copyFileSync(path.join(root, file), path.join(tree, file));
     }
-    provideLibImports(root, tree, [
-      relative,
-      path.join("src", "lib", "images", "preview.ts"),
-    ]);
+    provideLibImports(root, tree, [...relatives, helper]);
     const script = path.join(tree, "scripts", "render-preview.ts");
     fs.mkdirSync(path.dirname(script), { recursive: true });
     fs.copyFileSync(fileURLToPath(import.meta.url), script);
-    return render(tree, script, path.join(tree, relative), options, "before");
+    // In sequence, like the "after" side: their outputs would mix otherwise.
+    // The signal handler above cannot run while spawnSync blocks: a child
+    // stopped by Ctrl-C is what ends the loop.
+    const drawn: Drawn[] = [];
+    for (const [index, relative] of relatives.entries()) {
+      const result = render(
+        tree,
+        script,
+        path.join(tree, relative),
+        { ...options, out: outOf(files[index]!) },
+        "before"
+      );
+      if (result.stopped) {
+        throw new Error("stopped");
+      }
+      drawn.push(result);
+    }
+    return drawn;
   } finally {
     removeTree(root, tree);
     process.off("SIGINT", ignore).off("SIGTERM", ignore);
+  }
+}
+
+/** The worktree's own dependencies, from its lockfile, as CI installs them. */
+export function installDependencies(
+  tree: string,
+  run: typeof spawnSync = spawnSync
+): void {
+  const result = run(
+    "pnpm",
+    ["install", "--frozen-lockfile", "--ignore-scripts", "--prefer-offline"],
+    { cwd: tree, stdio: ["ignore", "inherit", "inherit"] }
+  );
+  if (result.error || result.status !== 0) {
+    const reason = result.error?.message ?? "exit " + String(result.status);
+    throw new Error(`pnpm install failed in ${tree}: ${reason}`);
   }
 }
 
@@ -399,21 +493,231 @@ function clean(tree: string): number {
   return 0;
 }
 
-/** The names of the pairs whose two images are byte-equal. */
-export function identicalPairs(written: string[]): string[] {
-  return written
-    .filter((file) => file.endsWith("-before.png"))
-    .filter((before) => {
-      const after = before.replace(/-before\.png$/, "-after.png");
-      return (
-        written.includes(after) &&
-        fs.readFileSync(before).equals(fs.readFileSync(after))
-      );
-    })
-    .map((before) => path.basename(before).replace(/-before\.png$/, ""));
+export interface Pair {
+  name: string;
+  /** Null for an image only the new code drew. */
+  before: string | null;
+  after: string;
+  /** Pixels that differ; null when the sizes do, or the image is new. */
+  pixels: number | null;
 }
 
-async function main(args: string[]): Promise<number> {
+/**
+ * How many pixels differ between two PNGs, alpha included; null when their
+ * sizes differ, which moves every pixel. Equal bytes need no decoding; other
+ * bytes may still hold the same pixels, filtered or compressed by another
+ * encoder. fast-png decodes them, in JavaScript: neither sharp nor canvas,
+ * whose updates this comparison judges, has a say. Chosen over pngjs, which
+ * converts to RGBA itself but is no longer maintained: an advisory against it
+ * would stay open.
+ */
+export async function differingPixels(
+  a: Buffer,
+  b: Buffer
+): Promise<number | null> {
+  if (a.equals(b)) {
+    return 0;
+  }
+  // Imported here, not at the top: the copy of this script that draws in the
+  // "before" worktree may only have the dependencies of an older lockfile.
+  const { decode } = await import("fast-png");
+  const left = rgba(decode(a, { checkCrc: true }));
+  const right = rgba(decode(b, { checkCrc: true }));
+  if (left.width !== right.width || left.height !== right.height) {
+    return null;
+  }
+  let count = 0;
+  for (let i = 0; i < left.data.length; i += 4) {
+    if (
+      left.data[i] !== right.data[i] ||
+      left.data[i + 1] !== right.data[i + 1] ||
+      left.data[i + 2] !== right.data[i + 2] ||
+      left.data[i + 3] !== right.data[i + 3]
+    ) {
+      count++;
+    }
+  }
+  return count;
+}
+
+/**
+ * Four bytes a pixel, from the 8-bit RGB or RGBA canvas and sharp write; any
+ * other form is refused rather than compared wrong.
+ */
+export function rgba(png: {
+  width: number;
+  height: number;
+  data: ArrayLike<number>;
+  depth: number;
+  channels: number;
+  palette?: unknown;
+}): { width: number; height: number; data: Uint8Array } {
+  const { width, height, data, depth, channels } = png;
+  if (depth !== 8 || png.palette || (channels !== 3 && channels !== 4)) {
+    throw new Error(
+      `unsupported PNG: ${depth}-bit, ${channels} channel(s)${png.palette ? ", palette" : ""}`
+    );
+  }
+  if (channels === 4) {
+    return { width, height, data: Uint8Array.from(data) };
+  }
+  const out = new Uint8Array(width * height * 4);
+  for (let pixel = 0; pixel < width * height; pixel++) {
+    out[pixel * 4] = data[pixel * 3]!;
+    out[pixel * 4 + 1] = data[pixel * 3 + 1]!;
+    out[pixel * 4 + 2] = data[pixel * 3 + 2]!;
+    out[pixel * 4 + 3] = 255;
+  }
+  return { width, height, data: out };
+}
+
+/**
+ * Each pair among the images written, compared by its pixels; with unpaired,
+ * an image the new code drew alone too, as new.
+ */
+export async function comparePairs(
+  written: string[],
+  { unpaired = false } = {}
+): Promise<Pair[]> {
+  const pairs = written
+    .filter((file) => file.endsWith("-before.png"))
+    .map((before) => ({
+      name: path.basename(before).replace(/-before\.png$/, ""),
+      before,
+      after: before.replace(/-before\.png$/, "-after.png"),
+    }))
+    .filter(({ after }) => written.includes(after));
+  const compared: Pair[] = await Promise.all(
+    pairs.map(async (pair) => ({
+      ...pair,
+      pixels: await differingPixels(
+        fs.readFileSync(pair.before),
+        fs.readFileSync(pair.after)
+      ),
+    }))
+  );
+  const added = unpaired
+    ? written
+        .filter((file) => file.endsWith("-after.png"))
+        .filter((after) => !pairs.some((pair) => pair.after === after))
+        .map((after) => ({
+          name: path.basename(after).replace(/-after\.png$/, ""),
+          before: null,
+          after,
+          pixels: null,
+        }))
+    : [];
+  return [...compared, ...added];
+}
+
+/** The preview files git tracks, as absolute paths, in a stable order. */
+function previewFiles(root: string): string[] {
+  return (
+    git(root, "ls-files", "-z", "--", "*.preview.ts")
+      .split("\0")
+      .filter((file) => file.startsWith("src/"))
+      // Code points, not a locale: the order must not depend on the machine.
+      .sort((a, b) => (a < b ? -1 : Number(a > b)))
+      .map((file) => path.join(root, file))
+  );
+}
+
+/**
+ * The repository and the preview files to draw: every one with --all, else
+ * the one given, which must sit in a repository.
+ */
+export function previewTargets(
+  options: Options,
+  cwd: string
+): { root: string; files: string[] } {
+  if (options.all) {
+    const root = fs.realpathSync(git(cwd, "rev-parse", "--show-toplevel"));
+    return { root, files: previewFiles(root) };
+  }
+  const given = options.file;
+  const absolute = path.resolve(cwd, given);
+  if (!fs.existsSync(absolute)) {
+    throw new Error(`${given} not found`);
+  }
+  const file = fs.realpathSync(absolute);
+  // The tree the file belongs to, not the one the command was typed in:
+  // worktrees can sit inside another checkout.
+  const root = repositoryOf(file, given);
+  const relative = path.relative(root, file);
+  if (
+    path.isAbsolute(relative) ||
+    relative === ".." ||
+    relative.startsWith(`..${path.sep}`)
+  ) {
+    throw new Error(`${given} is outside the repository ${root}`);
+  }
+  return { root, files: [file] };
+}
+
+/** Where a file's images go: one folder a file with --all, as two files may name an entry alike. */
+export function outFolder(
+  options: Pick<Options, "all" | "out">,
+  root: string,
+  file: string
+): string {
+  if (!options.all) {
+    return options.out;
+  }
+  return path.join(
+    options.out,
+    path.relative(root, file).replace(/\.preview\.ts$/, "")
+  );
+}
+
+/** Each file's pairs, named after the file, relative to the repository. */
+export async function reportedPairs(
+  root: string,
+  drawn: { file: string; written: string[] }[],
+  { unpaired = false } = {}
+): Promise<(Pair & { preview: string })[]> {
+  const perFile = await Promise.all(
+    drawn.map(async ({ file, written }) =>
+      (await comparePairs(written, { unpaired })).map((pair) => ({
+        preview: path.relative(root, file),
+        ...pair,
+      }))
+    )
+  );
+  return perFile.flat();
+}
+
+/** The line printed for a pair. */
+export function pairLine(
+  pair: Pair & { preview: string },
+  all: boolean
+): string {
+  const label = all ? `${pair.preview} ${pair.name}` : pair.name;
+  if (pair.before === null) {
+    return `new: ${label}`;
+  }
+  if (pair.pixels === 0) {
+    return `identical: ${label}`;
+  }
+  const amount = pair.pixels === null ? "size" : `${pair.pixels} pixels`;
+  return `differs: ${label} (${amount})`;
+}
+
+/**
+ * 0 when every side drew. With --all, what the base cannot draw (a new preview
+ * file or entry, one that needs code it lacks) is reported as new rather than
+ * failing the run: the comparison counts it as a difference, so it still
+ * holds an update back, and the table shows it.
+ */
+export function exitCode(
+  after: Pick<Drawn, "ok">[],
+  before: Pick<Drawn, "ok">[],
+  all: boolean
+): 0 | 1 {
+  const drewBefore = all || before.every((drawn) => drawn.ok);
+  return after.every((drawn) => drawn.ok) && drewBefore ? 0 : 1;
+}
+
+export async function main(args: string[]): Promise<number> {
   if (args[0] === "--render") {
     const [, file, out, side, only] = args;
     return (await renderAll(
@@ -438,34 +742,36 @@ async function main(args: string[]): Promise<number> {
     process.env["npm_lifecycle_event"] === "render-preview"
       ? (process.env["INIT_CWD"] ?? process.cwd())
       : process.cwd();
-  const given = options.file;
-  options.file = path.resolve(cwd, options.file);
   options.out = path.resolve(cwd, options.out);
-  if (!fs.existsSync(options.file)) {
-    throw new Error(`${given} not found`);
-  }
-  options.file = fs.realpathSync(options.file);
-  // The tree the file belongs to, not the one the command was typed in:
-  // worktrees can sit inside another checkout.
-  const root = repositoryOf(options.file, given);
-  const relative = path.relative(root, options.file);
-  if (
-    path.isAbsolute(relative) ||
-    relative === ".." ||
-    relative.startsWith(`..${path.sep}`)
-  ) {
-    throw new Error(`${given} is outside the repository ${root}`);
-  }
+  const { root, files } = previewTargets(options, cwd);
+  const outOf = (file: string) => outFolder(options, root, file);
   const script = fileURLToPath(import.meta.url);
-  const after = render(root, script, options.file, options, "after");
+  // In sequence: each draws in a child process, whose outputs would mix.
+  const after = files.map((file) =>
+    render(root, script, file, { ...options, out: outOf(file) }, "after")
+  );
   const before =
     options.before === null
-      ? { written: [], ok: true }
-      : renderBefore(root, options);
-  for (const name of identicalPairs([...after.written, ...before.written])) {
-    console.log(`identical: ${name}`);
+      ? files.map(() => ({ written: [], ok: true }))
+      : renderBefore(root, files, options, outOf);
+  const pairs = await reportedPairs(
+    root,
+    files.map((file, index) => ({
+      file,
+      written: [...after[index]!.written, ...before[index]!.written],
+    })),
+    { unpaired: options.all && options.before !== null }
+  );
+  for (const pair of pairs) {
+    console.log(pairLine(pair, options.all));
   }
-  return after.ok && before.ok ? 0 : 1;
+  if (options.report !== null) {
+    fs.writeFileSync(
+      path.resolve(cwd, options.report),
+      `${JSON.stringify({ pairs }, null, 2)}\n`
+    );
+  }
+  return exitCode(after, before, options.all);
 }
 
 // Real paths: on macOS the temporary worktree sits under a symlinked tmpdir.
