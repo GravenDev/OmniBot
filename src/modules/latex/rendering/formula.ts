@@ -1,3 +1,4 @@
+import { MathJaxMhchemFontExtension } from "@mathjax/mathjax-mhchem-font-extension/js/svg.js";
 import { liteAdaptor } from "@mathjax/src/js/adaptors/liteAdaptor.js";
 import { RegisterHTMLHandler } from "@mathjax/src/js/handlers/html.js";
 import { TeX } from "@mathjax/src/js/input/tex.js";
@@ -86,12 +87,23 @@ const newDocument = () =>
         throw new FormulaError(err.message);
       },
     }),
-    OutputJax: new SVG({
-      fontCache: "none",
-      displayAlign: "left",
-      displayOverflow: "linebreak",
-    }),
+    OutputJax: svgOutput(),
   });
+
+/**
+ * The SVG output, with the glyphs of mhchem's arrows: they live in a font
+ * extension of their own, which MathJax's components load for \ce but a direct
+ * import of the TeX package does not, so its arrows drew as missing glyphs.
+ */
+function svgOutput(): SVG<unknown, unknown, unknown> {
+  const output = new SVG({
+    fontCache: "none",
+    displayAlign: "left",
+    displayOverflow: "linebreak",
+  });
+  output.addExtension(MathJaxMhchemFontExtension);
+  return output;
+}
 
 interface Renderer {
   document: ReturnType<typeof newDocument>;

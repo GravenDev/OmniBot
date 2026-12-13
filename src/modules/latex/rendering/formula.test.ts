@@ -26,6 +26,16 @@ async function pixels(png: Buffer) {
   return ctx.getImageData(0, 0, image.width, image.height).data;
 }
 
+/** Pixels darker than mid-grey: the outline of a missing glyph's box is not. */
+async function darkPixels(png: Buffer): Promise<number> {
+  const data = await pixels(png);
+  let count = 0;
+  for (let index = 0; index < data.length; index += 4) {
+    if (data[index]! < 128) count++;
+  }
+  return count;
+}
+
 async function textPixels(png: Buffer, color: Rgb = BLACK): Promise<number> {
   const data = await pixels(png);
   let count = 0;
@@ -174,6 +184,15 @@ describe("renderFormula", () => {
       true
     );
     expect(redefined.equals(await renderFormula(String.raw`\NN`))).toBe(false);
+  });
+
+  it("draws the arrows of \\ce, which take a font of their own", async () => {
+    const letters = await darkPixels(await renderFormula(String.raw`\ce{A}`));
+    for (const arrow of ["->", "<-", "<->", "<=>", "<=>>", "<<=>"]) {
+      const drawn = await darkPixels(await renderFormula(`\\ce{${arrow}}`));
+      // A missing glyph draws a grey box: 3 dark pixels, an arrow over 100.
+      expect(drawn, arrow).toBeGreaterThan(letters / 3);
+    }
   });
 
   it("renders comparisons", async () => {
