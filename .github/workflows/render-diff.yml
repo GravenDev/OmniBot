@@ -1,0 +1,180 @@
+# The images the bot draws, before and after a pull request: every preview
+# file (*.preview.ts) is drawn on the base branch, with its own dependencies,
+# and on the pull request, then compared pixel by pixel (scripts/render-preview.ts).
+# The images that differ are listed in a comment, with a link to the run whose
+# artifact holds them, before and after.
+#
+# Renovate merges sharp and @napi-rs/canvas updates once every check is
+# green (.renovaterc.json): this one fails when a pull request that changes
+# no file of src/ draws any image differently, which keeps such an update for
+# a person to judge on the table. A pull request that changes the drawing code
+# gets the table, and its differences are expected: the check passes.
+#
+# Only when what draws or what is drawn may change, so it cannot be a required
+# check: pull requests it skips would wait for it forever. It comments only
+# when an image differs.
+name: Render diff
+
+on:
+  pull_request:
+    paths:
+      - package.json
+      - pnpm-lock.yaml
+      # Not only rendering/: some modules draw from their root or a service.
+      - src/**
+      - scripts/render-preview.ts
+      - scripts/render-diff-comment.ts
+      - .github/workflows/render-diff.yml
+  # To check the comment itself: every pair, identical ones included. Started
+  # on the pull request's branch (--ref), never on master.
+  workflow_dispatch:
+    inputs:
+      pull_request:
+        description: Number of the pull request to compare and comment on
+        required: true
+        type: number
+      all:
+        description: Show the identical pairs too
+        type: boolean
+        default: true
+
+permissions: {}
+
+concurrency:
+  group: render-diff-${{ github.event.pull_request.number || inputs.pull_request }}
+  cancel-in-progress: true
+
+jobs:
+  # Runs the pull request's code and dependencies: a read-only token, nothing
+  # leaves the runner but the artifact.
+  render:
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      pull-requests: read # the pull request's base and head (workflow_dispatch)
+    outputs:
+      differs: ${{ steps.compare.outputs.differs }}
+      # Set once the run is known to be this pull request's: a refused
+      # manual run must not touch its comment.
+      resolved: ${{ steps.pr.outputs.head && 'true' || 'false' }}
+    steps:
+      - name: Resolve the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number || inputs.pull_request }}
+          EVENT: ${{ github.event_name }}
+        # A run started by hand saves its caches under the branch it is
+        # started on: on master, the pull request's code would write caches
+        # that master and the releases restore. It must start on the pull
+        # request's own branch, which a fork's is not.
+        run: |
+          pr=$(gh api "repos/$REPO/pulls/$NUMBER")
+          if [ "$EVENT" = workflow_dispatch ] && {
+            [ "$(jq -r .head.repo.full_name <<< "$pr")" != "$REPO" ] ||
+            [ "$(jq -r .head.ref <<< "$pr")" != "$GITHUB_REF_NAME" ]; }; then
+            echo "::error::Run it on the pull request's branch: gh workflow run render-diff.yml --ref <branch> -f pull_request=$NUMBER"
+            exit 1
+          fi
+          jq -r '"base=\(.base.sha)\nhead=\(.head.sha)"' <<< "$pr" >> "$GITHUB_OUTPUT"
+      # The pull request's head, or for a run started by hand the commit of
+      # the branch it runs on, which the step above checked is the pull
+      # request's: never a commit named by the API in a run of another ref.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      # The commit the pull request starts from, not the base branch's tip:
+      # what master gained since would show as differences of its own.
+      - name: Find where the pull request starts
+        id: start
+        env:
+          BASE: ${{ steps.pr.outputs.base }}
+        run: echo "commit=$(git merge-base "$BASE" HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: $/.github/actions/setup
+      - name: Generate the Prisma client
+        run: pnpm prisma:generate
+      - name: Draw every preview, before and after
+        env:
+          BASE: ${{ steps.start.outputs.commit }}
+        run: >-
+          node scripts/render-preview.ts --all --before "$BASE" --install
+          --out previews --report previews/report.json
+      - name: Compare
+        id: compare
+        env:
+          ALL: ${{ inputs.all && '--all' || '' }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node scripts/render-diff-comment.ts previews/report.json previews/comment.md --run "$RUN" $ALL
+          if jq -e '.pairs | all(.pixels == 0)' previews/report.json > /dev/null; then
+            echo "differs=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "differs=true" >> "$GITHUB_OUTPUT"
+          fi
+          cat previews/comment.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: render-diff
+          path: previews/
+          retention-days: 14
+      # After the upload, so that the images are there to judge.
+      - name: Fail on a difference no source change explains
+        if: steps.compare.outputs.differs == 'true'
+        env:
+          BASE: ${{ steps.start.outputs.commit }}
+        run: |
+          if git diff --quiet "$BASE" HEAD -- src/; then
+            echo "::error::Images differ while no file of src/ changed: an update of what draws them, to judge on the comment's table"
+            exit 1
+          fi
+
+  # Writes the comment and runs nothing of the pull request: no checkout, no
+  # install, only the artifact's images and text.
+  comment:
+    needs: render
+    if: >-
+      always() && needs.render.result != 'cancelled' &&
+      needs.render.outputs.resolved == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-26.04
+    permissions:
+      pull-requests: write
+    steps:
+      # Missing when the render job stopped early: the old comment then goes,
+      # as it describes an older commit.
+      - uses: actions/download-artifact@v8
+        id: download
+        continue-on-error: true
+        with:
+          name: render-diff
+          path: previews
+      - name: Post the comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number || inputs.pull_request }}
+          DOWNLOADED: ${{ steps.download.outcome == 'success' }}
+          DIFFERS: ${{ needs.render.outputs.differs }}
+          ALL: ${{ inputs.all }}
+        run: |
+          marker='<!-- render-preview -->'
+          # Only this workflow's own comment: the token cannot edit anyone
+          # else's, and a copied marker must not break the job.
+          old=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
+          if [ "$DOWNLOADED" = true ] && { [ "$DIFFERS" = true ] || [ "$ALL" = true ]; }; then
+            # Edited in place: the thread keeps one comment, at its place.
+            if [ -n "$old" ]; then
+              gh api -X PATCH "repos/$REPO/issues/comments/$old" -F body=@previews/comment.md > /dev/null
+            else
+              gh pr comment "$PR" -R "$REPO" --body-file previews/comment.md
+            fi
+          elif [ -n "$old" ]; then
+            # Nothing differs any more, or the render failed: the comment
+            # would describe an older commit.
+            gh api -X DELETE "repos/$REPO/issues/comments/$old" > /dev/null
+          fi
