@@ -10,6 +10,10 @@ pre-commit:
     copies:
       glob: "*.ts"
       run: node scripts/duplicates/copy-check.ts --staged
+    # A hint, never a refusal: it lists the renamed copies and exits 0.
+    renamed-copies:
+      glob: "*.ts"
+      run: node scripts/duplicates/renamed-copies.ts --staged
     docs:
       glob: "*.{md,json}"
       run: pnpm exec oxfmt --check {staged_files}

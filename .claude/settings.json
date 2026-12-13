@@ -8,6 +8,11 @@
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/scripts/duplicates/find-similar.ts\" --hook || true",
             "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/duplicates/renamed-copies.ts\" --hook || true",
+            "timeout": 15
           }
         ]
       }

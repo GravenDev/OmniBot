@@ -130,6 +130,7 @@ jobs:
     permissions: *read-only
     outputs:
       section: ${{ steps.similar.outputs.section }}
+      copies: ${{ steps.copies.outputs.section }}
 
     steps:
       # Two commits deep: HEAD^1 is the base branch, as for the copy check.
@@ -147,6 +148,16 @@ jobs:
           [ -n "$found" ] || exit 0
           # Backticks in a path would close the fence: they are dropped.
           section=$(printf '### Fonctions qui ressemblent à du code existant\n\nCette pull request ajoute des fonctions qui ressemblent à d’autres, par la forme de leur code, leur nom ou leurs appels : des fonctions du dépôt, ou d’autres qu’elle ajoute aussi. Pour chacune : réutiliser ou étendre l’autre, mettre les deux en commun, ou dire en réponse pourquoi aucune ne convient. Ce n’est qu’un indice, il ne bloque rien.\n\n```text\n%s\n```\n' "$(printf '%s' "$found" | tr -d '`')")
+          printf '%s\n' "$section" >> "$GITHUB_STEP_SUMMARY"
+          delimiter="EOF_$(openssl rand -hex 16)"
+          printf 'section<<%s\n%s\n%s\n' "$delimiter" "$section" "$delimiter" >> "$GITHUB_OUTPUT"
+      - name: List renamed copies the pull request adds
+        id: copies
+        run: |
+          # The script exits 0 and lists nothing when jscpd does not run.
+          found=$(node scripts/duplicates/renamed-copies.ts HEAD^1) || found=''
+          [ -n "$found" ] || exit 0
+          section=$(printf '### Code recopié sous d’autres noms\n\nCette pull request ajoute du code qu’une autre partie du bot a déjà, les noms ou les valeurs changés : copy-check ne le voit pas, puisque les lignes diffèrent. Pour chaque copie : mettre le code en commun, ou dire en réponse pourquoi les deux restent à part (`// copy-check: allow — <raison>` la fait taire). Ce n’est qu’un indice, il ne bloque rien.\n\n```text\n%s\n```\n' "$(printf '%s' "$found" | tr -d '`')")
           printf '%s\n' "$section" >> "$GITHUB_STEP_SUMMARY"
           delimiter="EOF_$(openssl rand -hex 16)"
           printf 'section<<%s\n%s\n%s\n' "$delimiter" "$section" "$delimiter" >> "$GITHUB_OUTPUT"
@@ -173,6 +184,7 @@ jobs:
           CHANGELOG: ${{ needs.changelog-preview.outputs.section }}
           CHANGELOG_RESULT: ${{ needs.changelog-preview.result }}
           SIMILAR: ${{ needs.similar-functions.outputs.section }}
+          COPIES: ${{ needs.similar-functions.outputs.copies }}
           SIMILAR_RESULT: ${{ needs.similar-functions.result }}
         run: |
           marker='<!-- ci-report -->'
@@ -183,7 +195,7 @@ jobs:
             if [ "$result" != success ]; then exit 0; fi
           done
           body=''
-          for section in "$CHANGELOG" "$SIMILAR"; do
+          for section in "$CHANGELOG" "$SIMILAR" "$COPIES"; do
             if [ -n "$section" ]; then body=$(printf '%s\n\n%s' "$body" "$section"); fi
           done
           # Only this workflow's own comments: the token cannot edit anyone

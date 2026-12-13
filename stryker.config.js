@@ -40,6 +40,7 @@ export default {
     "scripts/check-npm-release.ts",
     "scripts/duplicates/copy-check.ts",
     "scripts/duplicates/find-similar.ts",
+    "scripts/duplicates/renamed-copies.ts",
     "scripts/release-notes.ts",
     "scripts/duplicates/source-files.ts",
   ],
