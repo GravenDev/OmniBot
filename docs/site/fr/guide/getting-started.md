@@ -78,6 +78,7 @@ Copiez `.env.example` vers `.env` et remplissez les valeurs :
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `DISCORD_TOKEN` | Token du bot depuis le Discord Developer Portal                                                                                                                                  |
 | `DATABASE_URL`  | Chaîne de connexion PostgreSQL (la valeur par défaut correspond à `compose.yaml`)                                                                                                |
+| `POSTGRES_PORT` | Facultatif — port de la base de développement sur l'hôte (`5432` par défaut) : un autre quand un PostgreSQL l'occupe déjà, avec `DATABASE_URL` à l'avenant                       |
 | `DEV_GUILD_ID`  | **Développement uniquement** — ID du serveur où les commandes slash sont enregistrées instantanément (les commandes globales mettent ~1h à se propager). Requis pour `pnpm dev`. |
 
 ---

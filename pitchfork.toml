@@ -1,7 +1,8 @@
 [daemons.db]
 run = "docker compose up"
 retry = 0
-ready_cmd = "docker compose exec -T pgsql pg_isready -U user -d mydb -q"
+# The healthcheck of compose.yaml, whatever the credentials of .env.
+ready_cmd = "test \"$(docker inspect -f '{{.State.Health.Status}}' \"$(docker compose ps -q postgres)\")\" = healthy"
 
 [daemons.bot]
 run = "pnpm dev"

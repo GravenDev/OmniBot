@@ -1,15 +1,32 @@
+# Development database for OmniBot: `docker compose up -d`, or
+# `pitchfork start bot` (pitchfork.toml), which waits for it to be healthy.
+#
+# The same PostgreSQL as production (compose.prod.yaml), version and digest:
+# Renovate bumps both in one pull request, so the bot is developed against the
+# database it runs on. The credentials are throwaway defaults, overridable from
+# .env, which compose reads: keep DATABASE_URL in step with them.
+#
+#   POSTGRES_PORT  host port, 127.0.0.1 only (default 5432; pick another when a
+#                  second PostgreSQL already holds it)
+
+name: omnibot-dev
+
 services:
-  pgsql:
-    image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
-    container_name: pgsql
+  postgres:
+    image: postgres:17.11-alpine@sha256:e5d2edd28b1f8d40a0a6c0c9cdc545b19b56a0d5d88f94bc11a97d970d4700d0
     environment:
-      POSTGRES_USER: user
-      POSTGRES_PASSWORD: password
-      POSTGRES_DB: mydb
+      POSTGRES_USER: ${POSTGRES_USER:-omnibot}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-omnibot}
+      POSTGRES_DB: ${POSTGRES_DB:-omnibot}
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - pgsql_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
 
 volumes:
-  pgsql_data:
+  postgres_data:
