@@ -92,6 +92,13 @@
       "automerge": true
     },
     {
+      "description": "Automerge pitchfork (minor + patch): pinned in .mise.toml, it only starts the database and the bot on contributors' machines, where a broken release shows at once. Installed by mise, not pnpm: no provenance check, the 7-day release age is its guard",
+      "matchManagers": ["mise"],
+      "matchDepNames": ["pitchfork"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "automerge": true
+    },
+    {
       "description": "Our own images follow releases through the latest tag and the deploy webhook: never pinned",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["ghcr.io/gravendev/**"],
