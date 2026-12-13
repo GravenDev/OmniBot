@@ -44,7 +44,7 @@
     "emojibase-data": "18.0.0",
     "i18next": "27.2.10",
     "pino": "10.4.0",
-    "sharp": "0.35.5",
+    "sharp": "0.35.6",
     "stockfish": "19.0.1",
     "wintrchess": "1.2.12"
   },
