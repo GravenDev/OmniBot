@@ -31,10 +31,18 @@ export async function previewT(
 }
 
 /**
- * The still image Discord shows of an animated one, its first frame, as a PNG
- * to compare: an animated card's preview returns `firstFrame(image.data)`.
+ * The animated WebP of a card that falls back to a still PNG when its
+ * animation fails: a preview of the animation must not pass that PNG off as
+ * it. render-preview compares a WebP on its structure and size.
  */
-export async function firstFrame(image: Buffer): Promise<Buffer> {
-  const { default: sharp } = await import("sharp");
-  return sharp(image, { page: 0 }).png().toBuffer();
+export function animationOf(image: {
+  data: Buffer;
+  extension: string;
+}): Buffer {
+  if (image.extension !== "webp") {
+    throw new Error(
+      `the animation failed: a still ${image.extension} came back instead`
+    );
+  }
+  return image.data;
 }

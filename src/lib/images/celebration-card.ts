@@ -2,8 +2,10 @@ import type { Image, SKRSContext2D } from "@napi-rs/canvas";
 import { loggerMaker } from "#lib/runtime/logger.js";
 import {
   animateCard,
+  composedFrame,
   renderConfetti,
   type AnimateOptions,
+  type AnimationPhase,
   type ConfettiScene,
 } from "./confetti-3d.js";
 import {
@@ -278,6 +280,19 @@ async function renderAnimatedCelebrationCard(
 ): Promise<Buffer> {
   const frames = await framesFor(card.confetti);
   return animateCard(drawCard(card, false), frames, options);
+}
+
+/**
+ * A frame of the animated card, by default the first one (the landed
+ * confetti), as a PNG before its lossy WebP encoding: what a preview compares
+ * pixel by pixel, whatever the encoder does.
+ */
+export async function renderCelebrationFrame(
+  card: CelebrationCard,
+  phase: AnimationPhase = "landed"
+): Promise<Buffer> {
+  const frames = await framesFor(card.confetti);
+  return composedFrame(drawCard(card, false), frames, phase);
 }
 
 /** A card to attach: animated, or still when the animation fails. */

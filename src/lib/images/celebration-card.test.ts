@@ -7,13 +7,18 @@ import type { Rgb } from "./imaging.js";
 const engine = vi.hoisted(() => ({
   renderConfetti: vi.fn(async (..._args: unknown[]) => [Buffer.from("frame")]),
   animateCard: vi.fn(async (..._args: unknown[]) => Buffer.from("webp")),
+  composedFrame: vi.fn(async (..._args: unknown[]) => Buffer.from("frame")),
 }));
 vi.mock("./confetti-3d.js", () => engine);
 const warn = vi.hoisted(() => vi.fn());
 vi.mock("#lib/runtime/logger.js", () => ({ loggerMaker: () => ({ warn }) }));
 
-const { festiveConfetti, renderCelebrationCard, renderCelebrationImage } =
-  await import("./celebration-card.js");
+const {
+  festiveConfetti,
+  renderCelebrationCard,
+  renderCelebrationImage,
+  renderCelebrationFrame,
+} = await import("./celebration-card.js");
 
 const ACCENT: Rgb = [255, 158, 196];
 
@@ -67,6 +72,21 @@ describe("renderCelebrationImage", () => {
     // Without the flat confetti of the still card: the 3D ones replace them.
     expect(bare).toEqual(expect.any(Buffer));
     expect((bare as Buffer).equals(renderCelebrationCard(card()))).toBe(false);
+  });
+
+  it("draws the animation's first frame from the same card and confetti, for previews", async () => {
+    const still = await renderCelebrationFrame(card());
+    await renderCelebrationFrame(card(), "fading");
+    await renderCelebrationImage(card());
+    expect(still).toEqual(Buffer.from("frame"));
+    expect(engine.composedFrame.mock.calls.map((call) => call[2])).toEqual([
+      "landed",
+      "fading",
+    ]);
+    const [bare, frames] = engine.composedFrame.mock.calls[0]!;
+    const [animatedBare, animatedFrames] = engine.animateCard.mock.calls[0]!;
+    expect((bare as Buffer).equals(animatedBare as Buffer)).toBe(true);
+    expect(frames).toBe(animatedFrames);
   });
 
   it("passes the loop choice on to the animation", async () => {
