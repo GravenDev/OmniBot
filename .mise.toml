@@ -1,7 +1,7 @@
 [tools]
 node = "26.13.1"
 pnpm = "12.23.0"
-pitchfork = "2.33.1"
+pitchfork = "2.37.0"
 gh = "latest" # local only: follows GitHub's API, no version of ours to hold
 git-cliff = "2.14.2"
 osv-scanner = "2.7.1"
