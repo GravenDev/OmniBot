@@ -84,18 +84,16 @@ jobs:
       - name: Check the commit messages
         run: pnpm exec commitlint --from HEAD^1 --to HEAD^2 --verbose
 
-  # The changelog lines a pull request will add, as a comment on it, updated
-  # on every push: a fix hidden in a chore, or a title naming a work step,
-  # shows there before the merge. No dependency is installed: only git-cliff
-  # runs, with the pull request's own cliff.toml and .mise.toml. The write
-  # token goes to a pull request from this repository only, whose author can
-  # already change this workflow; a fork's preview stays in the job summary.
+  # The changelog lines a pull request will add, for the CI report below: a
+  # fix hidden in a chore, or a title naming a work step, shows there before
+  # the merge. No dependency is installed: only git-cliff runs, with the pull
+  # request's own cliff.toml and .mise.toml, and with a read-only token.
   changelog-preview:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-26.04
-    permissions:
-      contents: read
-      pull-requests: write
+    permissions: *read-only
+    outputs:
+      section: ${{ steps.preview.outputs.section }}
 
     steps:
       - uses: actions/checkout@v7
@@ -108,22 +106,69 @@ jobs:
           install_args: git-cliff
           cache: false
       - name: Preview the changelog
+        id: preview
+        run: |
+          # Not piped: a failure of git-cliff must fail the step, and the
+          # runner's bash has no pipefail.
+          lines=$(git cliff --config cliff.toml -- HEAD^1..HEAD^2)
+          # One level down: the groups sit under this section's heading.
+          lines=$(printf '%s\n' "$lines" | sed 's/^### /#### /')
+          section=$(printf '### Aperçu du changelog\n\nLes lignes que cette pull request ajoutera aux notes de la prochaine release, une par commit :\n%s\n' "${lines:-_Aucune._}")
+          printf '%s\n' "$section" >> "$GITHUB_STEP_SUMMARY"
+          # A random delimiter: a commit subject cannot end the value early.
+          delimiter="EOF_$(openssl rand -hex 16)"
+          printf 'section<<%s\n%s\n%s\n' "$delimiter" "$section" "$delimiter" >> "$GITHUB_OUTPUT"
+
+  # One comment for what the jobs above report, updated on every push, rather
+  # than one comment each. A single job writes it: two jobs editing the same
+  # comment at once would overwrite each other. It runs no code of the pull
+  # request, only reads the sections the read-only jobs computed. The write
+  # token goes to a pull request from this repository only, whose author can
+  # already change this workflow; a fork's sections stay in each job's summary.
+  pr-report:
+    needs: [changelog-preview]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-26.04
+    permissions:
+      pull-requests: write
+
+    steps:
+      - name: Post the CI report
         env:
           PR: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
-          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
           GH_TOKEN: ${{ github.token }}
+          CHANGELOG: ${{ needs.changelog-preview.outputs.section }}
+          CHANGELOG_RESULT: ${{ needs.changelog-preview.result }}
         run: |
-          marker='<!-- changelog-preview -->'
-          lines=$(git cliff --config cliff.toml -- HEAD^1..HEAD^2)
-          body=$(printf '%s\n## Aperçu du changelog\n\nLes lignes que cette pull request ajoutera aux notes de la prochaine release, une par commit :\n%s\n' "$marker" "${lines:-_Aucune._}")
-          printf '%s\n' "$body" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$SAME_REPO" != true ]; then exit 0; fi
-          # Only this workflow's own comment: the token cannot edit anyone
+          marker='<!-- ci-report -->'
+          # A job that did not succeed left no section, which would read as
+          # nothing to report: the comment stays as the last push left it,
+          # and the failed check says why.
+          for result in "$CHANGELOG_RESULT"; do
+            if [ "$result" != success ]; then exit 0; fi
+          done
+          body=''
+          for section in "$CHANGELOG"; do
+            if [ -n "$section" ]; then body=$(printf '%s\n\n%s' "$body" "$section"); fi
+          done
+          # Only this workflow's own comments: the token cannot edit anyone
           # else's, and a copied marker must not break the job.
-          id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
-            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" |
-            sed -n 1p)
+          own() {
+            gh api "repos/$REPO/issues/$PR/comments" --paginate \
+              --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$1\"))) | .id"
+          }
+          # The changelog preview had a comment of its own before this report.
+          for old in $(own '<!-- changelog-preview -->'); do
+            gh api -X DELETE "repos/$REPO/issues/comments/$old" > /dev/null
+          done
+          id=$(own "$marker" | sed -n 1p)
+          if [ -z "$body" ]; then
+            # Nothing to report: a comment from an earlier push would be stale.
+            if [ -n "$id" ]; then gh api -X DELETE "repos/$REPO/issues/comments/$id" > /dev/null; fi
+            exit 0
+          fi
+          body=$(printf '%s\n## Rapport de la CI%s\n' "$marker" "$body")
           if [ -n "$id" ]; then
             gh api -X PATCH "repos/$REPO/issues/comments/$id" -f body="$body" > /dev/null
           else
