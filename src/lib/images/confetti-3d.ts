@@ -583,6 +583,60 @@ export interface AnimateOptions {
   loop?: boolean;
 }
 
+/** The card tiled under every frame of a sequence, or under one frame. */
+function underCard(card: Buffer) {
+  return {
+    input: card,
+    tile: true,
+    gravity: "northwest",
+    blend: "dest-over",
+  } as const;
+}
+
+/** The landed confetti fading out, a little each frame, before a new throw. */
+async function fadingFrames(landed: Buffer): Promise<Buffer[]> {
+  const { default: sharp } = await import("sharp");
+  return Promise.all(
+    Array.from({ length: CONFETTI_FADE_FRAMES }, (_, i) =>
+      sharp(landed)
+        .ensureAlpha()
+        .linear(
+          [1, 1, 1, 1 - (i + 1) / (CONFETTI_FADE_FRAMES + 1)],
+          [0, 0, 0, 0]
+        )
+        .png()
+        .toBuffer()
+    )
+  );
+}
+
+/** A phase of the animation: the landed confetti, their fading out, the throw. */
+export type AnimationPhase = "landed" | "fading" | "throw";
+
+/**
+ * One frame of `animateCard`'s animation, the middle one of its phase, over
+ * the card, as a PNG: what sharp composes before the lossy WebP encoding,
+ * which a preview compares pixel by pixel whatever the encoder does.
+ */
+export async function composedFrame(
+  card: Buffer,
+  confetti: readonly Buffer[],
+  phase: AnimationPhase
+): Promise<Buffer> {
+  const { default: sharp } = await import("sharp");
+  const landed = confetti.at(-1)!;
+  let frame = landed;
+  if (phase === "fading") {
+    frame = (await fadingFrames(landed))[Math.floor(CONFETTI_FADE_FRAMES / 2)]!;
+  } else if (phase === "throw") {
+    frame = confetti[Math.floor(confetti.length / 2)]!;
+  }
+  return sharp(frame)
+    .composite([underCard(card)])
+    .png()
+    .toBuffer();
+}
+
 /**
  * A card under the confetti, as an animated WebP replayed forever (the landed
  * confetti rest, fade out, then are thrown again), or played once with
@@ -615,20 +669,7 @@ export async function animateCard(
   const landed = confetti.at(-1)!;
   // In a loop, the landed confetti fade out after the still first frame, so
   // that each new throw starts from the bare card without a jump.
-  const fading = loop
-    ? await Promise.all(
-        Array.from({ length: CONFETTI_FADE_FRAMES }, (_, i) =>
-          sharp(landed)
-            .ensureAlpha()
-            .linear(
-              [1, 1, 1, 1 - (i + 1) / (CONFETTI_FADE_FRAMES + 1)],
-              [0, 0, 0, 0]
-            )
-            .png()
-            .toBuffer()
-        )
-      )
-    : [];
+  const fading = loop ? await fadingFrames(landed) : [];
   const sequence = [landed, ...fading, ...confetti];
   const step = Math.round((CONFETTI_DURATION * 1000) / (confetti.length - 1));
   // In a loop, the last frame rests, then the first (the same image) leads
@@ -637,9 +678,7 @@ export async function animateCard(
     loop && i === sequence.length - 1 ? CONFETTI_REST_MS : step
   );
   return sharp(sequence, { join: { animated: true } })
-    .composite([
-      { input: card, tile: true, gravity: "northwest", blend: "dest-over" },
-    ])
+    .composite([underCard(card)])
     .webp({ quality: 85, loop: loop ? 0 : 1, delay, effort: 4 })
     .toBuffer();
 }

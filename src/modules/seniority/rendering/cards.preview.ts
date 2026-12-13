@@ -2,11 +2,12 @@
 import { createCanvas, loadImage, type Image } from "@napi-rs/canvas";
 import {
   renderCelebrationImage,
+  renderCelebrationFrame,
   type CelebrationCard,
 } from "#lib/images/celebration-card.js";
 import { font, registerFont } from "#lib/images/imaging.js";
 import type { Previews } from "#lib/images/preview.js";
-import { firstFrame, previewT } from "#lib/images/preview.js";
+import { animationOf, previewT } from "#lib/images/preview.js";
 import { membersCardText, serverCardText } from "#modules/seniority/cards.js";
 import fr from "#modules/seniority/i18n/fr.json" with { type: "json" };
 
@@ -55,9 +56,10 @@ const people = [
   { name: "Morgan", years: 1, avatar: null },
 ];
 
-// The card the bot posts, as Discord shows it still.
-async function still(card: CelebrationCard) {
-  return firstFrame((await renderCelebrationImage(card)).data);
+// The card the bot posts, as Discord shows it still, before the lossy
+// encoding of its animation: compared pixel by pixel.
+function still(card: CelebrationCard) {
+  return renderCelebrationFrame(card);
 }
 
 function members(count: number) {
@@ -86,6 +88,17 @@ function server(eldest: boolean, years = 10) {
   return still({ ...card, avatars: [eldest ? icon : null] });
 }
 
+// A young server, for the animation and the frames it is made of.
+function smallServer(): CelebrationCard {
+  const { card } = serverCardText(t, "fr", {
+    years: 3,
+    createdOn: "1er novembre 2023",
+    members: 420,
+    eldest: null,
+  });
+  return { ...card, avatars: [icon] };
+}
+
 export default {
   "seniority-one": () => members(1),
   "seniority-three": () => members(3),
@@ -98,4 +111,10 @@ export default {
     ]),
   "server-anniversary": () => server(true),
   "server-anniversary-bots-only": () => server(false, 1),
+  // The frames sharp composes after the first, compared pixel by pixel too,
+  // then the animation itself, on its frames and weight.
+  "animation-fading": () => renderCelebrationFrame(smallServer(), "fading"),
+  "animation-throw": () => renderCelebrationFrame(smallServer(), "throw"),
+  animation: async () =>
+    animationOf(await renderCelebrationImage(smallServer())),
 } satisfies Previews;

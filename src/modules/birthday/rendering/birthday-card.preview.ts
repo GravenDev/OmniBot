@@ -1,7 +1,10 @@
 import { createCanvas, loadImage, type Image } from "@napi-rs/canvas";
-import { renderCelebrationImage } from "#lib/images/celebration-card.js";
+import {
+  renderCelebrationImage,
+  renderCelebrationFrame,
+} from "#lib/images/celebration-card.js";
 import type { Previews } from "#lib/images/preview.js";
-import { firstFrame, previewT } from "#lib/images/preview.js";
+import { animationOf, previewT } from "#lib/images/preview.js";
 import { birthdayCard } from "#modules/birthday/announcements.js";
 import fr from "#modules/birthday/i18n/fr.json" with { type: "json" };
 
@@ -37,20 +40,24 @@ const longName: Celebrant = {
 const t = await previewT("birthday", fr);
 const today = { year: 2026, month: 11, day: 1 };
 
-// The card the bot posts, as Discord shows it still.
-async function render(celebrants: Celebrant[], template: string | null = null) {
-  const card = birthdayCard(
+function card(celebrants: Celebrant[], template: string | null = null) {
+  const { card } = birthdayCard(
     t,
     "fr",
     celebrants.map((celebrant) => celebrant.name),
     template,
     today
   );
-  const image = await renderCelebrationImage({
-    ...card.card,
+  return {
+    ...card,
     avatars: celebrants.map((celebrant) => celebrant.avatar),
-  });
-  return firstFrame(image.data);
+  };
+}
+
+// The card the bot posts, as Discord shows it still, before the lossy
+// encoding of its animation: compared pixel by pixel.
+function render(celebrants: Celebrant[], template: string | null = null) {
+  return renderCelebrationFrame(card(celebrants, template));
 }
 
 export default {
@@ -69,4 +76,12 @@ export default {
   double: () => render(members.slice(0, 2)),
   triple: () => render(members.slice(0, 3)),
   many: () => render(members),
+  // The frames sharp composes after the first, compared pixel by pixel too,
+  // then the animation itself, on its frames and weight.
+  "animation-fading": () =>
+    renderCelebrationFrame(card(members.slice(0, 2)), "fading"),
+  "animation-throw": () =>
+    renderCelebrationFrame(card(members.slice(0, 2)), "throw"),
+  animation: async () =>
+    animationOf(await renderCelebrationImage(card(members.slice(0, 2)))),
 } satisfies Previews;

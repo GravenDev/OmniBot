@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   animateCard,
   clipAround,
+  composedFrame,
   CONFETTI_DURATION,
   CONFETTI_FADE_FRAMES,
   CONFETTI_REST_MS,
@@ -180,6 +181,40 @@ describe("animateCard", () => {
       FRAMES + 1
     );
   });
+
+  it.each([
+    ["landed", 0],
+    ["fading", 1 + Math.floor(CONFETTI_FADE_FRAMES / 2)],
+    ["throw", 1 + CONFETTI_FADE_FRAMES + Math.floor(FRAMES / 2)],
+  ] as const)(
+    "draws the %s frame before encoding, as a lossless PNG: page %i of the animation",
+    async (phase, page) => {
+      const frames = await renderConfetti(SCENE, COLORS, FRAMES);
+      const [still, webp] = await Promise.all([
+        composedFrame(card(), frames, phase),
+        animateCard(card(), frames),
+      ]);
+      const meta = await sharp(still).metadata();
+      expect([meta.format, meta.width, meta.height]).toEqual([
+        "png",
+        SCENE.width,
+        SCENE.height,
+      ]);
+      const drawn = await sharp(still).removeAlpha().raw().toBuffer();
+      const pages = (await sharp(webp).metadata()).pages!;
+      const gaps = await Promise.all(
+        Array.from({ length: pages }, async (_, index) =>
+          gap(
+            drawn,
+            await sharp(webp, { page: index }).removeAlpha().raw().toBuffer()
+          )
+        )
+      );
+      // Lossy, the animation matches no frame exactly: its own page is the
+      // closest.
+      expect(gaps.indexOf(Math.min(...gaps))).toBe(page);
+    }
+  );
 
   it("puts the card under the frames", async () => {
     const frames = await renderConfetti(SCENE, COLORS, FRAMES);
