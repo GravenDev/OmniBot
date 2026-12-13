@@ -28,6 +28,7 @@ function pair(
     before: `${folder}/${name}-before.png`,
     after: `${folder}/${name}-after.png`,
     pixels,
+    same: pixels === 0,
   };
 }
 
@@ -35,6 +36,22 @@ const added = (name: string): ReportedPair => ({
   ...pair(name, null),
   before: null,
 });
+
+/** An animated WebP pair, its structure the same or not, its size changed by size. */
+function animated(
+  name: string,
+  structure: boolean,
+  size: number
+): ReportedPair {
+  const base = pair(name, null);
+  return {
+    ...base,
+    before: base.before!.replace(/\.png$/, ".webp"),
+    after: base.after.replace(/\.png$/, ".webp"),
+    webp: { structure, size },
+    same: structure && Math.abs(size) <= 0.1,
+  };
+}
 
 function rows(body: string): string[] {
   return body.split("\n").filter((line) => line.startsWith("| card"));
@@ -68,7 +85,7 @@ describe("commentBody", () => {
   it("says when every image is identical, with no table nor link", () => {
     const body = commentBody([pair("a", 0), pair("b", 0)], { run: RUN });
     expect(body).toContain(
-      "Les 2 images des prévisualisations sont identiques au pixel près."
+      "Les 2 images des prévisualisations sont identiques."
     );
     expect(body).not.toContain("| Image | Écart |");
     expect(body).not.toContain(RUN);
@@ -105,6 +122,67 @@ describe("commentBody", () => {
     expect(body).toContain(
       "2 images sur 3 sont nouvelles, absentes de la branche de base."
     );
+  });
+});
+
+describe("animated WebP", () => {
+  it("lists a changed structure, then a weight past the tolerance, and counts one within it as identical", () => {
+    const body = commentBody(
+      [
+        animated("drift", true, 0.04),
+        animated("heavier", true, 0.137),
+        animated("lighter", true, -0.2),
+        animated("frames", false, 0),
+      ],
+      { run: RUN }
+    );
+
+    expect(body).toContain("3 images sur 4 diffèrent de la branche de base.");
+    expect(rows(body)).toEqual([
+      "| card › heavier | poids +14 % |",
+      "| card › lighter | poids −20 % |",
+      "| card › frames | animation différente |",
+    ]);
+    expect(body).toContain("à ±10 % de poids");
+    expect(body).toContain("- card › drift");
+  });
+
+  it("lists an entry drawn in another format than before", () => {
+    const body = commentBody(
+      [{ ...pair("board", null), formats: { before: "png", after: "webp" } }],
+      { run: RUN }
+    );
+    expect(rows(body)).toEqual(["| card › board | format PNG → WebP |"]);
+  });
+
+  it("names the weight of an identical one with --all", () => {
+    const body = commentBody(
+      [animated("drift", true, -0.04), animated("still", true, 0)],
+      { all: true, run: RUN }
+    );
+    expect(rows(body)).toEqual([
+      "| card › drift | identique (WebP, poids −4 %) |",
+      "| card › still | identique (WebP, poids ±0 %) |",
+    ]);
+  });
+
+  it("stages a WebP pair for Argos as WebP", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "render-diff-webp-"));
+    const changed = {
+      ...animated("frames", false, 0),
+      before: `${dir}/frames-before.webp`,
+      after: `${dir}/frames-after.webp`,
+    };
+    fs.writeFileSync(changed.before, "a");
+    fs.writeFileSync(changed.after, "b");
+    stageUploads([changed], `${dir}/upload`);
+
+    expect(fs.readdirSync(`${dir}/upload`).sort()).toEqual([
+      "modules.x.rendering.card--frames-after.webp",
+      "modules.x.rendering.card--frames-before.webp",
+      "names.json",
+    ]);
+    fs.rmSync(dir, { recursive: true, force: true });
   });
 });
 

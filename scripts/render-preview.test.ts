@@ -5,11 +5,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { crc32, deflateSync } from "node:zlib";
 import { createCanvas } from "@napi-rs/canvas";
+import sharp from "sharp";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   comparePairs,
+  compareWebp,
   differingPixels,
   exitCode,
+  formatOf,
   installDependencies,
   main,
   outFolder,
@@ -19,6 +22,7 @@ import {
   previewTargets,
   reportedPairs,
   rgba,
+  WEBP_SIZE_TOLERANCE,
 } from "./render-preview.js";
 
 describe("parseArgs", () => {
@@ -96,6 +100,97 @@ describe("outputName", () => {
     expect(outputName("without members/2", "after")).toBe(
       "without-members-2-after.png"
     );
+    expect(outputName("replay", "after", "webp")).toBe("replay-after.webp");
+  });
+});
+
+/** A two-frame animated WebP of squares, encoded at the given quality. */
+async function animatedWebp(
+  quality = 80,
+  colours = ["#ff0000", "#00ff00"]
+): Promise<Buffer> {
+  const frames = await Promise.all(
+    colours.map((colour) =>
+      sharp({
+        create: { width: 16, height: 16, channels: 4, background: colour },
+      })
+        .png()
+        .toBuffer()
+    )
+  );
+  return sharp(frames, { join: { animated: true } })
+    .webp({ quality, loop: 0, delay: frames.map(() => 100) })
+    .toBuffer();
+}
+
+describe("formatOf", () => {
+  it("tells a PNG from a WebP by their first bytes", async () => {
+    const canvas = createCanvas(2, 2);
+    expect(formatOf(await canvas.encode("png"))).toBe("png");
+    expect(formatOf(await animatedWebp())).toBe("webp");
+  });
+
+  it("refuses any other image", async () => {
+    const jpeg = await createCanvas(2, 2).encode("jpeg");
+    expect(() => formatOf(jpeg)).toThrow("neither a PNG nor a WebP");
+  });
+});
+
+describe("compareWebp", () => {
+  it("finds equal bytes the same, without reading them", async () => {
+    const image = await animatedWebp();
+    expect(await compareWebp(image, Buffer.from(image))).toEqual({
+      structure: true,
+      size: 0,
+      same: true,
+    });
+  });
+
+  /** The image with an extra chunk the reader skips, n bytes long. */
+  function padded(image: Buffer, bytes: number): Buffer {
+    const chunk = Buffer.alloc(8 + bytes);
+    chunk.write("XTRA", 0, "latin1");
+    chunk.writeUInt32LE(bytes, 4);
+    const grown = Buffer.concat([image, chunk]);
+    grown.writeUInt32LE(grown.length - 8, 4);
+    return grown;
+  }
+
+  it.each([
+    [0.05, true],
+    [-0.05, true],
+    [0.15, false],
+  ])(
+    "finds the same structure %s bigger the same: %s",
+    async (change, same) => {
+      const small = await animatedWebp();
+      // An even byte count: chunks are padded to one.
+      const bytes = Math.round((small.length * Math.abs(change)) / 2) * 2;
+      const big = padded(small, bytes - 8);
+      const [before, after] = change > 0 ? [small, big] : [big, small];
+      const result = await compareWebp(before, after);
+
+      expect(result.structure).toBe(true);
+      expect(result.size).toBeCloseTo(after.length / before.length - 1);
+      expect(result.same).toBe(same);
+    }
+  );
+
+  it("finds a changed structure different, whatever the size", async () => {
+    const result = await compareWebp(
+      await animatedWebp(),
+      await animatedWebp(80, ["#ff0000", "#00ff00", "#0000ff"])
+    );
+    expect(result).toMatchObject({ structure: false, same: false });
+  });
+
+  it("judges a lossy encoder's drift on the size alone", async () => {
+    const result = await compareWebp(
+      await animatedWebp(10),
+      await animatedWebp(100)
+    );
+    expect(result.structure).toBe(true);
+    expect(result.same).toBe(Math.abs(result.size) <= WEBP_SIZE_TOLERANCE);
   });
 });
 
@@ -216,18 +311,88 @@ describe("comparePairs", () => {
         before: path.join(dir, "same-before.png"),
         after: path.join(dir, "same-after.png"),
         pixels: 0,
+        same: true,
       },
       {
         name: "changed",
         before: path.join(dir, "changed-before.png"),
         after: path.join(dir, "changed-after.png"),
         pixels: 4,
+        same: false,
       },
       {
         name: "resized",
         before: path.join(dir, "resized-before.png"),
         after: path.join(dir, "resized-after.png"),
         pixels: null,
+        same: false,
+      },
+    ]);
+  });
+
+  it("compares a WebP pair by its structure and size", async () => {
+    const dir = tempDir("render-preview-webp-");
+    const before = path.join(dir, "replay-before.webp");
+    const after = path.join(dir, "replay-after.webp");
+    const image = await animatedWebp();
+    fs.writeFileSync(before, image);
+    fs.writeFileSync(after, image);
+
+    expect(await comparePairs([after, before])).toEqual([
+      {
+        name: "replay",
+        before,
+        after,
+        pixels: null,
+        webp: { structure: true, size: 0 },
+        same: true,
+      },
+    ]);
+  });
+
+  it("reports a WebP it cannot read as a different structure, and keeps the other pairs", async () => {
+    const dir = tempDir("render-preview-broken-");
+    const image = await animatedWebp();
+    const files = {
+      "broken-before.webp": image,
+      "broken-after.webp": image.subarray(0, image.length - 10),
+      "fine-before.webp": image,
+      "fine-after.webp": image,
+    };
+    for (const [name, data] of Object.entries(files)) {
+      fs.writeFileSync(path.join(dir, name), data);
+    }
+    const pairs = await comparePairs(
+      Object.keys(files).map((name) => path.join(dir, name))
+    );
+
+    expect(pairs.map(({ name, webp, same }) => ({ name, webp, same }))).toEqual(
+      [
+        {
+          name: "broken",
+          webp: { structure: false, size: expect.any(Number) },
+          same: false,
+        },
+        { name: "fine", webp: { structure: true, size: 0 }, same: true },
+      ]
+    );
+  });
+
+  it("pairs an entry whose format changed, as a difference", async () => {
+    const dir = tempDir("render-preview-format-");
+    const before = path.join(dir, "board-before.png");
+    const after = path.join(dir, "board-after.webp");
+    fs.writeFileSync(before, await square("#ff0000"));
+    fs.writeFileSync(after, await animatedWebp());
+
+    expect(await comparePairs([after, before], { unpaired: true })).toEqual([
+      {
+        name: "board",
+        before,
+        after,
+        pixels: null,
+        formats: { before: "png", after: "webp" },
+        same: false,
       },
     ]);
   });
@@ -238,7 +403,7 @@ describe("comparePairs", () => {
     fs.writeFileSync(after, await square("#ff0000"));
 
     expect(await comparePairs([after], { unpaired: true })).toEqual([
-      { name: "added", before: null, after, pixels: null },
+      { name: "added", before: null, after, pixels: null, same: false },
     ]);
   });
 });
@@ -314,11 +479,48 @@ describe("pairLine", () => {
   };
 
   it.each([
-    [{ pixels: 0 }, false, "identical: one"],
-    [{ pixels: 12 }, false, "differs: one (12 pixels)"],
-    [{ pixels: null }, false, "differs: one (size)"],
-    [{ pixels: null, before: null }, true, "new: src/a/card.preview.ts one"],
-    [{ pixels: 3 }, true, "differs: src/a/card.preview.ts one (3 pixels)"],
+    [{ pixels: 0, same: true }, false, "identical: one"],
+    [{ pixels: 12, same: false }, false, "differs: one (12 pixels)"],
+    [{ pixels: null, same: false }, false, "differs: one (size)"],
+    [
+      { pixels: null, before: null, same: false },
+      true,
+      "new: src/a/card.preview.ts one",
+    ],
+    [
+      { pixels: 3, same: false },
+      true,
+      "differs: src/a/card.preview.ts one (3 pixels)",
+    ],
+    [
+      {
+        pixels: null,
+        formats: { before: "png" as const, after: "webp" as const },
+        same: false,
+      },
+      false,
+      "differs: one (format png → webp)",
+    ],
+    [
+      { pixels: null, webp: { structure: true, size: 0.04 }, same: true },
+      false,
+      "identical: one",
+    ],
+    [
+      { pixels: null, webp: { structure: false, size: 0 }, same: false },
+      false,
+      "differs: one (structure)",
+    ],
+    [
+      { pixels: null, webp: { structure: true, size: 0.137 }, same: false },
+      false,
+      "differs: one (file size +14 %)",
+    ],
+    [
+      { pixels: null, webp: { structure: true, size: -0.2 }, same: false },
+      false,
+      "differs: one (file size -20 %)",
+    ],
   ])("prints %j (all: %s) as %s", (change, all, line) => {
     expect(pairLine({ ...pair, ...change }, all)).toBe(line);
   });
@@ -396,6 +598,7 @@ describe("reportedPairs", () => {
         before: null,
         after,
         pixels: null,
+        same: false,
       },
     ]);
   });
@@ -472,6 +675,7 @@ describe("render-preview", () => {
           before: path.join(out, "profile-before.png"),
           after: path.join(out, "profile-after.png"),
           pixels: 0,
+          same: true,
         },
       ],
     });
@@ -497,21 +701,31 @@ describe("render-preview", () => {
     "draws a preview that imports #lib by its new paths on a commit from before them",
     () => {
       const out = tempDir("render-preview-test-");
-      const result = run(
-        "src/modules/birthday/rendering/birthday-card.preview.ts",
-        "--before",
-        "caee2b0d",
-        "--only",
-        "single",
-        "--out",
-        out
+      // Out of src/, which tsc checks, and of node_modules, where #lib does
+      // not resolve. A helper both commits have, by its new path.
+      const dir = fs.mkdtempSync(
+        path.join(path.dirname(script), ".render-preview-test-")
       );
-      expect(result.stderr).not.toContain("Cannot find module");
-      expect(result.status).toBe(0);
-      expect(fs.readdirSync(out).sort()).toEqual([
-        "single-after.png",
-        "single-before.png",
-      ]);
+      const file = path.join(dir, "card.preview.ts");
+      fs.writeFileSync(
+        file,
+        'import { renderCelebrationCard } from "#lib/images/celebration-card.js";\n' +
+          "export default { single: async () => renderCelebrationCard({\n" +
+          "  accent: [255, 158, 196], confetti: [[255, 158, 196]], avatars: [null],\n" +
+          '  kicker: "Fête", title: "Bravo", names: "Camille", footer: "Aujourd\'hui",\n' +
+          "}) };\n"
+      );
+      try {
+        const result = run(file, "--before", "caee2b0d", "--out", out);
+        expect(result.stderr).not.toContain("Cannot find module");
+        expect(result.status).toBe(0);
+        expect(fs.readdirSync(out).sort()).toEqual([
+          "single-after.png",
+          "single-before.png",
+        ]);
+      } finally {
+        fs.rmSync(dir, { recursive: true });
+      }
     },
     120_000
   );

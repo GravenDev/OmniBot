@@ -5,7 +5,8 @@
 //   pnpm render-preview --all [--before <ref> [--install]] [--out <dir>] [--report <file.json>]
 //   pnpm render-preview --clean <worktree path>
 //
-// A preview file exports a record of named renderers, each returning a PNG:
+// A preview file exports a record of named renderers, each returning a PNG, or
+// a WebP for an animation:
 //
 //   export default { report: () => renderReportCard(data, labels) } satisfies Previews;
 //
@@ -26,9 +27,15 @@
 // sharp or @napi-rs/canvas is judged. --report writes every pair to a JSON
 // file: preview file, name, both images, and how many pixels differ.
 //
+// A PNG pair is the same when every pixel is. A WebP pair, lossy, is the same
+// when its structure is (canvas, loop, frames and their duration: see
+// webp-structure.ts) and its file size within WEBP_SIZE_TOLERANCE: decoding it
+// would take sharp, whose updates this judges.
+//
 // Output: the path of each image written, then `identical: <name>` for each
-// pair whose pixels are the same, `differs: <name> (<n> pixels)` for the
-// others, `(size)` when the sizes differ, and with --all `new: <name>` for an
+// pair that is the same, `differs: <name> (<n> pixels)` for the others,
+// `(size)` when the sizes differ, `(structure)` or `(file size +n %)` for a
+// WebP, and with --all `new: <name>` for an
 // entry the base cannot draw; on stderr, `worktree: <path>` for the temporary
 // worktree, which `--clean <path>` removes if a stopped run left it (and
 // refuses any other folder). Relative arguments are resolved against the
@@ -114,8 +121,33 @@ function checked(options: Options): Options {
   return options;
 }
 
-export function outputName(name: string, side: "before" | "after"): string {
-  return `${name.replace(/[^\w-]+/g, "-")}-${side}.png`;
+export type Format = "png" | "webp";
+
+export function outputName(
+  name: string,
+  side: "before" | "after",
+  format: Format = "png"
+): string {
+  return `${name.replace(/[^\w-]+/g, "-")}-${side}.${format}`;
+}
+
+/** The format of an image a renderer returned, from its first bytes. */
+export function formatOf(image: Buffer): Format {
+  if (image.subarray(0, 8).equals(PNG_SIGNATURE)) return "png";
+  if (
+    image.toString("latin1", 0, 4) === "RIFF" &&
+    image.toString("latin1", 8, 12) === "WEBP"
+  ) {
+    return "webp";
+  }
+  throw new Error("returns neither a PNG nor a WebP");
+}
+
+const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+
+/** An image written for side: `<name>-<side>.png` or `.webp`. */
+function imageOf(file: string, side: "before" | "after"): boolean {
+  return file.endsWith(`-${side}.png`) || file.endsWith(`-${side}.webp`);
 }
 
 const suspicious: string[] = [];
@@ -167,18 +199,23 @@ async function renderAll(
   fs.mkdirSync(out, { recursive: true });
   let ok = true;
   for (const name of names) {
-    const target = path.join(out, outputName(name, side));
-    // An image left by an earlier run must not pass for this one's.
-    fs.rmSync(target, { force: true });
+    // An image left by an earlier run, in either format, must not pass for
+    // this one's.
+    for (const format of ["png", "webp"] as const) {
+      fs.rmSync(path.join(out, outputName(name, side, format)), {
+        force: true,
+      });
+    }
     try {
       suspicious.length = 0;
-      const png = await previews.default[name]!();
+      const image = await previews.default[name]!();
       if (suspicious.length > 0) {
         throw new Error(
           `draws ${JSON.stringify(suspicious[0])}: the data lacks a field this code needs`
         );
       }
-      fs.writeFileSync(target, png);
+      const target = path.join(out, outputName(name, side, formatOf(image)));
+      fs.writeFileSync(target, image);
       process.stdout.write(`${target}\n`);
     } catch (err) {
       ok = false;
@@ -221,7 +258,7 @@ function render(
   // without printing any (one that never reached main, say) has drawn nothing.
   const written = result.stdout
     .split(/\r?\n/)
-    .filter((line) => line.endsWith(`-${side}.png`));
+    .filter((line) => imageOf(line, side));
   for (const target of written) {
     console.log(target);
   }
@@ -498,8 +535,48 @@ export interface Pair {
   /** Null for an image only the new code drew. */
   before: string | null;
   after: string;
-  /** Pixels that differ; null when the sizes do, or the image is new. */
+  /** PNG pixels that differ; null when the sizes do, or for a WebP or a new image. */
   pixels: number | null;
+  /** For a WebP: whether its structure is the same, and how its file size changed (0.05 for +5 %). */
+  webp?: { structure: boolean; size: number };
+  /** When the entry was drawn in another format than before: a difference, shown as is. */
+  formats?: { before: Format; after: Format };
+  /** Whether the pair counts as unchanged: a new image never does. */
+  same: boolean;
+}
+
+/** How much a WebP's file size may change with the same structure: a lossy encoder's drift. */
+export const WEBP_SIZE_TOLERANCE = 0.1;
+
+/**
+ * Two WebP images compared without decoding them: their structure, then
+ * their file size.
+ */
+export async function compareWebp(
+  a: Buffer,
+  b: Buffer
+): Promise<{ structure: boolean; size: number; same: boolean }> {
+  if (a.equals(b)) {
+    return { structure: true, size: 0, same: true };
+  }
+  // Imported here, like fast-png: the copy of this script in the "before"
+  // worktree draws without it.
+  const { sameAnimation, webpStructure } = await import("./webp-structure.ts");
+  const size = b.length / a.length - 1;
+  let structure: boolean;
+  try {
+    structure = sameAnimation(webpStructure(a), webpStructure(b));
+  } catch (err) {
+    // A WebP the reader refuses is a difference to show, not a reason to
+    // lose every other pair of the report.
+    console.error(`unreadable WebP: ${(err as Error).message}`);
+    structure = false;
+  }
+  return {
+    structure,
+    size,
+    same: structure && Math.abs(size) <= WEBP_SIZE_TOLERANCE,
+  };
 }
 
 /**
@@ -579,35 +656,71 @@ export async function comparePairs(
   written: string[],
   { unpaired = false } = {}
 ): Promise<Pair[]> {
+  // By name, whatever the format: an entry drawn as a PNG before and a WebP
+  // after keeps both its images.
+  const afters = written.filter((file) => imageOf(file, "after"));
   const pairs = written
-    .filter((file) => file.endsWith("-before.png"))
+    .filter((file) => imageOf(file, "before"))
     .map((before) => ({
-      name: path.basename(before).replace(/-before\.png$/, ""),
+      name: nameOf(before),
       before,
-      after: before.replace(/-before\.png$/, "-after.png"),
-    }))
-    .filter(({ after }) => written.includes(after));
-  const compared: Pair[] = await Promise.all(
-    pairs.map(async (pair) => ({
-      ...pair,
-      pixels: await differingPixels(
-        fs.readFileSync(pair.before),
-        fs.readFileSync(pair.after)
+      after: afters.find(
+        (after) =>
+          nameOf(after) === nameOf(before) &&
+          path.dirname(after) === path.dirname(before)
       ),
     }))
+    .filter(
+      (pair): pair is { name: string; before: string; after: string } =>
+        pair.after !== undefined
+    );
+  const compared: Pair[] = await Promise.all(
+    pairs.map((pair) => comparePair(pair.name, pair.before, pair.after))
   );
   const added = unpaired
     ? written
-        .filter((file) => file.endsWith("-after.png"))
+        .filter((file) => imageOf(file, "after"))
         .filter((after) => !pairs.some((pair) => pair.after === after))
         .map((after) => ({
-          name: path.basename(after).replace(/-after\.png$/, ""),
+          name: nameOf(after),
           before: null,
           after,
           pixels: null,
+          same: false,
         }))
     : [];
   return [...compared, ...added];
+}
+
+/** An entry's name, from one of its images. */
+function nameOf(file: string): string {
+  return path.basename(file).replace(/-(before|after)\.(png|webp)$/, "");
+}
+
+/** Two images of one entry, compared as their format allows. */
+async function comparePair(
+  name: string,
+  before: string,
+  after: string
+): Promise<Pair> {
+  const [a, b] = [fs.readFileSync(before), fs.readFileSync(after)];
+  const formats = { before: formatOf(a), after: formatOf(b) };
+  if (formats.before !== formats.after) {
+    return { name, before, after, pixels: null, formats, same: false };
+  }
+  if (formats.before === "webp") {
+    const { structure, size, same } = await compareWebp(a, b);
+    return {
+      name,
+      before,
+      after,
+      pixels: null,
+      webp: { structure, size },
+      same,
+    };
+  }
+  const pixels = await differingPixels(a, b);
+  return { name, before, after, pixels, same: pixels === 0 };
 }
 
 /** The preview files git tracks, as absolute paths, in a stable order. */
@@ -695,11 +808,23 @@ export function pairLine(
   if (pair.before === null) {
     return `new: ${label}`;
   }
-  if (pair.pixels === 0) {
+  if (pair.same) {
     return `identical: ${label}`;
   }
-  const amount = pair.pixels === null ? "size" : `${pair.pixels} pixels`;
-  return `differs: ${label} (${amount})`;
+  return `differs: ${label} (${amount(pair)})`;
+}
+
+/** How a pair that is not the same differs. */
+function amount({ pixels, webp, formats }: Pair): string {
+  if (formats) {
+    return `format ${formats.before} → ${formats.after}`;
+  }
+  if (webp) {
+    if (!webp.structure) return "structure";
+    const percent = Math.round(webp.size * 100);
+    return `file size ${percent > 0 ? "+" : ""}${percent} %`;
+  }
+  return pixels === null ? "size" : `${pixels} pixels`;
 }
 
 /**
