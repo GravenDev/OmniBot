@@ -146,7 +146,8 @@
         "omnibot/discord-error-codes": "error",
         "omnibot/shared-no-mentions": "error",
         "omnibot/no-cross-module-import": "error",
-        "omnibot/no-parent-mock-path": "error"
+        "omnibot/no-parent-mock-path": "error",
+        "omnibot/english-command-names": "error"
       }
     },
     {

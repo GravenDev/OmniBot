@@ -5,7 +5,7 @@ Ce guide explique comment créer des commandes slash Discord dans vos modules. L
 ## Créer une commande
 
 ::: tip
-Définissez les noms et descriptions des commandes en anglais par défaut — ils servent de valeur de repli quand aucune traduction n'est disponible pour la locale du serveur. Dans ce bot, seules les descriptions et les choix sont localisés (`setDescriptionLocalizations()`, le `name_localizations` d'un choix) ; les noms des commandes, sous-commandes et options restent en anglais. Discord affiche un nom dans la langue du client de chaque membre alors que le bot répond dans la langue du serveur : une réponse qui cite l'option `membre` enverrait un membre au client anglais chercher une option qu'il voit `member`. Un menu contextuel fait exception : son nom est le libellé de l'entrée du menu, il est donc traduit.
+Définissez les noms et descriptions des commandes en anglais par défaut — ils servent de valeur de repli quand aucune traduction n'est disponible pour la locale du serveur. Dans ce bot, seules les descriptions et les choix sont localisés (`setDescriptionLocalizations()`, le `name_localizations` d'un choix) ; les noms des commandes, sous-commandes et options restent en anglais. Discord affiche un nom dans la langue du client de chaque membre alors que le bot répond dans la langue du serveur : une réponse qui cite l'option `membre` enverrait un membre au client anglais chercher une option qu'il voit `member`. Un menu contextuel fait exception : son nom est le libellé de l'entrée du menu, il est donc traduit. La règle de lint `omnibot/english-command-names` (`lint/omnibot.js`) refuse tout autre nom traduit.
 :::
 
 ```typescript

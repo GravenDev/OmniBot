@@ -691,6 +691,76 @@ const noParentMockPath = {
   },
 };
 
+/** Where a chain of calls starts: `new X()` in `new X().a().b()`. */
+function chainRoot(node) {
+  let current = unwrap(node);
+  while (current) {
+    if (current.type === "CallExpression") {
+      current = unwrap(current.callee);
+    } else if (current.type === "MemberExpression") {
+      current = unwrap(current.object);
+    } else {
+      return current;
+    }
+  }
+  return null;
+}
+
+const NAME_LOCALIZERS = new Set([
+  "setNameLocalizations",
+  "setNameLocalization",
+]);
+
+const englishCommandNames = {
+  meta: {
+    type: "problem",
+    docs: {
+      description:
+        "Command, subcommand and option names stay in English in every language: only descriptions and choices are translated, and a context menu command's name, which is its menu entry's label.",
+    },
+    messages: {
+      translatedName:
+        "Keep this name in English in every language and translate its description: Discord shows a translated name in each member's client language, while the bot replies in the guild's, so a reply quoting the name would point at one the member does not see. Choices (an object with a `value`) and context menu commands may be translated.",
+    },
+    schema: [],
+  },
+  create(context) {
+    return {
+      CallExpression(node) {
+        const callee = unwrap(node.callee);
+        if (
+          callee.type !== "MemberExpression" ||
+          !NAME_LOCALIZERS.has(propertyName(callee))
+        ) {
+          return;
+        }
+        const root = chainRoot(callee.object);
+        if (
+          root?.type === "NewExpression" &&
+          root.callee.type === "Identifier" &&
+          root.callee.name === "ContextMenuCommandBuilder"
+        ) {
+          return;
+        }
+        context.report({ node: callee.property, messageId: "translatedName" });
+      },
+      // The raw form of a command, an option or a choice: only a choice has a
+      // `value`.
+      Property(node) {
+        if (keyName(node) !== "name_localizations") {
+          return;
+        }
+        const isChoice = node.parent.properties.some(
+          (property) => keyName(property) === "value"
+        );
+        if (!isChoice) {
+          context.report({ node: node.key, messageId: "translatedName" });
+        }
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "omnibot" },
   rules: {
@@ -700,5 +770,6 @@ export default {
     "shared-no-mentions": sharedNoMentions,
     "no-cross-module-import": noCrossModuleImport,
     "no-parent-mock-path": noParentMockPath,
+    "english-command-names": englishCommandNames,
   },
 };

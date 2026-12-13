@@ -182,8 +182,26 @@ const PARENT_MOCK_ALLOWED = [
   'other.mock("../x.js");',
 ];
 
+const ENGLISH_NAME_REPORTED = [
+  'new SlashCommandBuilder().setName("x").setNameLocalizations({ fr: "y" });',
+  'option.setName("member").setNameLocalizations({ fr: "membre" });',
+  'sub.setName("set").setNameLocalization("fr", "définir");',
+  'option.setName("member")!.setNameLocalizations({ fr: "membre" });',
+  'builder["setNameLocalizations"]({ fr: "y" });',
+  'const command = { name: "x", name_localizations: { fr: "y" }, type: 1 };',
+  'const field = { name: "member", "name_localizations": { fr: "membre" } };',
+];
+
+const ENGLISH_NAME_ALLOWED = [
+  'new ContextMenuCommandBuilder().setName("Report message").setNameLocalizations({ fr: "Signaler le message" });',
+  'new ContextMenuCommandBuilder().setName("x").setType(3).setNameLocalization("fr", "y");',
+  'option.addChoices({ name: "All", name_localizations: { fr: "Tout" }, value: "all" });',
+  'const choices = [{ name: "All", name_localizations: { fr: "Tout" }, value: "all" }];',
+  'option.setName("member").setDescriptionLocalizations({ fr: "Membre" });',
+];
+
 const DECLARATIONS =
-  "declare const guild: any, client: any, interaction: any, rest: any, store: any, config: any, cache: any, thread: any, Routes: any, RouteBases: any, format: any, REST: any, token: string, GatewayOpcodes: any, id: string, api: string, query: string, name: string, options: any, user: string, route: string, err: any, code: number, count: number, res: any, DiscordAPIError: any, RESTJSONErrorCodes: any, isApiError: any, apiErrorCode: any, Discord: any, errors: any, send: any, NO_MENTIONS: any, vi: any;";
+  "declare const guild: any, client: any, interaction: any, rest: any, store: any, config: any, cache: any, thread: any, Routes: any, RouteBases: any, format: any, REST: any, token: string, GatewayOpcodes: any, id: string, api: string, query: string, name: string, options: any, user: string, route: string, err: any, code: number, count: number, res: any, DiscordAPIError: any, RESTJSONErrorCodes: any, isApiError: any, apiErrorCode: any, Discord: any, errors: any, send: any, NO_MENTIONS: any, vi: any, option: any, sub: any, builder: any, SlashCommandBuilder: any, ContextMenuCommandBuilder: any;";
 
 /**
  * How many times `rule` reports each line, linting every case at once: case i
@@ -238,6 +256,7 @@ describe.each([
   ["shared-no-mentions", MENTIONS_REPORTED, MENTIONS_ALLOWED],
   ["no-cross-module-import", CROSS_MODULE_REPORTED, CROSS_MODULE_ALLOWED],
   ["no-parent-mock-path", PARENT_MOCK_REPORTED, PARENT_MOCK_ALLOWED],
+  ["english-command-names", ENGLISH_NAME_REPORTED, ENGLISH_NAME_ALLOWED],
 ] as const)("omnibot/%s", (rule, reported, allowed) => {
   let lines: Map<number, number>;
   beforeAll(() => {
