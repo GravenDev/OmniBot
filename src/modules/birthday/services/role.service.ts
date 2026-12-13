@@ -1,8 +1,11 @@
+import { logGuildFailure } from "#lib/discord/errors.js";
 import { loadAllMembers } from "#lib/discord/guild-members.js";
 import type { ConfigProvider } from "#lib/module/config.js";
 import { declareService, type Service } from "#lib/module/service.js";
+import { loggerMaker } from "#lib/runtime/logger.js";
 import type { BirthdayConfigSchema } from "#modules/birthday/birthday.config.js";
-import { logFailure } from "#modules/birthday/failures.js";
+
+const logger = loggerMaker("birthday");
 
 class RoleService implements Service {
   /**
@@ -22,7 +25,8 @@ class RoleService implements Service {
     await member.roles
       .remove(role)
       .catch((err: unknown) =>
-        logFailure(
+        logGuildFailure(
+          logger,
           err,
           `Failed to take back the birthday role | guildId = ${guildId}`
         )
@@ -45,7 +49,8 @@ class RoleService implements Service {
     // got the role before it would keep it for good. A failed load still
     // leaves the cached ones to take it back from.
     await loadAllMembers(role.guild).catch((err: unknown) =>
-      logFailure(
+      logGuildFailure(
+        logger,
         err,
         `Failed to load every member to take back the birthday role | guildId = ${guildId}`
       )
@@ -55,7 +60,8 @@ class RoleService implements Service {
       await member.roles
         .remove(role)
         .catch((err: unknown) =>
-          logFailure(
+          logGuildFailure(
+            logger,
             err,
             `Failed to take back the birthday role | guildId = ${guildId}`
           )

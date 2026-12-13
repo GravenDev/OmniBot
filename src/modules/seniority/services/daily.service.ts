@@ -9,7 +9,7 @@ import type {
 import configService from "#core/config/services/config.service.js";
 import moduleService from "#core/guild-modules/services/module.service.js";
 import mentionService from "#core/pings/services/mention.service.js";
-import { isGuildSetupError } from "#lib/discord/errors.js";
+import { logGuildFailure } from "#lib/discord/errors.js";
 import { allMembers } from "#lib/discord/guild-members.js";
 import { celebrationMessage, postCard } from "#lib/images/post-card.js";
 import type { ConfigProvider } from "#lib/module/config.js";
@@ -210,12 +210,11 @@ async function attempt(
   run: () => Promise<void>
 ): Promise<void> {
   await run().catch((err: unknown) => {
-    const message = `Failed to announce ${what} | guildId = ${guildId}`;
-    if (isGuildSetupError(err)) {
-      logger.warn({ err }, message);
-    } else {
-      logger.error({ err }, message);
-    }
+    logGuildFailure(
+      logger,
+      err,
+      `Failed to announce ${what} | guildId = ${guildId}`
+    );
   });
 }
 
