@@ -177,7 +177,7 @@ Pull requests are merged by rebase, and every commit subject becomes a line of t
 - One commit per change that can be read or reverted on its own. A behaviour fix gets its own `fix(<scope>)` commit, even inside a refactor branch, so that it shows under Corrections.
 - The subject, in French, says what changes, never the work step: no « suites de la revue », « corrections diverses », « wip ». commitlint refuses those (`lint/commit-subject.js`), locally and on every pull request.
 - Rework asked in review goes into the commits it changes before the merge, not into commits of its own.
-- Each pull request gets a comment previewing its changelog lines, updated on every push (from a fork, the preview is in the CI run's summary instead): read it as the release's reader will.
+- Each pull request gets a CI report comment, updated on every push, that previews its changelog lines (from a fork, the preview is in the CI run's summary instead): read it as the release's reader will.
 
 ## Environment
 
