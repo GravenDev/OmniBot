@@ -5,7 +5,6 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { captureOutput, dropGitEnv, envWithoutGit } from "../test-support.js";
 import {
-  addedLines,
   allowedNear,
   newCopies,
   type Copy,
@@ -274,35 +273,6 @@ describe("newCopies", () => {
   it("does not match the same lines between other files", () => {
     const elsewhere = { ...copy(old), other: "src/modules/c/z.ts" };
     expect(newCopies([elsewhere], [copy(old)], 6)).toEqual([elsewhere]);
-  });
-});
-
-describe("addedLines", () => {
-  it("reads a path with a space, which git ends with a tab", () => {
-    const diff = ["+++ b/src/a b.ts\t", "@@ -0,0 +1 @@", "+x"].join("\n");
-    expect(addedLines(diff)).toEqual(new Map([["src/a b.ts", new Set([1])]]));
-  });
-
-  it("collects the added line numbers of each file, skipping deletions", () => {
-    const diff = [
-      "diff --git a/src/a.ts b/src/a.ts",
-      "--- a/src/a.ts",
-      "+++ b/src/a.ts",
-      "@@ -3,0 +4,2 @@ export function f() {",
-      "+one",
-      "+two",
-      "@@ -10 +12 @@",
-      "-old",
-      "+new",
-      "@@ -20,3 +21,0 @@",
-      "diff --git a/src/b.ts b/src/b.ts",
-      "--- a/src/b.ts",
-      "+++ /dev/null",
-      "@@ -1,2 +0,0 @@",
-    ].join("\n");
-    expect(addedLines(diff)).toEqual(
-      new Map([["src/a.ts", new Set([4, 5, 12])]])
-    );
   });
 });
 

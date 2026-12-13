@@ -31,6 +31,7 @@ import { fileURLToPath } from "node:url";
 // `.ts`, not `.js`: node runs this file as is, without the src/ build.
 import {
   byCodePoint,
+  changedLines,
   isSourceFile,
   readIfPresent,
   sourceFiles,
@@ -237,32 +238,6 @@ export function newCopies(
   });
 }
 
-/** Added line numbers per file, from a `git diff -U0` output. */
-export function addedLines(diff: string): Map<string, Set<number>> {
-  const added = new Map<string, Set<number>>();
-  let current: Set<number> | undefined;
-  for (const line of diff.split("\n")) {
-    // A path with a space ends with a tab.
-    const file = /^\+\+\+ b\/(.+?)\t?$/.exec(line);
-    if (file) {
-      current = new Set();
-      added.set(file[1]!, current);
-      continue;
-    }
-    if (line.startsWith("+++ ")) {
-      current = undefined; // a deleted file
-      continue;
-    }
-    const hunk = /^@@ -\S+ \+(\d+)(?:,(\d+))? @@/.exec(line);
-    if (hunk && current) {
-      const start = Number(hunk[1]);
-      const count = hunk[2] === undefined ? 1 : Number(hunk[2]);
-      for (let n = start; n < start + count; n++) current.add(n);
-    }
-  }
-  return added;
-}
-
 export function formatCopy(c: Copy): string {
   return `${c.length} lines  ${c.file}:${c.start}-${c.end}  ${c.other}:${c.otherStart}-${c.otherEnd}`;
 }
@@ -357,30 +332,7 @@ export function main(argv: string[], cwd = process.cwd()): number {
     encoding: "utf8",
   }).trim();
   const against = options.base === null ? ["--cached"] : [options.base];
-  const diff = execFileSync(
-    "git",
-    [
-      "-c",
-      "core.quotePath=false",
-      "diff",
-      "-U0",
-      "--no-color",
-      "--no-ext-diff",
-      "--diff-filter=AMR",
-      // Whatever diff.mnemonicPrefix, diff.noprefix or diff.renames say:
-      // addedLines reads b/, and a moved file adds no line.
-      "--src-prefix=a/",
-      "--dst-prefix=b/",
-      "--find-renames",
-      ...against,
-      "--",
-      "src",
-    ],
-    { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }
-  );
-  const added = new Map(
-    [...addedLines(diff)].filter(([file]) => isSourceFile(file))
-  );
+  const added = changedLines(root, against);
   if (added.size === 0) return 0;
 
   const show = (spec: string): string | null => {
