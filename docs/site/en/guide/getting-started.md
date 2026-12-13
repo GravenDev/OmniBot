@@ -74,11 +74,12 @@ pnpm dev                # run the bot with tsx
 
 Copy `.env.example` to `.env` and fill in the values:
 
-| Variable        | Description                                                                                                                               |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `DISCORD_TOKEN` | Bot token from the Discord Developer Portal                                                                                               |
-| `DATABASE_URL`  | PostgreSQL connection string (default matches `compose.yaml`)                                                                             |
-| `DEV_GUILD_ID`  | **Development only** — guild ID where slash commands register instantly (global commands take ~1h to propagate). Required for `pnpm dev`. |
+| Variable        | Description                                                                                                                                     |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DISCORD_TOKEN` | Bot token from the Discord Developer Portal                                                                                                     |
+| `DATABASE_URL`  | PostgreSQL connection string (default matches `compose.yaml`)                                                                                   |
+| `POSTGRES_PORT` | Optional — host port of the development database (default `5432`): another one when a PostgreSQL already holds it, with `DATABASE_URL` to match |
+| `DEV_GUILD_ID`  | **Development only** — guild ID where slash commands register instantly (global commands take ~1h to propagate). Required for `pnpm dev`.       |
 
 ---
 
