@@ -40,7 +40,10 @@ vi.mock("#core/config/services/config.service.js", () => ({
   },
 }));
 
-import { ClashNotFoundError } from "#modules/clash-of-code/api.js";
+import {
+  ClashNotFoundError,
+  ClashRateLimitedError,
+} from "#modules/clash-of-code/api.js";
 import watcher, {
   LOBBY_INTERVAL_MS,
   MAX_FAILURES,
@@ -297,6 +300,42 @@ describe("watch", () => {
 
     await watch();
     await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS);
+
+    expect(mocks.fetchClashReport).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not count CodinGame's rate limits as failures, and waits as long as asked", async () => {
+    mocks.fetchClashReport
+      .mockResolvedValueOnce(report({ finished: false }))
+      .mockRejectedValueOnce(new ClashRateLimitedError(HANDLE, 60_000));
+    for (let i = 0; i < MAX_FAILURES; i++) {
+      mocks.fetchClashReport.mockRejectedValueOnce(
+        new ClashRateLimitedError(HANDLE, null)
+      );
+    }
+    mocks.fetchClashReport.mockResolvedValue(report());
+    await watch();
+
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS);
+    expect(mocks.fetchClashReport).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(60_000 - 1);
+    expect(mocks.fetchClashReport).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(
+      1 + POLL_INTERVAL_MS * (MAX_FAILURES + 1)
+    );
+
+    expect(mocks.store.abandon).not.toHaveBeenCalled();
+    expect(mocks.store.importReport).toHaveBeenCalledOnce();
+  });
+
+  it("waits no longer than the watch for a huge Retry-After", async () => {
+    mocks.fetchClashReport
+      .mockResolvedValueOnce(report({ finished: false }))
+      .mockRejectedValueOnce(new ClashRateLimitedError(HANDLE, 3e9))
+      .mockResolvedValue(report({ finished: false }));
+    await watch();
+
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS * 3);
 
     expect(mocks.fetchClashReport).toHaveBeenCalledTimes(2);
   });
