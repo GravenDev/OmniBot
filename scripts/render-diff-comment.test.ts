@@ -4,9 +4,14 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   commentBody,
+  IMAGES_MARKER,
   main,
   MARKER,
+  MAX_UPLOADED,
   type ReportedPair,
+  stageUploads,
+  uploadedPairs,
+  uploadName,
 } from "./render-diff-comment.ts";
 
 const RUN = "https://github.com/o/r/actions/runs/1";
@@ -103,6 +108,40 @@ describe("commentBody", () => {
   });
 });
 
+describe("images", () => {
+  it("leaves room for the images only when an image is listed", () => {
+    expect(commentBody([pair("a", 2)], { run: RUN })).toContain(
+      `\n${IMAGES_MARKER}\n`
+    );
+    expect(commentBody([pair("a", 0)], { run: RUN })).not.toContain(
+      IMAGES_MARKER
+    );
+  });
+
+  it("names a pair after its preview file and entry, apart from another file's entry of the same name", () => {
+    expect(uploadName(pair("single", 1, "birthday-card"))).toBe(
+      "modules.x.rendering.birthday-card--single"
+    );
+    expect(uploadName(pair("a|b ✨", 1))).toBe(
+      "modules.x.rendering.card--a_b__"
+    );
+  });
+
+  it("shows the changed pairs, largest first, then the new ones, at most MAX_UPLOADED", () => {
+    const shown = uploadedPairs([
+      pair("same", 0),
+      added("fresh"),
+      pair("small", 1),
+      pair("big", 9),
+    ]);
+    expect(shown.map((p) => p.name)).toEqual(["big", "small", "fresh"]);
+    const many = Array.from({ length: MAX_UPLOADED + 5 }, (_, i) =>
+      pair(`p${i}`, i + 1)
+    );
+    expect(uploadedPairs(many)).toHaveLength(MAX_UPLOADED);
+  });
+});
+
 describe("main", () => {
   const made: string[] = [];
   afterEach(() => {
@@ -128,11 +167,72 @@ describe("main", () => {
     expect(body).toContain(`du [run](${RUN})`);
   });
 
+  it("copies the images to show for Argos, with their titles", () => {
+    const dir = report([]);
+    const changed = {
+      ...pair("a", 5),
+      before: `${dir}/a-before.png`,
+      after: `${dir}/a-after.png`,
+    };
+    const fresh = { ...added("b"), after: `${dir}/b-after.png` };
+    for (const file of [changed.before, changed.after, fresh.after]) {
+      fs.writeFileSync(file, file);
+    }
+    stageUploads([pair("same", 0), changed, fresh], `${dir}/upload`);
+
+    expect(fs.readdirSync(`${dir}/upload`).sort()).toEqual([
+      "modules.x.rendering.card--a-after.png",
+      "modules.x.rendering.card--a-before.png",
+      "modules.x.rendering.card--b-after.png",
+      "names.json",
+    ]);
+    expect(
+      fs.readFileSync(
+        `${dir}/upload/modules.x.rendering.card--a-before.png`,
+        "utf8"
+      )
+    ).toBe(changed.before);
+    expect(
+      JSON.parse(fs.readFileSync(`${dir}/upload/names.json`, "utf8"))
+    ).toEqual({
+      "modules.x.rendering.card--a": "card › a",
+      "modules.x.rendering.card--b": "card › b",
+    });
+  });
+
+  it("stages the images with --upload", () => {
+    const dir = report([]);
+    const changed = {
+      ...pair("a", 5),
+      before: `${dir}/a-before.png`,
+      after: `${dir}/a-after.png`,
+    };
+    fs.writeFileSync(changed.before, "x");
+    fs.writeFileSync(changed.after, "y");
+    fs.writeFileSync(
+      `${dir}/report.json`,
+      JSON.stringify({ pairs: [changed] })
+    );
+    expect(
+      main([
+        `${dir}/report.json`,
+        `${dir}/body.md`,
+        "--upload",
+        `${dir}/up`,
+        "--run",
+        RUN,
+      ])
+    ).toBe(0);
+    expect(fs.existsSync(`${dir}/up/names.json`)).toBe(true);
+  });
+
   it.each([
     [["report.json"]],
     [["report.json", "body.md"]],
     [["report.json", "body.md", "--run"]],
     [["report.json", "body.md", "extra", "--run", RUN]],
+    [["report.json", "body.md", "--run", RUN, "--upload"]],
+    [["report.json", "body.md", "--run", "--upload", "dir"]],
   ])("shows its usage for %j", (args) => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(main(args)).toBe(2);

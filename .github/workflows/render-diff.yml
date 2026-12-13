@@ -1,8 +1,10 @@
 # The images the bot draws, before and after a pull request: every preview
 # file (*.preview.ts) is drawn on the base branch, with its own dependencies,
 # and on the pull request, then compared pixel by pixel (scripts/render-preview.ts).
-# The images that differ are listed in a comment, with a link to the run whose
-# artifact holds them, before and after.
+# The images that differ are listed in a comment, shown before | after through
+# Argos (argos-ci.com), which hosts them for 30 days: a token of GitHub Actions
+# cannot attach an image to a comment. Without Argos (down, or its monthly
+# allowance spent), the comment links to the run's artifact instead.
 #
 # Renovate merges sharp and @napi-rs/canvas updates once every check is
 # green (.renovaterc.json): this one fails when a pull request that changes
@@ -108,7 +110,7 @@ jobs:
           ALL: ${{ inputs.all && '--all' || '' }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          node scripts/render-diff-comment.ts previews/report.json previews/comment.md --run "$RUN" $ALL
+          node scripts/render-diff-comment.ts previews/report.json previews/comment.md --run "$RUN" --upload previews/upload $ALL
           if jq -e '.pairs | all(.pixels == 0)' previews/report.json > /dev/null; then
             echo "differs=false" >> "$GITHUB_OUTPUT"
           else
@@ -143,6 +145,9 @@ jobs:
     runs-on: ubuntu-26.04
     permissions:
       pull-requests: write
+      # Argos authenticates the upload with GitHub's identity token for this
+      # job (OIDC): no secret to keep.
+      id-token: write
     steps:
       # Missing when the render job stopped early: the old comment then goes,
       # as it describes an older commit.
@@ -152,6 +157,85 @@ jobs:
         with:
           name: render-diff
           path: previews
+      # Only what sets up Node and pnpm, with pnpm's release age and trust
+      # policies for the CLI below (pnpm dlx applies them inside a workspace),
+      # taken from the base branch: nothing of the pull request runs here.
+      # A failure only costs the images, never the comment.
+      - uses: actions/checkout@v7
+        id: tools
+        if: steps.download.outcome == 'success'
+        continue-on-error: true
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: |
+            .mise.toml
+            package.json
+            pnpm-workspace.yaml
+          sparse-checkout-cone-mode: false
+          path: tools
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        id: node
+        if: steps.tools.outcome == 'success'
+        continue-on-error: true
+        with:
+          install_args: node pnpm
+          working_directory: tools
+          cache: false
+      # Never fails the job: without the images, the comment keeps the link to
+      # the artifact.
+      - name: Show the images through Argos
+        id: argos
+        if: steps.node.outcome == 'success'
+        continue-on-error: true
+        working-directory: tools
+        env:
+          ARGOS_CLI: "@argos-ci/cli@7.1.0"
+        run: |
+          upload="$GITHUB_WORKSPACE/previews/upload"
+          # The artifact comes from a job that ran the pull request's code:
+          # only plain PNG files named as render-diff-comment.ts names them.
+          files=()
+          for file in "$upload"/*.png; do
+            [ -e "$file" ] || continue
+            if ! [[ "$(basename "$file")" =~ ^[A-Za-z0-9._-]+-(before|after)\.png$ ]] ||
+              [ -L "$file" ] || [ ! -f "$file" ]; then
+              echo "::error::Unexpected image: $file"
+              exit 1
+            fi
+            files+=("$file")
+          done
+          if [ "${#files[@]}" -eq 0 ]; then
+            exit 0
+          fi
+          # Unattached (no --pr): the images go into this comment, not into
+          # one of Argos's own. Uncompressed: they are judged pixel by pixel.
+          # @vercel/detect-agent, a dependency of the CLI, is published since
+          # 1.2.4 from a private repository of Vercel (its changelog: "full
+          # publish from vercel-internal"), through GitHub's trusted publisher
+          # but without the provenance npm only gives public repositories:
+          # pnpm's trust policy takes it for a takeover. Spared by name, for
+          # this command only, as every later release will be alike.
+          pnpm --silent --config.trust-policy-exclude=@vercel/detect-agent \
+            --package="$ARGOS_CLI" dlx argos media upload \
+            --no-compress --json "${files[@]}" > "$RUNNER_TEMP/argos.json"
+          # The shape the table below reads: anything else keeps the link.
+          jq -e 'type == "array" and length > 0 and all(.[];
+              (.name | type) == "string" and (.markdown | type) == "string"
+              and (.state == "before" or .state == "after"))' \
+            "$RUNNER_TEMP/argos.json" > /dev/null
+          titles="$upload/names.json"
+          # One row a pair; the name Argos keeps drops -before / -after.
+          jq -r --slurpfile titles "$titles" '
+            def cell: tostring | gsub("\\|"; "\\|");
+            def side($state): map(select(.state == $state))[0].markdown // "—";
+            group_by(.name)
+            | map((.[0].name | sub("\\.png$"; "")) as $key
+                | "| \($titles[0][$key] // $key | cell) | \(side("before")) | \(side("after")) |")
+            | ["### Images", "", "| Image | Avant | Après |", "| --- | --- | --- |"]
+              + . + ["", "Hébergées par [Argos](https://argos-ci.com) pendant 30 jours."]
+            | .[]' "$RUNNER_TEMP/argos.json" > "$RUNNER_TEMP/images.md"
+          echo "section=$RUNNER_TEMP/images.md" >> "$GITHUB_OUTPUT"
       - name: Post the comment
         env:
           GH_TOKEN: ${{ github.token }}
@@ -160,8 +244,17 @@ jobs:
           DOWNLOADED: ${{ steps.download.outcome == 'success' }}
           DIFFERS: ${{ needs.render.outputs.differs }}
           ALL: ${{ inputs.all }}
+          SECTION: ${{ steps.argos.outputs.section }}
         run: |
           marker='<!-- render-preview -->'
+          images='<!-- render-preview:images -->'
+          if [ "$DOWNLOADED" = true ]; then
+            # The images where the body leaves room for them, or nothing.
+            awk -v images="$images" -v section="$SECTION" '
+              $0 == images { if (section != "") while ((getline line < section) > 0) print line; next }
+              { print }' previews/comment.md > previews/comment.final.md
+            mv previews/comment.final.md previews/comment.md
+          fi
           # Only this workflow's own comment: the token cannot edit anyone
           # else's, and a copied marker must not break the job.
           old=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \

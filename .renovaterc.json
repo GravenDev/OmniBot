@@ -19,6 +19,17 @@
     "minimumReleaseAge": null,
     "automerge": true
   },
+  "customManagers": [
+    {
+      "description": "The Argos CLI the render-diff workflow runs with pnpm dlx, pinned in the workflow rather than in package.json: only the job that posts the comment needs it",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/render-diff\\.yml$/"],
+      "matchStrings": [
+        "ARGOS_CLI: \"(?<depName>@argos-ci/cli)@(?<currentValue>[^\"]+)\""
+      ],
+      "datasourceTemplate": "npm"
+    }
+  ],
   "packageRules": [
     {
       "description": "Pin the direct dependencies to exact versions (Renovate's advice for an application): lock file maintenance, automerged, then only moves transitive ones, and every direct bump comes as its own PR under the rules below. pnpm's minimumReleaseAge holds both back 7 days anyway",
