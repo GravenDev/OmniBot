@@ -339,11 +339,18 @@ jobs:
       # Building is not enough: a CMD pointing at a missing file builds fine and
       # only fails at start. Apply the migrations, then start the bot with a
       # dummy token — reaching Discord's token check proves the whole import
-      # graph loads from the production image.
+      # graph loads from the production image. Against the PostgreSQL image of
+      # compose.prod.yaml, digest included: a Renovate update of it runs the
+      # migrations here before it is merged on its own (.renovaterc.json).
       - name: Smoke-test the images
         run: |
+          image=$(sed -nE 's/^    image: (postgres:[^ ]+)$/\1/p' compose.prod.yaml)
+          if [ -z "$image" ]; then
+            echo "::error::No postgres image found in compose.prod.yaml"
+            exit 1
+          fi
           docker network create smoke
-          docker run -d --name pg --network smoke -e POSTGRES_PASSWORD=ci postgres:17.11-alpine
+          docker run -d --name pg --network smoke -e POSTGRES_PASSWORD=ci "$image"
           until docker exec pg pg_isready -U postgres; do sleep 1; done
           url=postgresql://postgres:ci@pg:5432/postgres
           docker run --rm --network smoke -e DATABASE_URL=$url omnibot-migrator:ci
