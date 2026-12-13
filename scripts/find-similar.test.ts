@@ -11,6 +11,7 @@ import {
   hookReason,
   nameWords,
   newFunctions,
+  shapesIn,
   similarTo,
   since,
   stateFileFor,
@@ -357,7 +358,7 @@ describe("hook", () => {
 
   it("works in another checkout than the session's project", () => {
     const content =
-      "export function addDays(d: string, n: number) {\n  return d + n;\n}\n";
+      "export function addDays(d: string, n: number) {\n  return shift(d, n);\n}\n";
     fixture(content);
     const elsewhere = fs.mkdtempSync(
       path.join(os.tmpdir(), "find-similar-project-")
@@ -382,7 +383,7 @@ describe("hook", () => {
 
   it("resolves a relative file path from the project directory", () => {
     const content =
-      "export function addDays(d: string, n: number) {\n  return d + n;\n}\n";
+      "export function addDays(d: string, n: number) {\n  return shift(d, n);\n}\n";
     fixture(content);
     const r = hook(
       {
@@ -405,7 +406,7 @@ describe("hook", () => {
       "export function addDays(day: string, n: number) {\n  return shift(day, n);\n}\n"
     );
     const content =
-      "export function addDays(d: string, n: number) {\n  return d + n;\n}\n";
+      "export function addDays(d: string, n: number) {\n  return shift(d, n);\n}\n";
     fs.writeFileSync(path.join(dir, "src/modules/a/x.ts"), content);
     const payload = {
       session_id: session(),
@@ -436,7 +437,7 @@ describe("hook", () => {
 
   it("clears the state files of sessions over a day old", () => {
     const content =
-      "export function addDays(d: string, n: number) {\n  return d + n;\n}\n";
+      "export function addDays(d: string, n: number) {\n  return shift(d, n);\n}\n";
     fixture(content);
     const root = fs.realpathSync(dir);
     const states = path.dirname(stateFileFor(root, "any"));
@@ -461,7 +462,7 @@ describe("hook", () => {
 
   it("lists the look-alikes of a file's functions as a command", () => {
     fixture(
-      "export function addDays(d: string, n: number) {\n  return d + n;\n}\n"
+      "export function addDays(d: string, n: number) {\n  return shift(d, n);\n}\n"
     );
     const r = captureOutput(() => command(["src/modules/a/x.ts"], dir));
     expect(r.status).toBe(0);
@@ -546,7 +547,7 @@ describe("since", () => {
   it("lists the functions the branch adds that look like existing ones", () => {
     branch({
       "src/modules/b/x.ts":
-        "export function addDays(d: string, n: number) {\n  return d + n;\n}\n" +
+        "export function addDays(d: string, n: number) {\n  return shift(d, n);\n}\n" +
         "\nexport function render(): string {\n  return paint();\n}\n",
     });
 
@@ -563,7 +564,7 @@ describe("since", () => {
       "src/modules/a/old.ts":
         "export function addMonths(day: string, n: number) {\n  return shift(day, n + 0);\n}\n",
       "src/modules/a/old.test.ts":
-        "export function addDays(d: string, n: number) {\n  return d + n;\n}\n",
+        "export function addDays(d: string, n: number) {\n  return shift(d, n);\n}\n",
     });
 
     expect(run().stdout).toBe("");
@@ -571,7 +572,7 @@ describe("since", () => {
 
   it("reads a moved file at its old path, so its functions are not new", () => {
     const copy =
-      "export function addDays(d: string, n: number) {\n  return d + n;\n}\n";
+      "export function addDays(d: string, n: number) {\n  return shift(d, n);\n}\n";
     branch({ "src/modules/b/rendering/x.ts": copy }, ["src/modules/b/x.ts"], {
       "src/modules/b/x.ts": copy,
     });
@@ -582,7 +583,7 @@ describe("since", () => {
   it("reads a path with accents as git writes it", () => {
     branch({
       "src/modules/défi/x.ts":
-        "export function addDays(d: string, n: number) {\n  return d + n;\n}\n",
+        "export function addDays(d: string, n: number) {\n  return shift(d, n);\n}\n",
     });
 
     expect(run().stdout).toContain("addDays  src/modules/défi/x.ts:1\n");
@@ -595,5 +596,168 @@ describe("since", () => {
 
     expect(r.status).toBe(2);
     expect(r.stderr).toContain("no-such-ref");
+  });
+});
+
+describe("shapesIn", () => {
+  it("gives a renamed copy the same shape, types and names left out", () => {
+    const shapes = shapesIn(
+      "a.ts",
+      [
+        "export function isRecord(value: unknown): value is Record<string, unknown> {",
+        '  return typeof value === "object" && value !== null;',
+        "}",
+        "const isMap = (thing: Thing) => {",
+        '  return typeof thing === "object" && thing !== null;',
+        "};",
+        "function other(x: number) {",
+        "  return x + 1;",
+        "}",
+      ].join("\n")
+    );
+    const record = shapes.get("isRecord")!;
+    const map = shapes.get("isMap")!;
+    // The declaration differs (a function, an arrow, the name an arrow has
+    // not): the rest is alike.
+    const body = (s: typeof record) =>
+      [...s.features].filter(
+        ([k]) => !/^(Function|Arrow|Identifier\(\))/.test(k)
+      );
+    expect(body(record)).toEqual(body(map));
+    expect([...shapes.get("other")!.features.keys()]).toContain(
+      "BinaryExpression+(Identifier,Literal:number)"
+    );
+  });
+
+  it("keeps the code under a non-null assertion or a cast", () => {
+    const shapes = shapesIn(
+      "a.ts",
+      [
+        "function plain(lines: string[]) {",
+        "  return lines[0].trim();",
+        "}",
+        "function asserted(lines: string[]) {",
+        "  return (lines[0] as string)!.trim();",
+        "}",
+      ].join("\n")
+    );
+    const body = (name: string) =>
+      [...shapes.get(name)!.features].filter(
+        ([k]) => !k.startsWith("FunctionDeclaration")
+      );
+    expect(body("asserted")).toEqual(body("plain"));
+  });
+
+  it("gives no shape without the parser, so the names and calls still work", () => {
+    const source = "export function f(a: number) {\n  return a + 1;\n}\n";
+    expect(shapesIn("a.ts", source, null).size).toBe(0);
+    expect(shapesIn("a.ts", source).size).toBe(1);
+  });
+
+  it("keeps an overload's implementation, and gives nothing for broken code", () => {
+    const shapes = shapesIn(
+      "a.ts",
+      [
+        "export function f(a: string): string;",
+        "export function f(a: string) {",
+        "  return a;",
+        "}",
+      ].join("\n")
+    );
+    expect(shapes.get("f")?.size).toBeGreaterThan(0);
+    expect(shapesIn("a.ts", "function (").size).toBe(0);
+  });
+});
+
+describe("similarTo with shapes", () => {
+  // A corpus of shapes, as corpusOf builds it, and the files' sources.
+  function corpusOf(files: Record<string, string>) {
+    return Object.entries(files).flatMap(([file, source]) =>
+      functionsIn(file, source)
+    );
+  }
+  const filler = Object.fromEntries(
+    Array.from({ length: 30 }, (_, i) => [
+      `src/modules/f${i}/f.ts`,
+      `export function unrelated${i}(a: number) {\n  return a * ${i};\n}\n`,
+    ])
+  );
+  const fetchLoop = (name: string, items: string, out: string) =>
+    [
+      `export async function ${name}(${items}: string[], limit: number) {`,
+      `  const ${out}: string[] = [];`,
+      `  for (const item of ${items}) {`,
+      "    if (item.length > limit) continue;",
+      `    if (${out}.includes(item)) {`,
+      "      break;",
+      "    }",
+      `    ${out}.push(item.trim());`,
+      "  }",
+      `  return ${out}.join(", ");`,
+      "}",
+      "",
+    ].join("\n");
+
+  it("finds a copy renamed throughout, by its shape alone", () => {
+    const corpus = corpusOf({
+      ...filler,
+      "src/modules/a/x.ts": fetchLoop("collectNames", "names", "kept"),
+      "src/modules/b/y.ts": fetchLoop("gatherTitles", "titles", "seen"),
+    });
+    const target = corpus.find((f) => f.name === "collectNames")!;
+    const [candidate] = similarTo(target, corpus);
+    expect(candidate?.fn.name).toBe("gatherTitles");
+    expect(candidate?.shape).toBe(1);
+  });
+
+  it("does not take a homonym doing something else for a copy", () => {
+    const corpus = corpusOf({
+      ...filler,
+      "src/modules/a/x.ts": fetchLoop("fit", "names", "kept"),
+      "src/modules/b/y.ts":
+        "export function fit(width: number, max: number) {\n  return Math.min(width, max) / 2;\n}\n",
+    });
+    const target = corpus.find((f) => f.file === "src/modules/a/x.ts")!;
+    expect(similarTo(target, corpus)).toEqual([]);
+  });
+
+  it("does not match tiny functions on their shape alone", () => {
+    const corpus = corpusOf({
+      ...filler,
+      "src/modules/a/x.ts":
+        "export function first(a: number) {\n  return a - 1;\n}\n",
+      "src/modules/b/y.ts":
+        "export function second(b: number) {\n  return b - 1;\n}\n",
+    });
+    const target = corpus.find((f) => f.name === "first")!;
+    expect(similarTo(target, corpus)).toEqual([]);
+  });
+
+  it("finds a function copied inside a bigger one", () => {
+    const inner = fetchLoop("collectNames", "names", "kept");
+    const outer = [
+      "export async function collectAndLog(names: string[], limit: number, label: string) {",
+      "  const kept: string[] = [];",
+      "  for (const item of names) {",
+      "    if (item.length > limit) continue;",
+      "    if (kept.includes(item)) {",
+      "      break;",
+      "    }",
+      "    kept.push(item.trim());",
+      "  }",
+      "  console.log(label, kept.length);",
+      '  return kept.join(", ");',
+      "}",
+      "",
+    ].join("\n");
+    const corpus = corpusOf({
+      ...filler,
+      "src/modules/a/x.ts": inner,
+      "src/modules/b/y.ts": outer,
+    });
+    const target = corpus.find((f) => f.name === "collectAndLog")!;
+    expect(similarTo(target, corpus).map((c) => c.fn.name)).toEqual([
+      "collectNames",
+    ]);
   });
 });

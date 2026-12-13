@@ -1,7 +1,9 @@
 // Finds the existing functions a new one may duplicate, so it gets reused or
 // extended rather than written a second time: the functions of src/ whose
-// name is made of the same meaningful words (addDays ↔ addDays,
-// counted ↔ isCounted), or whose body makes mostly the same calls.
+// code has the same shape, names left out (a copy renamed throughout, or one
+// grown inside a bigger function), or whose name is made of the same
+// meaningful words (addDays ↔ addDays, counted ↔ isCounted) or body makes
+// mostly the same calls, when the shapes agree too (see similarTo).
 //
 //   node scripts/find-similar.ts <file> [<function>...]   # every top-level function of <file>, or those named
 //   node scripts/find-similar.ts --since <base>           # the functions a branch adds to src/ since <base>
@@ -9,7 +11,8 @@
 //
 // Only top-level functions are looked at — `function f`, `const f = (…) =>`,
 // exported or not — as oxfmt lays them out (see functionsIn). It is a hint,
-// not a proof: names and calls only.
+// not a proof: the same job written another way goes unseen, and two functions
+// of the same shape may do different things.
 //
 // --since is for the contributors who do not run Claude Code: CI lists, in
 // the pull request's CI report comment, the functions it adds that look like
@@ -48,12 +51,23 @@ export interface FunctionInfo {
   file: string;
   line: number;
   calls: Set<string>;
+  /** The shape of its code, names left out: see shapesIn. Absent when unparsed. */
+  shape?: Shape;
+}
+
+/** How many times each node, with the kinds of its children, occurs. */
+export interface Shape {
+  features: Map<string, number>;
+  /** Nodes counted, types left out. */
+  size: number;
 }
 
 export interface Candidate {
   fn: FunctionInfo;
   sharedWords: string[];
   sharedCalls: string[];
+  /** How alike the shapes are, 0 to 1, when both parsed. */
+  shape?: number | undefined;
   score: number;
 }
 
@@ -127,7 +141,152 @@ export function functionsIn(file: string, source: string): FunctionInfo[] {
     });
     i = end;
   }
+  if (found.length > 0) {
+    const shapes = shapesIn(file, source);
+    for (const fn of found) {
+      const shape = shapes.get(fn.name);
+      if (shape) fn.shape = shape;
+    }
+  }
   return found;
+}
+
+type Node = { type: string; [key: string]: unknown };
+
+type Parse = (file: string, source: string) => { program: unknown };
+
+// oxc-parser is a dependency, unlike the rest of what this script uses: a
+// checkout that pulled it without `pnpm install` still runs the hook, on
+// names and calls only, rather than failing on the import (which the hook's
+// `|| true` would hide).
+const parser: Parse | null = await import("oxc-parser").then(
+  (oxc) => oxc.parseSync,
+  () => null
+);
+
+const isNode = (value: unknown): value is Node =>
+  typeof value === "object" &&
+  value !== null &&
+  typeof (value as { type?: unknown }).type === "string";
+
+// Nodes that only wrap an expression: a cast, a non-null assertion, brackets.
+// The expression stands in for them, so that `x!.y` and `x.y` look alike.
+const WRAPPERS = new Set([
+  "TSAsExpression",
+  "TSSatisfiesExpression",
+  "TSNonNullExpression",
+  "TSTypeAssertion",
+  "TSInstantiationExpression",
+  "ParenthesizedExpression",
+]);
+
+function unwrap(node: Node): Node {
+  let current = node;
+  while (WRAPPERS.has(current.type) && isNode(current["expression"])) {
+    current = current["expression"];
+  }
+  return current;
+}
+
+function childrenOf(node: Node): Node[] {
+  const children: Node[] = [];
+  for (const [key, value] of Object.entries(node)) {
+    if (key === "type" || key === "start" || key === "end") continue;
+    if (Array.isArray(value)) children.push(...value.filter(isNode));
+    else if (isNode(value)) children.push(value);
+  }
+  // Types say what flows through, not what is done with it: left out, so two
+  // functions doing the same with other types still match. A cast or an
+  // assertion is not a type: the expression it wraps stays.
+  return children
+    .map(unwrap)
+    .filter(
+      (child) => !child.type.startsWith("TS") && child.type !== "Decorator"
+    );
+}
+
+/** A node's kind, names left out: an operator or a literal's kind kept. */
+function kindOf(node: Node): string {
+  const operator = node["operator"];
+  if (typeof operator === "string") return `${node.type}${operator}`;
+  if (node.type === "Literal") {
+    const value = node["value"];
+    if (node["regex"]) return "Literal:regex";
+    return `Literal:${value === null ? "null" : typeof value}`;
+  }
+  return node.type;
+}
+
+/**
+ * The shape of each top-level function of a file: every node of its code,
+ * with the kinds of its children, counted, its names and types left out. Two
+ * functions written the same way with other names have the same shape. Keyed
+ * by name; a file that does not parse, or no parser, gives none.
+ */
+export function shapesIn(
+  file: string,
+  source: string,
+  parse: Parse | null = parser
+): Map<string, Shape> {
+  const shapes = new Map<string, Shape>();
+  if (!parse) return shapes;
+  let program: Node;
+  try {
+    program = parse(file, source).program as Node;
+  } catch {
+    return shapes;
+  }
+  for (const [name, fn] of topLevelFunctions(program)) {
+    shapes.set(name, shapeOf(fn));
+  }
+  return shapes;
+}
+
+/** Every node of a function, with the kinds of its children, counted. */
+function shapeOf(fn: Node): Shape {
+  const features = new Map<string, number>();
+  let size = 0;
+  const visit = (node: Node) => {
+    const children = childrenOf(node);
+    size++;
+    const feature = `${kindOf(node)}(${children.map(kindOf).join(",")})`;
+    features.set(feature, (features.get(feature) ?? 0) + 1);
+    for (const child of children) visit(child);
+  };
+  visit(fn);
+  return { features, size };
+}
+
+/**
+ * The top-level functions of a program, exported or not, by name: function
+ * declarations and constants holding a function. An overload has no body:
+ * the implementation, last, wins.
+ */
+function* topLevelFunctions(program: Node): Generator<[string, Node]> {
+  for (const statement of (program["body"] as Node[] | undefined) ?? []) {
+    const declaration =
+      statement.type === "ExportNamedDeclaration" ||
+      statement.type === "ExportDefaultDeclaration"
+        ? (statement["declaration"] as Node | null)
+        : statement;
+    if (declaration?.type === "FunctionDeclaration") {
+      const id = declaration["id"] as { name?: string } | null;
+      if (id?.name && declaration["body"]) yield [id.name, declaration];
+    } else if (declaration?.type === "VariableDeclaration") {
+      yield* functionConstants(declaration);
+    }
+  }
+}
+
+function* functionConstants(declaration: Node): Generator<[string, Node]> {
+  for (const declarator of declaration["declarations"] as Node[]) {
+    const id = declarator["id"] as { name?: string };
+    const init = declarator["init"] as Node | null;
+    const isFunction =
+      init?.type === "ArrowFunctionExpression" ||
+      init?.type === "FunctionExpression";
+    if (id.name && init && isFunction) yield [id.name, init];
+  }
 }
 
 // Calls too common to say anything about what a function does.
@@ -190,14 +349,54 @@ export function nameWords(name: string): Set<string> {
   return new Set(words);
 }
 
-export const NAME_THRESHOLD = 0.8;
-export const CALL_THRESHOLD = 0.6;
+/** When two functions count as alike; see similarTo. */
+export interface Thresholds {
+  /** Share of the heavier name's words both names hold. */
+  name: number;
+  /** Share of the lighter body's calls both bodies make. */
+  calls: number;
+  /** Shape alike enough to count on its own, names and calls aside. */
+  shape: number;
+  /** Shape a name or calls match must also reach, so as not to be a mere homonym. */
+  shapeConfirm: number;
+  /** Nodes a function needs for its shape alone to count: tiny ones all look alike. */
+  minSize: number;
+  /**
+   * Distinct features it needs for that, too: a function that only builds an
+   * object literal or chains a builder's calls repeats one pattern, and every
+   * other one doing the same looks alike.
+   */
+  minDistinct: number;
+  /** Share of the smaller shape the bigger one holds, for a copy grown inside another. */
+  contained: number;
+  /** Nodes the smaller one needs for that: a few lines are in every function. */
+  minContainedSize: number;
+  /** How many times bigger the other may be: a long function holds every short one. */
+  maxGrowth: number;
+}
 
-// How rare each word and each call is across the corpus: a word every other
-// function name holds ("member", "channel") says little about a match.
+export const THRESHOLDS: Thresholds = {
+  name: 0.8,
+  calls: 0.6,
+  shape: 0.8,
+  shapeConfirm: 0.4,
+  minSize: 15,
+  minDistinct: 10,
+  contained: 0.8,
+  minContainedSize: 25,
+  maxGrowth: 3,
+};
+
+// How rare each word, call and shape feature is across the corpus: a word
+// every other function name holds ("member", "channel") says little about a
+// match, nor does a `return x;` every function has.
 const weightsCache = new WeakMap<
   FunctionInfo[],
-  { word: Map<string, number>; call: Map<string, number> }
+  {
+    word: Map<string, number>;
+    call: Map<string, number>;
+    feature: Map<string, number>;
+  }
 >();
 
 function weightsOf(corpus: FunctionInfo[]) {
@@ -205,16 +404,23 @@ function weightsOf(corpus: FunctionInfo[]) {
   if (weights) return weights;
   const wordCount = new Map<string, number>();
   const callCount = new Map<string, number>();
+  const featureCount = new Map<string, number>();
   for (const fn of corpus) {
     for (const w of nameWords(fn.name))
       wordCount.set(w, (wordCount.get(w) ?? 0) + 1);
     for (const c of fn.calls) callCount.set(c, (callCount.get(c) ?? 0) + 1);
+    for (const f of fn.shape?.features.keys() ?? [])
+      featureCount.set(f, (featureCount.get(f) ?? 0) + 1);
   }
   const idf = (counts: Map<string, number>) =>
     new Map(
       [...counts].map(([k, n]) => [k, Math.log((corpus.length + 1) / n)])
     );
-  weights = { word: idf(wordCount), call: idf(callCount) };
+  weights = {
+    word: idf(wordCount),
+    call: idf(callCount),
+    feature: idf(featureCount),
+  };
   weightsCache.set(corpus, weights);
   return weights;
 }
@@ -230,48 +436,177 @@ function weight(
 }
 
 /**
+ * How alike two shapes are, from 0 to 1, each feature counted as often as it
+ * occurs and weighed by its rarity: `alike`, the weighted Jaccard index (what
+ * both share, against all either holds), and `contained`, what both share
+ * against the smaller one, high when one was copied inside the other.
+ */
+export function shapeScore(
+  a: Shape,
+  b: Shape,
+  idf: Map<string, number>,
+  unseen: number
+): { alike: number; contained: number } {
+  let shared = 0;
+  let total = 0;
+  let inA = 0;
+  let inB = 0;
+  for (const key of new Set([...a.features.keys(), ...b.features.keys()])) {
+    const w = idf.get(key) ?? unseen;
+    const x = a.features.get(key) ?? 0;
+    const y = b.features.get(key) ?? 0;
+    shared += Math.min(x, y) * w;
+    total += Math.max(x, y) * w;
+    inA += x * w;
+    inB += y * w;
+  }
+  const smaller = Math.min(inA, inB);
+  return {
+    alike: total > 0 ? shared / total : 0,
+    contained: smaller > 0 ? shared / smaller : 0,
+  };
+}
+
+/**
+ * Whether two functions match on their shape alone: alike, both big and
+ * varied enough for it to say something; or one contained in the other,
+ * grown at most `maxGrowth` times.
+ */
+function shapeMatch(
+  a: FunctionInfo,
+  b: FunctionInfo,
+  scores: { alike: number; contained: number } | null,
+  t: Thresholds
+): { byShape: boolean; byContainment: boolean } {
+  if (!scores || !a.shape || !b.shape) {
+    return { byShape: false, byContainment: false };
+  }
+  const [smaller, bigger] = [a.shape.size, b.shape.size].sort((x, y) => x - y);
+  const varied =
+    Math.min(a.shape.features.size, b.shape.features.size) >= t.minDistinct;
+  return {
+    byShape: varied && scores.alike >= t.shape && smaller! >= t.minSize,
+    byContainment:
+      varied &&
+      scores.contained >= t.contained &&
+      smaller! >= t.minContainedSize &&
+      bigger! <= smaller! * t.maxGrowth,
+  };
+}
+
+/** What similarTo computes once about its target, and the corpus' weights. */
+interface TargetSide {
+  target: FunctionInfo;
+  words: Set<string>;
+  wordWeight: number;
+  callWeight: number;
+  idf: {
+    word: Map<string, number>;
+    call: Map<string, number>;
+    feature: Map<string, number>;
+  };
+  unseen: number;
+}
+
+/** `fn` as a candidate for the target, or null when nothing matches. */
+function candidateFor(
+  side: TargetSide,
+  fn: FunctionInfo,
+  t: Thresholds
+): Candidate | null {
+  const { target, idf, unseen } = side;
+  const name = nameOverlap(side, fn);
+  const calls = callOverlap(side, fn);
+  const scores =
+    target.shape && fn.shape
+      ? shapeScore(target.shape, fn.shape, idf.feature, unseen)
+      : null;
+  const shape = scores?.alike ?? null;
+  const confirmed = shape === null || shape >= t.shapeConfirm;
+  const byName = name.score >= t.name && confirmed;
+  const byCalls = calls.score >= t.calls && confirmed;
+  const { byShape, byContainment } = shapeMatch(target, fn, scores, t);
+  if (!byName && !byCalls && !byShape && !byContainment) return null;
+  const contained = byContainment && scores ? scores.contained : 0;
+  return {
+    fn,
+    sharedWords: byName ? name.shared : [],
+    sharedCalls: byCalls ? calls.shared : [],
+    shape: byContainment && !byShape ? contained : (shape ?? undefined),
+    score: Math.max(name.score, calls.score, shape ?? 0, contained),
+  };
+}
+
+/** The words two names share, weighed against the heavier name. */
+function nameOverlap(
+  side: TargetSide,
+  fn: FunctionInfo
+): { shared: string[]; score: number } {
+  const theirs = nameWords(fn.name);
+  const shared = [...side.words].filter((w) => theirs.has(w));
+  const heavier = Math.max(
+    side.wordWeight,
+    weight(theirs, side.idf.word, side.unseen)
+  );
+  const score =
+    heavier > 0 ? weight(shared, side.idf.word, side.unseen) / heavier : 0;
+  return { shared, score };
+}
+
+/** The calls two bodies share, at least three, weighed against the lighter. */
+function callOverlap(
+  side: TargetSide,
+  fn: FunctionInfo
+): { shared: string[]; score: number } {
+  const shared = [...side.target.calls].filter((c) => fn.calls.has(c));
+  const lighter = Math.min(
+    side.callWeight,
+    weight(fn.calls, side.idf.call, side.unseen)
+  );
+  const score =
+    shared.length >= 3 && lighter > 0
+      ? weight(shared, side.idf.call, side.unseen) / lighter
+      : 0;
+  return { shared, score };
+}
+
+/**
  * The functions of `corpus` most like `target`, best first, at most `limit`.
- * Words and calls count by their rarity in the corpus. A name matches when
- * the words both names share weigh `nameThreshold` of the heavier name; a
- * body when at least three calls are shared and they weigh `callThreshold`
- * of the lighter body's calls. The defaults were set on the bot's ~940
- * functions: lower, half of them got a hint, mostly from one common word.
+ * Three signals, each weighed by rarity in the corpus: the words of the names,
+ * the calls of the bodies, and the shape of the code, names left out (see
+ * shapesIn). A function matches on its shape alone, when both are big enough
+ * for it to say something, or on its name or its calls when the shapes agree
+ * too, so that a homonym doing something else (`fit` and `fit`) does not
+ * match. A function without a shape (its file did not parse) matches on name
+ * or calls alone, as before shapes. What it misses: the same job written
+ * another way, and a homonym grown far beyond a tiny original (its header
+ * weighs most of the original's shape); letting containment confirm a name
+ * found the latter only at the cost of more homonyms (measured 2026-12-13).
+ * The thresholds were set on the bot's functions against known copies: see
+ * THRESHOLDS.
  */
 export function similarTo(
   target: FunctionInfo,
   corpus: FunctionInfo[],
   limit = 3,
-  nameThreshold = NAME_THRESHOLD,
-  callThreshold = CALL_THRESHOLD
+  overrides: Partial<Thresholds> = {}
 ): Candidate[] {
-  const { word: wordIdf, call: callIdf } = weightsOf(corpus);
+  const t = { ...THRESHOLDS, ...overrides };
+  const { word, call, feature } = weightsOf(corpus);
   const unseen = Math.log(corpus.length + 1);
   const words = nameWords(target.name);
-  const targetWords = weight(words, wordIdf, unseen);
-  const targetCalls = weight(target.calls, callIdf, unseen);
-  const candidates: Candidate[] = [];
-  for (const fn of corpus) {
-    if (fn.file === target.file) continue;
-    const theirs = nameWords(fn.name);
-    const sharedWords = [...words].filter((w) => theirs.has(w));
-    const heavier = Math.max(targetWords, weight(theirs, wordIdf, unseen));
-    const nameScore =
-      heavier > 0 ? weight(sharedWords, wordIdf, unseen) / heavier : 0;
-    const sharedCalls = [...target.calls].filter((c) => fn.calls.has(c));
-    const lighter = Math.min(targetCalls, weight(fn.calls, callIdf, unseen));
-    const callScore =
-      sharedCalls.length >= 3 && lighter > 0
-        ? weight(sharedCalls, callIdf, unseen) / lighter
-        : 0;
-    if (nameScore < nameThreshold && callScore < callThreshold) continue;
-    candidates.push({
-      fn,
-      sharedWords,
-      sharedCalls: callScore >= callThreshold ? sharedCalls : [],
-      score:
-        Math.max(nameScore, callScore) + Math.min(nameScore, callScore) / 2,
-    });
-  }
+  const side: TargetSide = {
+    target,
+    words,
+    wordWeight: weight(words, word, unseen),
+    callWeight: weight(target.calls, call, unseen),
+    idf: { word, call, feature },
+    unseen,
+  };
+  const candidates = corpus
+    .filter((fn) => fn.file !== target.file)
+    .map((fn) => candidateFor(side, fn, t))
+    .filter((c): c is Candidate => c !== null);
   return candidates
     .sort(
       (a, b) =>
@@ -286,6 +621,9 @@ export function describeCandidate(c: Candidate): string {
   const why: string[] = [];
   if (c.sharedWords.length > 0) why.push(`name: ${c.sharedWords.join(", ")}`);
   if (c.sharedCalls.length > 0) why.push(`calls: ${c.sharedCalls.join(", ")}`);
+  if (c.shape !== undefined && c.shape >= THRESHOLDS.shapeConfirm) {
+    why.push(`shape: ${Math.round(c.shape * 100)} %`);
+  }
   return `${c.fn.name}  ${c.fn.file}:${c.fn.line}  ${why.join("; ")}`;
 }
 

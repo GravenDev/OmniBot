@@ -121,9 +121,9 @@ jobs:
 
   # A hint for the contributors without Claude Code, whose sessions run it
   # after every edit: the functions a pull request adds that look like
-  # existing ones, for the CI report below. Never fails, since names and calls
-  # alike prove nothing. No dependency is installed: only Node runs the pull
-  # request's own script, with a read-only token.
+  # existing ones, for the CI report below. Never fails, since a likeness
+  # proves nothing. The pull request's own script and dependencies run, with a
+  # read-only token, as in the lint job.
   similar-functions:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-26.04
@@ -137,11 +137,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
-      - name: Set up Node
-        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
-        with:
-          install_args: node
-          cache: false
+      # The script parses the code with oxc-parser, a dependency.
+      - uses: $/.github/actions/setup
       - name: List added functions that look like existing ones
         id: similar
         run: |
@@ -149,7 +146,7 @@ jobs:
           found=$(node scripts/find-similar.ts --since HEAD^1) || found=''
           [ -n "$found" ] || exit 0
           # Backticks in a path would close the fence: they are dropped.
-          section=$(printf '### Fonctions qui ressemblent à du code existant\n\nCette pull request ajoute des fonctions dont le nom ou les appels ressemblent à des fonctions existantes. Pour chacune : réutiliser ou étendre l’existante, ou dire en réponse pourquoi aucune ne convient. Ce n’est qu’un indice, il ne bloque rien.\n\n```text\n%s\n```\n' "$(printf '%s' "$found" | tr -d '`')")
+          section=$(printf '### Fonctions qui ressemblent à du code existant\n\nCette pull request ajoute des fonctions qui ressemblent à d’autres, par la forme de leur code, leur nom ou leurs appels : des fonctions du dépôt, ou d’autres qu’elle ajoute aussi. Pour chacune : réutiliser ou étendre l’autre, mettre les deux en commun, ou dire en réponse pourquoi aucune ne convient. Ce n’est qu’un indice, il ne bloque rien.\n\n```text\n%s\n```\n' "$(printf '%s' "$found" | tr -d '`')")
           printf '%s\n' "$section" >> "$GITHUB_STEP_SUMMARY"
           delimiter="EOF_$(openssl rand -hex 16)"
           printf 'section<<%s\n%s\n%s\n' "$delimiter" "$section" "$delimiter" >> "$GITHUB_OUTPUT"
