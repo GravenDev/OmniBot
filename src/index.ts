@@ -32,10 +32,19 @@ import { startHeartbeat } from "#core/monitoring/heartbeat.js";
 import { uptimeKumaReporter } from "#core/monitoring/uptime-kuma.js";
 import { dropFailedModules, setRuntime } from "#core/runtime.js";
 import prisma, { Prisma } from "#lib/runtime/database.js";
-import { isDevMode, uptimeKumaPushUrl } from "#lib/runtime/env.js";
+import {
+  checkEnvironment,
+  discordToken,
+  isDevMode,
+  uptimeKumaPushUrl,
+} from "#lib/runtime/env.js";
 import logger from "#lib/runtime/logger.js";
 import { initI18n } from "#lib/text/i18n.js";
 import sql = Prisma.sql;
+
+// Before the database and Discord: a missing variable stops the bot here,
+// named, rather than as a connection error further on.
+if (!checkEnvironment(logger)) process.exit(1);
 
 try {
   await prisma.$queryRaw<number>(sql`SELECT 1`);
@@ -46,7 +55,7 @@ try {
   process.exit(1);
 }
 
-const token = process.env["DISCORD_TOKEN"];
+const token = discordToken();
 
 await initI18n();
 

@@ -35,12 +35,7 @@ export default defineConfig({
       reporter: ["text-summary", "lcovonly"],
       // Not lint/omnibot.js: its rules run inside oxlint, which Node's
       // coverage cannot follow. The commitlint rule is a plain module.
-      include: [
-        "src/**/*.ts",
-        "scripts/**/*.ts",
-        "bootstrap/**/*.ts",
-        "lint/commit-subject.js",
-      ],
+      include: ["src/**/*.ts", "scripts/**/*.ts", "lint/commit-subject.js"],
       exclude: [
         "**/*.test.ts",
         "**/*.preview.ts",

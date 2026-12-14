@@ -1,8 +1,9 @@
 import pino from "pino";
-import { isDevMode } from "./env.js";
+import { isDevMode, logLevelSetting } from "./env.js";
 
 function resolveLevel(): pino.LevelWithSilent {
-  switch (process.env["LOG_LEVEL"]) {
+  const level = logLevelSetting();
+  switch (level) {
     case "fatal":
     case "error":
     case "warn":
@@ -10,7 +11,7 @@ function resolveLevel(): pino.LevelWithSilent {
     case "debug":
     case "trace":
     case "silent":
-      return process.env["LOG_LEVEL"];
+      return level;
     default:
       return isDevMode() ? "debug" : "info";
   }

@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["unicorn", "typescript", "oxc"],
+  "plugins": ["unicorn", "typescript", "oxc", "node"],
   "jsPlugins": ["./lint/omnibot.js"],
   "categories": {},
   "rules": {
@@ -147,7 +147,14 @@
         "omnibot/shared-no-mentions": "error",
         "omnibot/no-cross-module-import": "error",
         "omnibot/no-parent-mock-path": "error",
-        "omnibot/english-command-names": "error"
+        "omnibot/english-command-names": "error",
+        "node/no-process-env": "error"
+      }
+    },
+    {
+      "files": ["src/lib/runtime/env.ts", "src/**/*.test.ts"],
+      "rules": {
+        "node/no-process-env": "off"
       }
     },
     {
