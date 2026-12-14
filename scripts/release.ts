@@ -13,11 +13,19 @@
 //   - else: patch.
 // --as tags another version instead, a prerelease for one.
 //
+// Each release gets a code name, a noun and an adjective agreeing with it, from
+// release-names/*.tsv (release-words.ts writes them from Lexique 3), drawn from
+// the version and never one a tag already holds:
+// the tag's message is `<version> — <code name>`, so `git tag -n1` lists them.
+// Asked to confirm, `r` draws another and `e` takes one typed in.
+//
 // The last release is the remote's: a tag left unpushed here does not count.
 // Fetches origin first, for --ref and the commits since that release. The tag is
 // annotated and signed by `git tag -s`, with git's own signing settings. Needs
 // git and git-cliff (pinned in .mise.toml) and a terminal to answer in.
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import fs from "node:fs";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 import {
@@ -105,6 +113,76 @@ export function lastRelease(tags: string[]): string | null {
   );
 }
 
+/** Between the version and the code name in a tag's message. */
+export const NAME_SEPARATOR = " — ";
+
+export interface Noun {
+  word: string;
+  feminine: boolean;
+}
+
+export interface Adjective {
+  masculine: string;
+  feminine: string;
+}
+
+/** The rows of a tab-separated file, blank and `#` lines left out. */
+function readTable(file: URL): string[][] {
+  return fs
+    .readFileSync(file, "utf8")
+    .split("\n")
+    .filter((line) => line.trim() && !line.startsWith("#"))
+    .map((line) => line.split("\t"));
+}
+
+export function readNouns(file: URL): Noun[] {
+  return readTable(file).map(([word = "", gender]) => ({
+    word,
+    feminine: gender === "f",
+  }));
+}
+
+export function readAdjectives(file: URL): Adjective[] {
+  return readTable(file).map(([masculine = "", feminine = masculine]) => ({
+    masculine,
+    feminine,
+  }));
+}
+
+/** The code names tags hold already, lower-cased, from their subjects. */
+export function usedNames(subjects: string[]): Set<string> {
+  return new Set(
+    subjects
+      .map((subject) => subject.split(NAME_SEPARATOR)[1]?.trim().toLowerCase())
+      .filter((name): name is string => Boolean(name))
+  );
+}
+
+/**
+ * Code names for a tag, the same ones in the same order on every run, none
+ * already used nor given twice.
+ */
+export function* codenames(
+  tag: string,
+  adjectives: Adjective[],
+  nouns: Noun[],
+  used: Set<string>
+): Generator<string> {
+  const given = new Set(used);
+  // Draws repeat: four times the combinations finds nearly every one left.
+  for (let draw = 0; draw < 4 * adjectives.length * nouns.length; draw++) {
+    const hash = createHash("sha256").update(`${tag}#${draw}`).digest();
+    const noun = nouns[hash.readUInt32BE(0) % nouns.length];
+    const adjective = adjectives[hash.readUInt32BE(4) % adjectives.length];
+    if (!noun || !adjective) return;
+    const agreeing = noun.feminine ? adjective.feminine : adjective.masculine;
+    const name = `${noun.word.charAt(0).toUpperCase()}${noun.word.slice(1)} ${agreeing}`;
+    if (given.has(name.toLowerCase())) continue;
+    given.add(name.toLowerCase());
+    yield name;
+  }
+}
+
 export function parseArgs(args: string[]): { ref: string; as: string | null } {
   const options = { ref: "origin/master", as: null as string | null };
   for (let index = 0; index < args.length; index++) {
@@ -155,13 +233,37 @@ function messagesOf(range: string): string[] {
     .filter(Boolean);
 }
 
-async function confirm(question: string): Promise<boolean> {
+/** The code name the user settles on, or null to tag nothing. */
+async function chooseName(
+  tag: string,
+  names: Iterator<string>
+): Promise<string | null> {
   const prompt = createInterface({
     input: process.stdin,
     output: process.stderr,
   });
   try {
-    return /^(y|yes|o|oui)$/i.test((await prompt.question(question)).trim());
+    let name = names.next().value as string | undefined;
+    for (;;) {
+      const shown = name ? `${tag}${NAME_SEPARATOR}${name}` : tag;
+      const answer = (
+        await prompt.question(
+          `Create the signed tag ${shown}? [y]es, [r]edraw, [e]dit the name, [N]o `
+        )
+      )
+        .trim()
+        .toLowerCase();
+      if (/^(y|yes|o|oui)$/.test(answer)) return name ?? "";
+      if (answer === "r") {
+        const next = names.next();
+        if (next.done) console.error("no code name left to draw");
+        else name = next.value;
+      } else if (answer === "e") {
+        name = (await prompt.question("Code name: ")).trim() || name;
+      } else {
+        return null;
+      }
+    }
   } finally {
     prompt.close();
   }
@@ -219,11 +321,26 @@ export async function main(args: string[]): Promise<number> {
     console.error("no terminal to confirm in: nothing tagged");
     return 1;
   }
-  if (!(await confirm(`Create the signed tag ${tag}? [y/N] `))) {
+  const used = usedNames(
+    git([
+      "for-each-ref",
+      "--format=%(contents:subject)",
+      ...tags.map((name) => `refs/tags/${name}`),
+    ]).split("\n")
+  );
+  const names = codenames(
+    tag,
+    readAdjectives(new URL("release-names/adjectives.tsv", import.meta.url)),
+    readNouns(new URL("release-names/nouns.tsv", import.meta.url)),
+    used
+  );
+  const name = await chooseName(tag, names);
+  if (name === null) {
     console.error("nothing tagged");
     return 1;
   }
-  execFileSync("git", ["tag", "--sign", "--message", tag, tag, commit], {
+  const message = name ? `${tag}${NAME_SEPARATOR}${name}` : tag;
+  execFileSync("git", ["tag", "--sign", "--message", message, tag, commit], {
     stdio: "inherit",
   });
   console.log(`Tagged. To publish and deploy it: git push origin ${tag}`);

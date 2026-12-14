@@ -1,6 +1,14 @@
+import fs from "node:fs";
+import os from "node:os";
 import { describe, expect, it } from "vitest";
 import {
+  type Adjective,
   bumpOf,
+  codenames,
+  type Noun,
+  readAdjectives,
+  readNouns,
+  usedNames,
   remoteTags,
   lastRelease,
   nextTag,
@@ -110,5 +118,100 @@ describe("remoteTags", () => {
         "a1\trefs/tags/v0.33.0\nb2\trefs/tags/v0.33.0^{}\nc3\trefs/tags/v0.6.1-rc.1\n"
       )
     ).toEqual(["v0.33.0", "v0.6.1-rc.1"]);
+  });
+});
+
+const ADJECTIVES = readAdjectives(
+  new URL("release-names/adjectives.tsv", import.meta.url)
+);
+const NOUNS = readNouns(new URL("release-names/nouns.tsv", import.meta.url));
+const EXCLUDED = new Set(
+  fs
+    .readFileSync(
+      new URL("release-names/excluded.txt", import.meta.url),
+      "utf8"
+    )
+    .split("\n")
+    .filter((line) => line && !line.startsWith("#"))
+);
+
+describe("release-names", () => {
+  it("holds thousands of single words, each once, none excluded", () => {
+    const nouns = NOUNS.map((noun) => noun.word);
+    const adjectives = ADJECTIVES.flatMap((a) => [a.masculine, a.feminine]);
+    expect(nouns.length).toBeGreaterThan(1000);
+    expect(ADJECTIVES.length).toBeGreaterThan(1000);
+    expect(new Set(nouns).size).toBe(nouns.length);
+    for (const word of [...nouns, ...adjectives]) {
+      expect(word).toMatch(/^\p{Ll}+$/u);
+      expect(EXCLUDED.has(word)).toBe(false);
+    }
+  });
+});
+
+const lynx: Noun = { word: "lynx", feminine: false };
+const vif: Adjective = { masculine: "vif", feminine: "vive" };
+const sage: Adjective = { masculine: "sage", feminine: "sage" };
+
+describe("codenames", () => {
+  const first = (tag: string, used = new Set<string>()) =>
+    codenames(tag, ADJECTIVES, NOUNS, used).next().value;
+
+  it("draws the same names for the same version", () => {
+    expect(first("v0.33.1")).toBe(first("v0.33.1"));
+    expect(first("v0.33.1")).toMatch(/^\p{Lu}\p{Ll}* \p{Ll}+$/u);
+  });
+
+  it("agrees the adjective with the noun's gender", () => {
+    const vodka: Noun = { word: "vodka", feminine: true };
+    expect(codenames("v1.0.0", [vif], [vodka], new Set()).next().value).toBe(
+      "Vodka vive"
+    );
+    expect(codenames("v1.0.0", [vif], [lynx], new Set()).next().value).toBe(
+      "Lynx vif"
+    );
+  });
+
+  it("never gives a used name, nor one twice", () => {
+    const taken = first("v0.33.1") as string;
+    expect(first("v0.33.1", new Set([taken.toLowerCase()]))).not.toBe(taken);
+    const names = [...codenames("v1.0.0", [vif, sage], [lynx], new Set())];
+    expect(names.sort()).toEqual(["Lynx sage", "Lynx vif"]);
+  });
+
+  it("ends when every combination is used", () => {
+    const names = codenames("v1.0.0", [vif], [lynx], new Set(["lynx vif"]));
+    expect(names.next().done).toBe(true);
+  });
+
+  it("ends on empty lists", () => {
+    expect(codenames("v1.0.0", [], [lynx], new Set()).next().done).toBe(true);
+  });
+});
+
+describe("readAdjectives", () => {
+  it("reads the feminine, the masculine standing in when missing", () => {
+    const file = new URL(
+      `file://${os.tmpdir()}/release-adjectives-${process.pid}.tsv`
+    );
+    fs.writeFileSync(file, "# licence\nvif\tvive\n\nsage\n");
+    try {
+      expect(readAdjectives(file)).toEqual([vif, sage]);
+    } finally {
+      fs.rmSync(file);
+    }
+  });
+});
+
+describe("usedNames", () => {
+  it("reads the code names of tag subjects, those without one left out", () => {
+    expect(
+      usedNames([
+        "v0.33.1 — Héron perplexe",
+        "v0.33.0",
+        "",
+        "v0.34.0 — Lynx vif",
+      ])
+    ).toEqual(new Set(["héron perplexe", "lynx vif"]));
   });
 });
