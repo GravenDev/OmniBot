@@ -1126,8 +1126,9 @@ const TOOLING_GROUPS = [
   "Dépendances",
 ];
 // Commit scopes that are the repository's tooling, whatever their type: a
-// `feat(scripts)` is a feature for developers only.
-const TOOLING_SCOPES = new Set([
+// `feat(scripts)` is a feature for developers only. release.ts numbers a
+// release with them too.
+export const TOOLING_SCOPES = new Set([
   "audit",
   "ci",
   "deploy",

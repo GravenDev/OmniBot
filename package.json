@@ -29,6 +29,7 @@
     "copy-check": "node scripts/duplicates/copy-check.ts",
     "knip": "knip",
     "find-similar": "node scripts/duplicates/find-similar.ts",
+    "release": "node scripts/release.ts",
     "renamed-copies": "node scripts/duplicates/renamed-copies.ts",
     "prisma:generate": "prisma generate --no-hints",
     "prisma:migrate": "prisma migrate dev && prisma generate --no-hints",

@@ -215,6 +215,15 @@ docker build -t omnibot .
 
 ### Releases
 
+`pnpm release` numbers the next release from the commits on `origin/master`
+since the last one: minor when a `feat` touches more than the tooling (the
+scopes of `TOOLING_SCOPES` in `scripts/release-notes.ts`: `scripts`, `ci`,
+`release`…), patch otherwise, and minor again for a breaking change while the
+version is 0.x. It prints the changelog and why, then on a yes creates the
+annotated tag signed with your git signing key. Pushing it
+(`git push origin <tag>`) publishes and deploys it, so the script leaves that
+to you. `--as v1.2.3-rc.1` tags another version, `--ref` another commit.
+
 Once the images of a tag are published, CI creates its GitHub Release
 (`release-notes` and `release` jobs of `ci.yml`). The notes hold, in order:
 
