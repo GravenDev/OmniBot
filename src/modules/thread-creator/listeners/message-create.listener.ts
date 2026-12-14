@@ -15,6 +15,10 @@ export default declareEventListener<"messageCreate", ThreadCreatorConfigSchema>(
       if (message.author.bot) {
         return;
       }
+      // A pin, a boost or a member joining is no question to thread.
+      if (message.system) {
+        return;
+      }
 
       // Ne traiter que les messages dans les serveurs
       if (!message.guild) {
