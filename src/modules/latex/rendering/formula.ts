@@ -58,6 +58,39 @@ const LIST_TOKEN =
   /(\\begin\{(?:itemize|enumerate)\}|\\end\{(?:itemize|enumerate)\}|\\item(?![a-zA-Z])(?:\s*\[[^\]]*\])?)/;
 const BULLETS = ["$\\bullet$", "–", "$\\ast$", "$\\cdot$"];
 
+/**
+ * The layout commands of LaTeX prose, as the lines they make: a paragraph
+ * break, a new line, or nothing (paragraphs are not indented). Each takes its
+ * argument and the spaces after it, and at most the line break that ends its
+ * line, so that a blank line after it still separates two paragraphs. Read
+ * after `\\`, so that `\\par` stays a line break followed by "par".
+ */
+const AFTER = String.raw`[^\S\n]*\n?`;
+const LAYOUT: [RegExp, string][] = [
+  [
+    new RegExp(
+      String.raw`\\(?:par|smallskip|medskip|bigskip|newpage|clearpage)(?![a-zA-Z])${AFTER}|\\vspace\*?\s*\{(?:[^{}]|\{[^{}]*\})*\}${AFTER}`,
+      "g"
+    ),
+    "\n\n",
+  ],
+  [
+    new RegExp(
+      String.raw`\\(?:newline|linebreak(?:\[\d\])?)(?![a-zA-Z])${AFTER}`,
+      "g"
+    ),
+    "\n",
+  ],
+  [/\\noindent(?![a-zA-Z])[^\S\n]*/g, ""],
+];
+
+function layoutLines(prose: string): string {
+  return LAYOUT.reduce(
+    (text, [command, lines]) => text.replace(command, lines),
+    prose.replace(/\\\\/g, "\n")
+  );
+}
+
 export class FormulaError extends Error {}
 
 const adaptor = liteAdaptor();
@@ -288,9 +321,7 @@ export function parseText(source: string): Block[] {
   };
 
   const pushText = (text: string) => {
-    const parts = mapProse(text, (prose) => prose.replace(/\\\\/g, "\n")).split(
-      LIST_TOKEN
-    );
+    const parts = mapProse(text, layoutLines).split(LIST_TOKEN);
     for (const [index, part] of parts.entries()) {
       if (index % 2 === 0) {
         pushLines(part);
