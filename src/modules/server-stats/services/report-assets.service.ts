@@ -1,4 +1,5 @@
 import type { Guild } from "discord.js";
+import { guildIcon } from "#lib/discord/guilds.js";
 import { resolvePlayers } from "#lib/discord/players.js";
 import { fetchImage } from "#lib/images/imaging.js";
 import { declareService, type Service } from "#lib/module/service.js";
@@ -29,7 +30,7 @@ class ReportAssetsService implements Service {
     showTopMembers: boolean
   ): Promise<ReportAssets> {
     const [icon, emojis, players] = await Promise.all([
-      fetchImage(guild.iconURL({ extension: "png", size: 256 })),
+      guildIcon(guild, 256),
       emojiImages(stats.topReactions),
       showTopMembers
         ? resolvePlayers(

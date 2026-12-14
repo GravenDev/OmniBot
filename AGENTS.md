@@ -102,6 +102,7 @@ Shared code lives in `src/lib/` (imported as `#lib/…`), plus the root of `src/
 | `#lib/discord/colors.js`           | `Colors`: the embed colours shared by the core and the modules                                                 |
 | `#lib/discord/errors.js`           | `isDiscordApiError`, `isApiError`, `apiErrorCode`, `isGuildSetupError`                                         |
 | `#lib/discord/guild-members.js`    | `allMembers`, `loadAllMembers`: a whole guild's members, shared between modules                                |
+| `#lib/discord/guilds.js`           | `fetchGuild` (cache, else Discord, null when gone), `guildIcon`: the server's icon for a picture               |
 | `#lib/discord/member-presence.js`  | `sweepStoredMembers`, `memberPresence`: stored members checked against who is still on a guild                 |
 | `#lib/discord/mentions.js`         | `NO_MENTIONS`, `NO_MENTIONS_REPLY`                                                                             |
 | `#lib/discord/message-content.js`  | what a Components V2 message reads and shows: `componentsText`, `componentsMedia`                              |

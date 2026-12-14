@@ -2,22 +2,13 @@ import type { Image } from "@napi-rs/canvas";
 import type { Client, Guild } from "discord.js";
 import { fetchAvatar } from "#lib/images/imaging.js";
 import { loggerMaker } from "#lib/runtime/logger.js";
+import { fetchGuild } from "./guilds.js";
 
 const logger = loggerMaker("players");
 
 export interface Player {
   name: string;
   avatar: Image | null;
-}
-
-async function fetchGuild(
-  client: Client,
-  guildId: string
-): Promise<Guild | null> {
-  return (
-    client.guilds.cache.get(guildId) ??
-    (await client.guilds.fetch(guildId).catch(() => null))
-  );
 }
 
 async function resolvePlayer(
