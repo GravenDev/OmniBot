@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   checkEnvironment,
+  databaseUrl,
   devGuildId,
+  discordToken,
   isDevMode,
+  logLevelSetting,
   uptimeKumaPushUrl,
 } from "./env.js";
 
@@ -156,5 +159,22 @@ describe("checkEnvironment", () => {
     const logged = [...l.fatal.mock.calls, ...l.warn.mock.calls].flat().join();
     expect(logged).not.toContain("token");
     expect(logged).not.toContain("secret");
+  });
+});
+
+describe("variables read as set", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    ["DISCORD_TOKEN", discordToken],
+    ["DATABASE_URL", databaseUrl],
+    ["LOG_LEVEL", logLevelSetting],
+  ] as const)("%s", (name, read) => {
+    vi.stubEnv(name, "value");
+    expect(read()).toBe("value");
+    vi.stubEnv(name, undefined);
+    expect(read()).toBeUndefined();
   });
 });
