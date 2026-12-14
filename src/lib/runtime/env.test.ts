@@ -1,5 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { devGuildId, isDevMode, uptimeKumaPushUrl } from "./env.js";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  checkEnvironment,
+  devGuildId,
+  isDevMode,
+  uptimeKumaPushUrl,
+} from "./env.js";
 
 describe("isDevMode", () => {
   const original = process.env["NODE_ENV"];
@@ -84,5 +89,72 @@ describe("uptimeKumaPushUrl", () => {
   it("is undefined when unset", () => {
     delete process.env["UPTIME_KUMA_PUSH_URL"];
     expect(uptimeKumaPushUrl()).toBeUndefined();
+  });
+});
+
+describe("checkEnvironment", () => {
+  const log = () => ({ fatal: vi.fn(), warn: vi.fn() });
+
+  beforeEach(() => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("DISCORD_TOKEN", "token");
+    vi.stubEnv("DATABASE_URL", "postgresql://db");
+    vi.stubEnv("DEV_GUILD_ID", undefined);
+    vi.stubEnv("UPTIME_KUMA_PUSH_URL", undefined);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("passes when every required variable is set, without the probe", () => {
+    const l = log();
+    expect(checkEnvironment(l)).toBe(true);
+    expect(l.fatal).not.toHaveBeenCalled();
+    expect(l.warn).not.toHaveBeenCalled();
+  });
+
+  it("names every missing or empty variable in one message", () => {
+    vi.stubEnv("DISCORD_TOKEN", undefined);
+    vi.stubEnv("DATABASE_URL", "");
+    const l = log();
+    expect(checkEnvironment(l)).toBe(false);
+    expect(l.fatal).toHaveBeenCalledTimes(1);
+    expect(l.fatal.mock.calls[0]![0]).toContain(
+      "variables = DISCORD_TOKEN, DATABASE_URL"
+    );
+  });
+
+  it("requires DEV_GUILD_ID in development only", () => {
+    expect(checkEnvironment(log())).toBe(true);
+    vi.stubEnv("NODE_ENV", "development");
+    const l = log();
+    expect(checkEnvironment(l)).toBe(false);
+    expect(l.fatal.mock.calls[0]![0]).toContain("DEV_GUILD_ID");
+    vi.stubEnv("DEV_GUILD_ID", "123");
+    expect(checkEnvironment(log())).toBe(true);
+  });
+
+  it("reports an invalid probe URL without stopping the bot", () => {
+    vi.stubEnv("UPTIME_KUMA_PUSH_URL", "not a url");
+    const l = log();
+    expect(checkEnvironment(l)).toBe(true);
+    expect(l.warn).toHaveBeenCalledTimes(1);
+    vi.stubEnv("UPTIME_KUMA_PUSH_URL", "https://kuma.example/api/push/t");
+    const ok = log();
+    expect(checkEnvironment(ok)).toBe(true);
+    expect(ok.warn).not.toHaveBeenCalled();
+  });
+
+  it("never logs a value", () => {
+    vi.stubEnv("DATABASE_URL", undefined);
+    vi.stubEnv("UPTIME_KUMA_PUSH_URL", "ftp://secret-token@kuma.example");
+    const l = log();
+    checkEnvironment(l);
+    vi.stubEnv("DATABASE_URL", "postgresql://db");
+    checkEnvironment(l);
+    const logged = [...l.fatal.mock.calls, ...l.warn.mock.calls].flat().join();
+    expect(logged).not.toContain("token");
+    expect(logged).not.toContain("secret");
   });
 });

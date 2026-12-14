@@ -136,7 +136,6 @@ WORKDIR /app
 # --link, here and in the migrator: these layers do not sit on the base
 # image's, so a new Node image rebuilds and pushes the base layers alone.
 COPY --link --chown=root:root package.json ./
-COPY --link --chown=root:root bootstrap ./bootstrap
 COPY --link --from=prod-deps --chown=root:root /app/node_modules ./node_modules
 COPY --link --from=build --chown=root:root /app/dist ./dist
 
@@ -154,4 +153,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=2m --start-interval=2s --
   CMD test -n "$(find /tmp/omnibot-health -mmin -2 2>/dev/null)"
 
 ENTRYPOINT ["/sbin/tini", "--"]
-CMD ["sh", "-c", "node ./bootstrap/validate-env-vars.ts && exec node ./dist/index.js"]
+CMD ["node", "./dist/index.js"]

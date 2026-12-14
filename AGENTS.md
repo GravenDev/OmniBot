@@ -158,7 +158,7 @@ Shared code lives in `src/lib/` (imported as `#lib/…`), plus the root of `src/
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `#lib/runtime/concurrency.js`    | `eachLimited`: run a task on each item, a few at once                                                                  |
 | `#lib/runtime/database.js`       | the Prisma client (default export `prisma`) and the `Prisma` namespace                                                 |
-| `#lib/runtime/env.js`            | `isDevMode`, `devGuildId`, `uptimeKumaPushUrl`                                                                         |
+| `#lib/runtime/env.js`            | the environment variables, the only reader of `process.env` in `src/`: `checkEnvironment` at start, `isDevMode`…       |
 | `#lib/runtime/guild-loop.js`     | `forEachGuild`, `presentGuilds`: a task over a list of guilds (a module's activated ones), skipping those the bot left |
 | `#lib/runtime/http.js`           | `fetchWithRetry` (429 and 5xx retried after `Retry-After`), `retryAfterMs`, `USER_AGENT`, `isRecord` for other sites   |
 | `#lib/runtime/keyed-queue.js`    | `KeyedQueue`: run tasks one at a time per key                                                                          |
@@ -183,7 +183,7 @@ Pull requests are merged by rebase, and every commit subject becomes a line of t
 
 ## Environment
 
-Copy `.env.example` to `.env`:
+Copy `.env.example` to `.env`. The bot checks it before connecting to anything and refuses to start, naming them, when required variables are unset or empty (`checkEnvironment` in `src/lib/runtime/env.ts`, the only file of `src/` that reads `process.env`: `node/no-process-env` in `.oxlintrc.json`):
 
 - `DISCORD_TOKEN` — bot token from Discord Developer Portal
 - `DATABASE_URL` — PostgreSQL connection string (default matches `compose.yaml`)
