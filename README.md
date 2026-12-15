@@ -215,6 +215,25 @@ docker build -t omnibot .
 
 ### Releases
 
+`pnpm release` numbers the next release from the commits on `origin/master`
+since the last one: minor when a `feat` touches more than the tooling (the
+scopes of `TOOLING_SCOPES` in `scripts/release-notes.ts`: `scripts`, `ci`,
+`release`…), patch otherwise, and minor again for a breaking change while the
+version is 0.x. It prints the changelog and why, then on a yes creates the
+annotated tag signed with your git signing key. Pushing it
+(`git push origin <tag>`) publishes and deploys it, so the script leaves that
+to you. `--as v1.2.3-rc.1` tags another version, `--ref` another commit.
+
+Each release also gets a code name, a noun and an adjective agreeing with it,
+drawn from the version (« Tif favori » for v0.33.1) and never one an earlier
+tag holds; at the prompt, `r` draws another and `e` takes one you type. It goes
+in the tag's message, `v0.33.1 — Tif favori`, so `git tag -l 'v*' -n1` lists
+them all. The words, in `scripts/release-names/`, come from
+[Lexique 3](http://www.lexique.org) (CC BY-SA 4.0), those books use neither
+too often nor too rarely; `node scripts/release-words.ts <Lexique383.tsv>`
+writes them again, leaving out the words of `excluded.txt` (origins,
+religions, insults).
+
 Once the images of a tag are published, CI creates its GitHub Release
 (`release-notes` and `release` jobs of `ci.yml`). The notes hold, in order:
 

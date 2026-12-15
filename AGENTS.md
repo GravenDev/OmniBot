@@ -16,6 +16,7 @@ pnpm find-similar <file> [<function>...]  # existing functions that look like th
 pnpm find-similar --since origin/master  # the same, for the functions a branch adds (CI adds it to the pull request's CI report comment)
 pnpm copy-check --staged  # code a change copies from another module (pre-commit and CI run it)
 pnpm renamed-copies --staged  # the same under other names, with jscpd: a hint (Claude Code, pre-commit and CI's report)
+pnpm release              # number the next release from its commits, show its changelog, create its signed tag on a yes (the push stays yours)
 pnpm knip                 # unused files, exports and dependencies (CI runs it; --production also lists code only tests use)
 
 pnpm prisma:generate      # generate Prisma client (required before build)
