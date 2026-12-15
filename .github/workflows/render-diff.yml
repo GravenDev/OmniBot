@@ -192,7 +192,7 @@ jobs:
         continue-on-error: true
         working-directory: tools
         env:
-          ARGOS_CLI: "@argos-ci/cli@7.1.0"
+          ARGOS_CLI: "@argos-ci/cli@7.2.0"
         run: |
           upload="$GITHUB_WORKSPACE/previews/upload"
           # The artifact comes from a job that ran the pull request's code:
