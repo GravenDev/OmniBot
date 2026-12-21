@@ -219,8 +219,8 @@ importers:
         specifier: 18.0.0
         version: 18.0.0(emojibase@18.0.0)
       i18next:
-        specifier: 27.2.11
-        version: 27.2.11(typescript@7.0.2)
+        specifier: 27.2.12
+        version: 27.2.12(typescript@7.0.2)
       pino:
         specifier: 10.4.0
         version: 10.4.0
@@ -3344,8 +3344,8 @@ packages:
     resolution: {integrity: sha512-eKCa6bwnJhvxj14kZk5NCPc6Hb6BdsU9DZcOnmQKSnO1VKrfV0zCvtttPZUsBvjmNDn8rpcJfpwSYnHBjc95MQ==}
     engines: {node: '>=18.18.0'}
 
-  i18next@27.2.11:
-    resolution: {integrity: sha512-eVp93JFGHkDvTGnshSzDC+R3Vj1xx4F1Zj8q18CDbt9jeh/chIpKMTQ9Ho8oQTs0gJfJRkQtySk/eUVD2PsooQ==}
+  i18next@27.2.12:
+    resolution: {integrity: sha512-4jpNA4vesbGXIvhT4Y6DjdjhrqLFGIzFdFbg5KiOtkFk33dHRcllrfb5bJHLSK2ZSOFIhfqAYZtBZJ2MaEQrnw==}
     engines: {node: '>=22'}
     peerDependencies:
       typescript: ^5 || ^6 || ^7
@@ -7261,7 +7261,7 @@ snapshots:
 
   human-signals@8.0.1: {}
 
-  i18next@27.2.11(typescript@7.0.2):
+  i18next@27.2.12(typescript@7.0.2):
     optionalDependencies:
       typescript: 7.0.2
 
