@@ -59,7 +59,7 @@
     "@vitest/coverage-v8": "5.1.2",
     "fast-png": "8.0.0",
     "jscpd": "5.4.3",
-    "knip": "6.53.0",
+    "knip": "6.56.0",
     "lefthook": "2.3.2",
     "oxc-parser": "0.161.0",
     "oxfmt": "0.81.0",
