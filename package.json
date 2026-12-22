@@ -61,7 +61,7 @@
     "jscpd": "5.4.3",
     "knip": "6.56.0",
     "lefthook": "2.3.2",
-    "oxc-parser": "0.161.0",
+    "oxc-parser": "0.163.0",
     "oxfmt": "0.81.0",
     "oxlint": "1.96.0",
     "pino-pretty": "13.2.0",
