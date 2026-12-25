@@ -228,8 +228,8 @@ importers:
         specifier: 0.35.6
         version: 0.35.6(@types/node@26.6.12)
       stockfish:
-        specifier: 19.0.1
-        version: 19.0.1
+        specifier: 19.0.2
+        version: 19.0.2
       wintrchess:
         specifier: 1.2.12
         version: 1.2.12(openai@6.49.0(ws@8.23.1)(zod@4.6.7))
@@ -4342,8 +4342,8 @@ packages:
   std-env@4.3.0:
     resolution: {integrity: sha512-OtU/EgQ1kIm5KwqQpBC6ZEMXrZRui11w8zgfTWp8cdO9B8OaPsbA8bTHO2P+HNo1VlUTGMVBwPhydu6poeXiag==}
 
-  stockfish@19.0.1:
-    resolution: {integrity: sha512-bTwsO4e9HAwPBKls1+szcfibmaWRNzTF20rQE/XPdB3LOSoT6XTZDr1zYwriwSRRFT5MkvqrglPmJrKEVXGnyQ==}
+  stockfish@19.0.2:
+    resolution: {integrity: sha512-07S8KS41u7LbhlI3cgdl//zeJtBk9/ul3Q2FId9gWXNRXCoNn3D+iURp8DxYDEZtXhrx8lk6MeZR/jg46/eKIA==}
     hasBin: true
 
   string-width@7.2.0:
@@ -8342,7 +8342,7 @@ snapshots:
 
   std-env@4.3.0: {}
 
-  stockfish@19.0.1: {}
+  stockfish@19.0.2: {}
 
   string-width@7.2.0:
     dependencies:
