@@ -58,7 +58,7 @@
     "@types/node": "26.6.12",
     "@vitest/coverage-v8": "5.1.2",
     "fast-png": "8.0.0",
-    "jscpd": "5.4.3",
+    "jscpd": "5.4.4",
     "knip": "6.56.0",
     "lefthook": "2.3.2",
     "oxc-parser": "0.163.0",
