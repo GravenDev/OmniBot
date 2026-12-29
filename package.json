@@ -67,7 +67,7 @@
     "pino-pretty": "13.2.0",
     "prisma": "catalog:",
     "tsx": "4.23.16",
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "vitest": "5.1.2"
   },
   "packageManager": "pnpm@12.27.0"
