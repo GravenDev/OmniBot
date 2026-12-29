@@ -15,7 +15,7 @@ runs:
     # a pull request's stay scoped to it: no tag or master run, such as the
     # mutation job that sends its report to the Stryker Dashboard, reads them.
     - name: Set up Node.js and pnpm
-      uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0 # zizmor: ignore[cache-poisoning]
+      uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2 # zizmor: ignore[cache-poisoning]
       with:
         install_args: node pnpm
 
