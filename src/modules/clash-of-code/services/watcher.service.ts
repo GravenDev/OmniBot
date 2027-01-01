@@ -15,6 +15,7 @@ import { presentGuilds } from "#lib/runtime/guild-loop.js";
 import { loggerMaker } from "#lib/runtime/logger.js";
 import {
   ClashNotFoundError,
+  ClashRateLimitedError,
   type ClashReport,
 } from "#modules/clash-of-code/api.js";
 import type { ClashOfCodeConfigSchema } from "#modules/clash-of-code/clash-of-code.config.js";
@@ -204,6 +205,20 @@ class ClashWatcher implements Service {
     } catch (err) {
       if (err instanceof ClashNotFoundError) {
         await this.abandon(game, "not found");
+        return;
+      }
+      if (err instanceof ClashRateLimitedError && !expired) {
+        // CodinGame asked the bot to slow down: no failure, the game goes
+        // on. Wait as long as it said, as the chess watcher does.
+        logger.debug(
+          `CodinGame rate limit, poll delayed | guildId = ${game.guildId} | handle = ${game.handle}`
+        );
+        // Never past the watch's end: setTimeout fires at once beyond ~24 days.
+        const untilEnd = game.watchUntil.getTime() - Date.now() + 1;
+        this.schedule(
+          game,
+          Math.max(POLL_INTERVAL_MS, Math.min(err.retryAfterMs ?? 0, untilEnd))
+        );
         return;
       }
       const failures = (this.failures.get(key) ?? 0) + 1;

@@ -299,6 +299,34 @@ describe("applyAccess", () => {
     expect(overwrites.cache.has("ghost")).toBe(false);
   });
 
+  it("keeps a trusted member's access when they cannot be fetched for now", async () => {
+    const { created } = setup();
+    const access = PermissionFlagsBits.ViewChannel | CONNECT;
+    created.permissionOverwrites.cache.set("friend", {
+      id: "friend",
+      type: OverwriteType.Member,
+      allow: { bitfield: access },
+      deny: { bitfield: 0n },
+    });
+    created.guild.members.fetch.mockRejectedValue(new Error("socket hang up"));
+    const state = {
+      ownerId: "alice",
+      locked: true,
+      hidden: false,
+      trusted: ["friend"],
+      blocked: [],
+    };
+
+    await lifecycle.applyAccess(created, "hub", state);
+
+    expect(created.permissionOverwrites.delete).not.toHaveBeenCalledWith(
+      "friend"
+    );
+    expect(
+      created.permissionOverwrites.cache.get("friend").allow.bitfield & access
+    ).toBe(access);
+  });
+
   it("diffs against the channel fetched from Discord, not a stale cache", async () => {
     const { created } = setup();
     const state = {

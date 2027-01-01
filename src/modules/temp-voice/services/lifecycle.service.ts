@@ -63,10 +63,25 @@ async function grantable(
   const guild = channel.guild;
   const reference = guild.channels.cache.get(hubId) ?? channel.parent ?? null;
   const bits = new Map<string, bigint>();
+  // In sequence: most are cached, and a miss is a member fetch Discord rate
+  // limits per guild.
   for (const id of [state.ownerId, ...state.trusted]) {
-    const member =
-      guild.members.cache.get(id) ??
-      (await guild.members.fetch(id).catch(() => null));
+    let member;
+    try {
+      member = guild.members.cache.get(id) ?? (await fetchMember(guild, id));
+    } catch (err) {
+      // A passing failure: the member keeps what the channel grants them now,
+      // neither losing a trusted access nor gaining more than they had.
+      logger.warn(
+        { err },
+        `Member not fetched, access kept as is | channelId = ${channel.id} | userId = ${id}`
+      );
+      bits.set(
+        id,
+        channel.permissionOverwrites.cache.get(id)?.allow.bitfield ?? 0n
+      );
+      continue;
+    }
     if (!member) {
       bits.set(id, 0n);
       continue;
