@@ -46,6 +46,12 @@ $$f(b) - f(a) = f'(c)(b - a)$$
 \item \textbf{donc} $f$ est croissante si $f' \geq 0$.
 \end{itemize}`
     ),
+  // The layout commands of the prose: paragraphs, new lines, \noindent.
+  layout: () =>
+    renderText(
+      String.raw`Premier paragraphe.\par Second paragraphe,\newline à la ligne.\medskip
+\noindent Troisième, après un espace.`
+    ),
   // The dark theme.
   dark: () =>
     renderFormula(

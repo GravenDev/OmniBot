@@ -283,6 +283,73 @@ describe("parseText", () => {
     ]);
   });
 
+  it("reads the layout commands of the prose, not those of the math", () => {
+    const text = (text: string) => ({ kind: "text", text, indent: 0 });
+    const gap = { kind: "gap" };
+    expect(
+      parseText(String.raw`Un.\par Deux \newline trois $a \parallel b$`)
+    ).toEqual([
+      text("Un."),
+      gap,
+      text("Deux"),
+      text(String.raw`trois $a \parallel b$`),
+    ]);
+    for (const skip of [
+      String.raw`\smallskip`,
+      String.raw`\medskip`,
+      String.raw`\bigskip`,
+      String.raw`\vspace{1em}`,
+      String.raw`\vspace*{2ex}`,
+      String.raw`\newpage`,
+    ]) {
+      expect(parseText(`Un. ${skip} Deux.`), skip).toEqual([
+        text("Un."),
+        gap,
+        text("Deux."),
+      ]);
+    }
+    expect(parseText(String.raw`Un \linebreak deux`)).toEqual([
+      text("Un"),
+      text("deux"),
+    ]);
+    expect(parseText(String.raw`\noindent Un \paragraphe`)).toEqual([
+      text(String.raw`Un \paragraphe`),
+    ]);
+    // A blank line after a command still separates two paragraphs.
+    for (const command of [String.raw`\newline`, String.raw`\linebreak`]) {
+      expect(parseText(`Un ${command}\n\nDeux`), command).toEqual([
+        text("Un"),
+        gap,
+        text("Deux"),
+      ]);
+      expect(parseText(`Un ${command}\nDeux`), command).toEqual([
+        text("Un"),
+        text("Deux"),
+      ]);
+    }
+    expect(parseText("Un \\noindent\n\nDeux")).toEqual([
+      text("Un"),
+      gap,
+      text("Deux"),
+    ]);
+    // Their arguments go with them.
+    expect(parseText(String.raw`Un \linebreak[2] deux`)).toEqual([
+      text("Un"),
+      text("deux"),
+    ]);
+    for (const skip of [
+      String.raw`\vspace {1em}`,
+      String.raw`\vspace{1em plus {2em}}`,
+      String.raw`\clearpage`,
+    ]) {
+      expect(parseText(`Un. ${skip} Deux.`), skip).toEqual([
+        text("Un."),
+        gap,
+        text("Deux."),
+      ]);
+    }
+  });
+
   it("lays out nested itemize and enumerate lists", () => {
     const source = [
       "Exercice :",
