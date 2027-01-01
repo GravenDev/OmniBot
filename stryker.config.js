@@ -42,6 +42,8 @@ export default {
     "scripts/duplicates/find-similar.ts",
     "scripts/duplicates/renamed-copies.ts",
     "scripts/release-notes.ts",
+    "scripts/release.ts",
+    "scripts/release-words.ts",
     "scripts/duplicates/source-files.ts",
   ],
   coverageAnalysis: "perTest",

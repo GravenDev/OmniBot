@@ -134,7 +134,7 @@ pnpm test -- --watch         # Watch mode
 fails: a mutant that survives is code the tests run without checking it. The
 scope is `src/lib/` (minus the canvas drawing, the logger, the Prisma client and the test
 fakes), `lint/commit-subject.js` and the dev scripts `copy-check`, `find-similar`,
-`renamed-copies`, `release-notes` and `source-files`, set in `stryker.config.js`.
+`renamed-copies`, `release-notes`, `release`, `release-words` and `source-files`, set in `stryker.config.js`.
 
 ```bash
 pnpm mutation                # HTML report in reports/mutation/mutation.html
