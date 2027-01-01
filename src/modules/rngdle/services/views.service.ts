@@ -1,7 +1,7 @@
 import type { Image } from "@napi-rs/canvas";
 import type { Client, Guild } from "discord.js";
+import { fetchGuild, guildIcon } from "#lib/discord/guilds.js";
 import { resolvePlayers } from "#lib/discord/players.js";
-import { fetchImage } from "#lib/images/imaging.js";
 import { declareService, type Service } from "#lib/module/service.js";
 import { RevisionCache } from "#lib/runtime/revision-cache.js";
 import type { TFunction } from "#lib/text/i18n.js";
@@ -99,11 +99,8 @@ function averageScore(rolls: StoredRoll[]): number {
   );
 }
 
-async function guildIcon(context: ViewContext): Promise<Image | null> {
-  const guild =
-    context.client.guilds.cache.get(context.guildId) ??
-    (await context.client.guilds.fetch(context.guildId).catch(() => null));
-  return fetchImage(guild?.iconURL({ extension: "png", size: 128 }) ?? null);
+async function serverIcon(context: ViewContext): Promise<Image | null> {
+  return guildIcon(await fetchGuild(context.client, context.guildId), 128);
 }
 
 /** A roll as the profile and trend cards show it, dated with `formatDate`. */
@@ -167,7 +164,7 @@ class RngdleViews implements Service {
           ...top.map((roll) => roll.userId),
           ...(showWorst ? [worst.userId] : []),
         ]),
-        guildIcon(context),
+        serverIcon(context),
       ]);
       const nameOf = (userId: string) =>
         players.get(userId)?.name ?? usernames.get(userId) ?? "?";
@@ -287,7 +284,7 @@ class RngdleViews implements Service {
           ...shownBest.map((entry) => entry.userId),
           ...(callerOffPage ? [callerId] : []),
         ]),
-        guildIcon(context),
+        serverIcon(context),
       ]);
       const player = (userId: string, rank: number) => ({
         rank,
@@ -688,9 +685,7 @@ class RngdleViews implements Service {
 
       return renderServerStats(
         {
-          icon: await fetchImage(
-            guild.iconURL({ extension: "png", size: 128 })
-          ),
+          icon: await guildIcon(guild, 128),
           best: toRoll(stats.best),
           worst: toRoll(stats.worst),
           totalRolls: stats.totalRolls,

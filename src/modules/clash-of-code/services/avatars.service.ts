@@ -1,5 +1,6 @@
 import type { Image } from "@napi-rs/canvas";
 import type { Client } from "discord.js";
+import { fetchGuild, guildIcon } from "#lib/discord/guilds.js";
 import { resolvePlayers } from "#lib/discord/players.js";
 import { fetchImage } from "#lib/images/imaging.js";
 import { declareService, type Service } from "#lib/module/service.js";
@@ -9,10 +10,7 @@ import type { StoredPlayer } from "#modules/clash-of-code/stats.js";
 /** The images the cards show, from Discord and CodinGame. */
 class AvatarsService implements Service {
   async guildIcon(client: Client, guildId: string): Promise<Image | null> {
-    const guild =
-      client.guilds.cache.get(guildId) ??
-      (await client.guilds.fetch(guildId).catch(() => null));
-    return fetchImage(guild?.iconURL({ extension: "png", size: 128 }) ?? null);
+    return guildIcon(await fetchGuild(client, guildId), 128);
   }
 
   codingameAvatar(avatarId: bigint | null): Promise<Image | null> {

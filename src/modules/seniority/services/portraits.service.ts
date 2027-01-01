@@ -1,8 +1,8 @@
 import type { Image } from "@napi-rs/canvas";
 import type { Guild, GuildMember } from "discord.js";
+import { guildIcon } from "#lib/discord/guilds.js";
 import { firstAvatars } from "#lib/images/avatars.js";
 import { SHOWN_PORTRAITS } from "#lib/images/celebration-card.js";
-import { fetchImage } from "#lib/images/imaging.js";
 import { declareService, type Service } from "#lib/module/service.js";
 
 /** The pictures the anniversary cards draw, fetched from Discord's CDN. */
@@ -13,7 +13,7 @@ class PortraitsService implements Service {
   }
 
   async serverIcon(guild: Guild): Promise<Image | null> {
-    return fetchImage(guild.iconURL({ extension: "png", size: 256 }));
+    return guildIcon(guild, 256);
   }
 }
 

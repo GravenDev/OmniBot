@@ -43,7 +43,7 @@ const config = () =>
   makeTestConfig("four-hour-game", fourHourGameConfigSchema, {}, "fr");
 
 let guild = 0;
-const client = { guilds: { fetch: async () => null } };
+const client = { guilds: { cache: new Map(), fetch: async () => null } };
 const context = () => ({
   client: client as never,
   guildId: `guild-${++guild}`,

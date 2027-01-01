@@ -6,8 +6,8 @@ import {
   SlashCommandBuilder,
   type ChatInputCommandInteraction,
 } from "discord.js";
+import { guildIcon } from "#lib/discord/guilds.js";
 import { NO_MENTIONS } from "#lib/discord/mentions.js";
-import { fetchImage } from "#lib/images/imaging.js";
 import { declareCommand } from "#lib/module/command.js";
 import type { ConfigProvider } from "#lib/module/config.js";
 import { loggerMaker } from "#lib/runtime/logger.js";
@@ -208,9 +208,7 @@ async function drawStatsCard(
 ): Promise<AttachmentBuilder | null> {
   try {
     const labels = statsCardLabels(config.t, config.locale, stats);
-    const icon = await fetchImage(
-      interaction.guild?.iconURL({ extension: "png" }) ?? null
-    );
+    const icon = await guildIcon(interaction.guild);
     const png = await renderStatsCard(stats, labels, icon);
     return new AttachmentBuilder(png, {
       name: "birthday-stats.png",

@@ -5,9 +5,9 @@ import {
   type Client,
   type Guild,
 } from "discord.js";
+import { fetchGuild, guildIcon } from "#lib/discord/guilds.js";
 import { pageRow } from "#lib/discord/pagination.js";
 import { resolvePlayers } from "#lib/discord/players.js";
-import { fetchImage } from "#lib/images/imaging.js";
 import type { ConfigProvider } from "#lib/module/config.js";
 import { declareInteractionHandler } from "#lib/module/interaction.js";
 import { RevisionCache } from "#lib/runtime/revision-cache.js";
@@ -123,10 +123,9 @@ async function buildImage(
     return null;
   }
 
-  const guild =
-    context.guild ?? (await client.guilds.fetch(guildId).catch(() => null));
-  const icon = await fetchImage(
-    guild?.iconURL({ extension: "png", size: 128 }) ?? null
+  const icon = await guildIcon(
+    context.guild ?? (await fetchGuild(client, guildId)),
+    128
   );
   return renderLeaderboard(
     { icon, rows, callerRank: caller?.rank, caller: callerRow },
