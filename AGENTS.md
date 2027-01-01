@@ -132,13 +132,13 @@ Shared code lives in `src/lib/` (imported as `#lib/…`), plus the root of `src/
 
 `#lib/text/` — strings: truncation, Markdown and hidden text, numbers, translations, emoji shortcodes.
 
-| Import                          | What it gives                                                                                                  |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `#lib/text/emoji-shortcodes.js` | `:name:` shortcodes to emojis                                                                                  |
-| `#lib/text/format.js`           | numbers and previews: `formatInteger`, `formatPercentage`, `preview`, `describeLines`, `COMPONENTS_TEXT_LIMIT` |
-| `#lib/text/hidden-text.js`      | `stripHiddenText`: drop code and spoilers before reading links                                                 |
-| `#lib/text/i18n.js`             | `createT`, `TFunction`                                                                                         |
-| `#lib/text/markdown.js`         | `truncate`, `quoteEachLine` (Markdown quote), `stripLineMarkup` (headings, small text, quotes)                 |
+| Import                          | What it gives                                                                                                           |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `#lib/text/emoji-shortcodes.js` | `:name:` shortcodes to emojis                                                                                           |
+| `#lib/text/format.js`           | numbers and previews: `formatInteger`, `formatPercentage`, `preview`, `describeLines`, `COMPONENTS_TEXT_LIMIT`          |
+| `#lib/text/hidden-text.js`      | `stripHiddenText`: drop code and spoilers before reading links                                                          |
+| `#lib/text/i18n.js`             | `createT`, `TFunction`                                                                                                  |
+| `#lib/text/markdown.js`         | `truncate`, `truncatePlain` (names), `quoteEachLine` (Markdown quote), `stripLineMarkup` (headings, small text, quotes) |
 
 ### time
 
