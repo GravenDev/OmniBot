@@ -10,6 +10,8 @@
   "config.showTopMembers.name": "Afficher les membres les plus actifs",
   "config.showTopMembers.description": "Liste les membres les plus actifs dans le bilan.",
   "report.message": "📊 Statistiques du serveur — {{date}}",
+  "report.imageRefused": "-# Image non jointe : il me manque la permission « Joindre des fichiers » ici.",
+  "report.imageMissing": "-# Image non jointe : Discord l'a refusée.",
   "report.title": "Statistiques du serveur",
   "report.since": "comptage commencé à {{time}}",
   "report.memberCount": "Membres",

@@ -2,6 +2,7 @@ import { AttachmentBuilder, MessageFlags, type Client } from "discord.js";
 import configService from "#core/config/services/config.service.js";
 import moduleService from "#core/guild-modules/services/module.service.js";
 import mentionService from "#core/pings/services/mention.service.js";
+import { postCard } from "#lib/images/post-card.js";
 import type { Module } from "#lib/module/module.js";
 import { declareTask } from "#lib/module/task.js";
 import { forEachGuild } from "#lib/runtime/guild-loop.js";
@@ -51,15 +52,23 @@ async function postDailyLeaderboard(
     return null;
   });
 
-  await channel.send({
+  const message = {
     content: buildDailyMessage(board.winnerIds, recap, config.t, config.locale),
-    files: [new AttachmentBuilder(board.image, { name: "leaderboard.png" })],
     components: [navigationRow(config.t, ["profile", "history", "overall"])],
     allowedMentions: {
       users: await mentionService.mentionable(guildId, board.winnerIds),
     },
     flags: MessageFlags.SuppressNotifications,
-  });
+  } as const;
+  const posted = await postCard(
+    logger,
+    `the daily leaderboard | guildId = ${guildId}`,
+    async () => new AttachmentBuilder(board.image, { name: "leaderboard.png" }),
+    (card) => channel.send({ ...message, files: [card] })
+  );
+  if (!posted) {
+    await channel.send(message);
+  }
   logger.info(
     `Daily leaderboard posted | guildId = ${guildId} | channelId = ${channel.id} | winners = ${board.winnerIds.length}`
   );

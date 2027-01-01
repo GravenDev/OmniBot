@@ -1,6 +1,12 @@
-import { Collection, MessageFlags, type Client } from "discord.js";
+import {
+  Collection,
+  MessageFlags,
+  RESTJSONErrorCodes,
+  type Client,
+} from "discord.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Module } from "#lib/module/module.js";
+import { discordRefusal } from "#lib/testing.js";
 import type { RngdleConfigSchema } from "./rngdle.config.js";
 
 const { send, syncAll, pendingReminders, mentionable } = vi.hoisted(() => ({
@@ -118,6 +124,23 @@ describe("daily leaderboard task", () => {
       "rngdle-nav:history",
       "rngdle-nav:overall",
     ]);
+  });
+
+  it("posts the recap text alone when Discord refuses the image", async () => {
+    send.mockRejectedValueOnce(
+      discordRefusal(RESTJSONErrorCodes.MissingPermissions)
+    );
+
+    await task("daily-leaderboard").run(clientIn("guild"));
+
+    expect(send).toHaveBeenCalledTimes(2);
+    const [retry] = send.mock.calls[1]! as [Record<string, unknown>];
+    expect(retry).not.toHaveProperty("files");
+    expect(retry).toMatchObject({
+      flags: MessageFlags.SuppressNotifications,
+      allowedMentions: { users: ["winner"] },
+    });
+    expect(String(retry["content"])).toContain("daily.message");
   });
 
   it("still posts the leaderboard from the stored rolls when the sync fails", async () => {

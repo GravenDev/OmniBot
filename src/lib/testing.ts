@@ -8,7 +8,7 @@
  * them. Forgetting the `#core/runtime.js` mock leaves `modules` empty and
  * `client` undefined, forgetting the database mock hits a real database.
  */
-import { ChannelType, ComponentType } from "discord.js";
+import { ChannelType, ComponentType, DiscordAPIError } from "discord.js";
 import { vi } from "vitest";
 import { forEachComponent } from "#lib/discord/message-content.js";
 import {
@@ -181,4 +181,19 @@ export function componentCount(
     if (type === undefined || node.type === type) count++;
   });
   return count;
+}
+
+/**
+ * The error Discord's API throws when it refuses a message with `code`, sent
+ * with HTTP `status` (403 for a missing permission, 413 for a file too large).
+ */
+export function discordRefusal(code: number, status = 403): DiscordAPIError {
+  return new DiscordAPIError(
+    { code, message: "refused" },
+    code,
+    status,
+    "POST",
+    "/channels/c/messages",
+    {}
+  );
 }

@@ -10,6 +10,8 @@
   "config.showTopMembers.name": "Show most active members",
   "config.showTopMembers.description": "Lists the most active members in the report.",
   "report.message": "📊 Server stats — {{date}}",
+  "report.imageRefused": "-# Image not attached: I lack the « Attach Files » permission here.",
+  "report.imageMissing": "-# Image not attached: Discord refused it.",
   "report.title": "Server stats",
   "report.since": "counting started at {{time}}",
   "report.memberCount": "Members",

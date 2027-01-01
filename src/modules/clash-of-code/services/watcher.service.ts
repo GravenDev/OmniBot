@@ -9,6 +9,7 @@ import {
 import configService from "#core/config/services/config.service.js";
 import moduleService from "#core/guild-modules/services/module.service.js";
 import { NO_MENTIONS } from "#lib/discord/mentions.js";
+import { postCard } from "#lib/images/post-card.js";
 import type { Module } from "#lib/module/module.js";
 import { declareService, type Service } from "#lib/module/service.js";
 import { presentGuilds } from "#lib/runtime/guild-loop.js";
@@ -320,32 +321,44 @@ class ClashWatcher implements Service {
       this.module,
       game.guildId
     );
+    const client = this.client;
     const winners = report.players
       .filter((player) => player.rank === 1)
       .map((player) => escapeMarkdown(player.nickname));
-    const image = await views.resultImage(
-      {
-        client: this.client,
-        guildId: game.guildId,
-        t: config.t,
-        locale: config.locale,
-      },
-      report
-    );
-    await channel.send({
+    const message = {
       content: config.t("result.message", {
         mode: modeLabel(config.t, report.mode),
         count: report.players.length,
         winners: winners.join(", "),
       }),
-      files: [new AttachmentBuilder(image, { name: "clash.png" })],
       allowedMentions: NO_MENTIONS,
       // An automatic announcement, like the other modules' scores: no push.
       flags: MessageFlags.SuppressNotifications,
       ...(game.messageId && {
         reply: { messageReference: game.messageId, failIfNotExists: false },
       }),
-    });
+    } as const;
+    const posted = await postCard(
+      logger,
+      `the clash result | guildId = ${game.guildId} | handle = ${game.handle}`,
+      async () =>
+        new AttachmentBuilder(
+          await views.resultImage(
+            {
+              client,
+              guildId: game.guildId,
+              t: config.t,
+              locale: config.locale,
+            },
+            report
+          ),
+          { name: "clash.png" }
+        ),
+      (card) => channel.send({ ...message, files: [card] })
+    );
+    if (!posted) {
+      await channel.send(message);
+    }
   }
 }
 
